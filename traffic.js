@@ -428,11 +428,11 @@ export function createTraffic(opts) {
       if (k > 0) { let i = 0; for (const c of cars) { if (i >= POOL.userData.max) break; const fx = Math.sin(c.ryaw), fz = Math.cos(c.ryaw), d = c.L / 2 + 5; POOL.setMatrixAt(i++, _pm.compose(_pv.set(c.rx + fx * d, 0.1 + c.ry, c.rz + fz * d), _pq.setFromAxisAngle(_Y, c.ryaw), _ps)); }
         POOL.count = i; POOL.instanceMatrix.needsUpdate = true; POOL.material.opacity = 0.5 * k; } }
     if (!opts.camera) return;
-    if (!spots.length) for (let k = 0; k < 4; k++) { const sp = new THREE.SpotLight(0xfff0d0, 0, 38, 0.55, 0.6, 1.4); sp.castShadow = false; opts.scene.add(sp); opts.scene.add(sp.target); spots.push(sp); }
-    const C = opts.camera, gp = opts.scene.position || { x: 0, z: 0 }; C.getWorldDirection(_f); const tt = _f.y < -0.05 ? Math.min(600, -C.position.y / _f.y) : 60;   // към мястото, което камерата гледа (в координатите на трафика), не към самата камера
+    if (!spots.length) { if (opts.spots) spots.push(...opts.spots); else for (let k = 0; k < 4; k++) { const sp = new THREE.SpotLight(0xfff0d0, 0, 38, 0.55, 0.6, 1.4); sp.castShadow = false; opts.scene.add(sp); opts.scene.add(sp.target); spots.push(sp); } }   // opts.spots (warm-spots): постоянните прожектори от сцената — броят на светлините не се мени и загретите шейдъри стават
+    const C = opts.camera, gp = opts.scene.position || { x: 0, z: 0 }, sx = opts.spots ? gp.x : 0, sz = opts.spots ? gp.z : 0; C.getWorldDirection(_f); const tt = _f.y < -0.05 ? Math.min(600, -C.position.y / _f.y) : 60;   // към мястото, което камерата гледа (в координатите на трафика), не към самата камера
     const cp = { x: C.position.x + _f.x * tt - gp.x, z: C.position.z + _f.z * tt - gp.z }, near = nightOn ? [...cars].sort((a, b) => ((a.rx - cp.x) ** 2 + (a.rz - cp.z) ** 2) - ((b.rx - cp.x) ** 2 + (b.rz - cp.z) ** 2)).slice(0, 4) : [];
     spots.forEach((sp, k) => { const c = near[k]; sp.intensity = c ? 40 * Math.min(1, n) : 0; if (!c) return; const fx = Math.sin(c.ryaw), fz = Math.cos(c.ryaw);
-      sp.position.set(c.rx + fx * c.L * 0.5, 1.1 + c.ry, c.rz + fz * c.L * 0.5); sp.target.position.set(c.rx + fx * 14, c.ry, c.rz + fz * 14); });
+      sp.position.set(sx + c.rx + fx * c.L * 0.5, 1.1 + c.ry, sz + c.rz + fz * c.L * 0.5); sp.target.position.set(sx + c.rx + fx * 14, c.ry, sz + c.rz + fz * 14); });
   }
   const lerpA = (a, b, t) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * t; };
   const api = {
@@ -447,7 +447,7 @@ export function createTraffic(opts) {
       if (opts.onSignal) for (const nd of nodes.values()) if (nd.sig) opts.onSignal(nd, sigView(nd.sig));
       lights();
     },
-    clear() { if (POOL) { opts.scene.remove(POOL); POOL.geometry.dispose(); POOL.material.map.dispose(); POOL.material.dispose(); POOL.dispose(); POOL = null; } for (const sp of spots) { opts.scene.remove(sp); opts.scene.remove(sp.target); sp.dispose(); } spots.length = 0; for (const c of cars) drop({ obj: c.obj, remove: c.rm, trailer: c.trV }); cars.length = 0; if (LI) { LI.clear(); LI = null; } for (const l of lanes) l.cars.length = 0; for (const n of nodes.values()) for (const c of n.conns) c.cars.length = 0; },
+    clear() { if (POOL) { opts.scene.remove(POOL); POOL.geometry.dispose(); POOL.material.map.dispose(); POOL.material.dispose(); POOL.dispose(); POOL = null; } for (const sp of spots) { if (opts.spots) { sp.intensity = 0; continue; } opts.scene.remove(sp); opts.scene.remove(sp.target); sp.dispose(); } spots.length = 0; for (const c of cars) drop({ obj: c.obj, remove: c.rm, trailer: c.trV }); cars.length = 0; if (LI) { LI.clear(); LI = null; } for (const l of lanes) l.cars.length = 0; for (const n of nodes.values()) for (const c of n.conns) c.cars.length = 0; },
     // светофарите: [{ node, x, z, arms: sigArms }] — за всички кръстовища със светофар (или само nodeId)
     // смяна на лента на агента (автобусът тръгва от спирката): същото s на успоредната лента, ако е свободно; рисуването — плавно (c.off → 0)
     laneTo(c, L2) { if (c.p === L2) return true; if (!isSib(c.p, L2)) return false; return hopTo(c, L2); },

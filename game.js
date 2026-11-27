@@ -628,6 +628,10 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.localClippingEnabled = true;
 $('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene(); setMainScene(scene);   /* 🧠 lazy-live-keep (memfix.js): картинките в сцената не се пускат */
+// ⚡ warm-spots (27.11, профил Пловдив): 4-те прожектора на колите (traffic.js) се създаваха при първото обновяване на трафика — СЛЕД загряването
+// на шейдърите (warmShaders/ldWarm/swap-warm). Броят на светлините е в шейдъра → всички загрети програми (244) оставаха неизползвани, а всеки модел
+// се компилираше наново, синхронно, при първата си поява (158 програми, ~4 s спиране общо). Сега прожекторите са постоянно в сцената (яркост 0 денем).
+const WARM_SPOTS = feature('warm-spots') ? Array.from({ length: 4 }, () => { const sp = new THREE.SpotLight(0xfff0d0, 0, 38, 0.55, 0.6, 1.4); sp.castShadow = false; scene.add(sp, sp.target); return sp; }) : null;
 scene.background = new THREE.Color(0xbcd9ee);
 scene.fog = new THREE.Fog(0xbcd9ee, 180, 420);
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1, 900);
@@ -3393,7 +3397,7 @@ function traffic2Make() {
   const p2 = city.plan && city.plan.p2;   // планът v2: лентите от planNetwork, колите — в група, изместена с offset (като 3D изгледа на плана)
   if (p2) { tr2G = new THREE.Group(); tr2G.position.set(city.plan.offset[0], 0, city.plan.offset[1]); scene.add(tr2G); }
   if (p2) p2.bikeOff = feature('city-life3') && bikes && bikeK() ? (rd => bikeRoad(rd, bikeK() >= 1) ? 0.45 : 0) : null;   // 🚲 city-life3: по улиците с червена велоалея крайната лента на колите е по-навътре (колите не влизат в алеята)
-  tr2 = createTraffic({ scene: tr2G || scene, camera, movers: () => moversNow(), onJam: j => jamPolice(j), ringClaim: feature('jam-call'), pace: () => feature('traffic-pace') ? 1.3 : 1, jp: feature('junction-paths'), drive: p2 && p2.drive === 'L' ? 'left' : 'right', maxCars: wantedTraffic(), spawnW: p => laneW(p), crossings: () => crossingsNow(), blockers: () => [...(railx && !feature('railx-stop') ? railx.blockers() : []), ...(incidents.blockers?.() || [])].map(b => p2 ? { ...b, x: b.x - city.plan.offset[0], z: b.z - city.plan.offset[1] } : b),   /* traffic-gap: и r/dx/dz/w на кордона */   /* + затворената улица при инцидент (incidents2, 55) */   // camera — истинските фарове само за най-близките коли
+  tr2 = createTraffic({ scene: tr2G || scene, camera, spots: WARM_SPOTS, movers: () => moversNow(), onJam: j => jamPolice(j), ringClaim: feature('jam-call'), pace: () => feature('traffic-pace') ? 1.3 : 1, jp: feature('junction-paths'), drive: p2 && p2.drive === 'L' ? 'left' : 'right', maxCars: wantedTraffic(), spawnW: p => laneW(p), crossings: () => crossingsNow(), blockers: () => [...(railx && !feature('railx-stop') ? railx.blockers() : []), ...(incidents.blockers?.() || [])].map(b => p2 ? { ...b, x: b.x - city.plan.offset[0], z: b.z - city.plan.offset[1] } : b),   /* traffic-gap: и r/dx/dz/w на кордона */   /* + затворената улица при инцидент (incidents2, 55) */   // camera — истинските фарове само за най-близките коли
     ...(p2 ? { built: planNetwork(p2, { jp: feature('junction-paths') }) } : { net: gridNetwork({ NBI, NBJ, tx, isRoad, TILE, signal: (i, j) => signals.some(s => s.i === i && s.j === j) }) }),
     makeCar: () => { if (tr2G && feature('motos') && Math.random() < motoShare(cityById(S.cityId)?.cc, cityById(S.cityId)?.lat, monthOf(S.day))) { const mo = makeMoto(A, Math.random, () => dayNight.night || 0); if (mo) { tr2G.add(mo.obj); return mo; } }   /* 🛵 motos: малък дял мотори и скутери */
       addCar(); const t = traffic.pop(); if (!t) return null; const heavy = /Bus|Truck|Firetruck|firetruck|kenworth|sf-bus-/.test(t.obj.userData.src || '');
