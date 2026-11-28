@@ -23,15 +23,18 @@ const own = q => { const p = q.position, r = q.quaternion, k = q.scale; let s = 
 // force = true за ЦЯЛОТО поддърво, и matrixWorldAutoUpdate = false на замразените деца се пренебрегва. Сцената и city.group са такива, т.е.
 // замразяването досега не спестяваше нищо (Истанбул: ~11 ms на кадър за ~26 000 обекта). С pin корените и разделените групи
 // не преизчисляват собствената си матрица сами — само когато мястото им наистина се смени (own), веднъж.
+// ⚡ still-backoff (28.11, профил Ню Йорк ×4 по-бавен процесор: sig() — ~17 % от процесора): замразеното, което стои, се проверява все по-рядко —
+// на 4 → 8 → 16 → 32 кадъра (всяка промяна връща на 4). Добавено дете в замразено поддърво (Object3D.add) го размразява веднага, без да чака проверката.
 export function createStill(o = {}) {
-  const st = new WeakMap(), frozen = new Set(), cont = new Set(); let f = 0, pinOn = !!o.pin, heal = 0;
+  const st = new WeakMap(), frozen = new Set(), cont = new Set(); let f = 0, pinOn = !!o.pin, heal = 0, thawAdd = 0; const BO = !!o.backoff, MAXIV = 32;
+  if (BO && o.THREE) { const P = o.THREE.Object3D.prototype, add0 = P.add; P.add = function (...a) { const r = add0.apply(this, a); for (let q = this; q; q = q.parent) { const s = st.get(q); if (s && s.frozen) { thaw(q); thawAdd++; break; } } return r; }; }
   // самолечение: световната матрица на закачения контейнер трябва да е родителската × собствената — иначе (създаден/преместен между кадрите,
   // родителят се е сменил) поддървото остава на старо място (трафикът на Истанбул — на 1,8 км). Проверката е 64 умножения на контейнер.
   const stale = C => { const P = C.parent; if (!P) return false; const a = P.matrixWorld.elements, b = C.matrix.elements, w = C.matrixWorld.elements;
     for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const v = a[i] * b[4 * j] + a[i + 4] * b[4 * j + 1] + a[i + 8] * b[4 * j + 2] + a[i + 12] * b[4 * j + 3]; if (Math.abs(v - w[i + 4 * j]) > 1e-4 * (1 + Math.abs(v))) return true; } return false; };
   const pin = C => { const u = C.userData; if (C.matrixAutoUpdate) { C.updateMatrix(); C.matrixAutoUpdate = false; u.pinned = 1; u.pinOwn = own(C); } else if (u.pinned) { const w = own(C); if (w !== u.pinOwn) { C.updateMatrix(); u.pinOwn = own(C); } else if (stale(C)) { C.matrixWorldNeedsUpdate = true; heal++; } } };
   const unpin = () => { for (const C of cont) if (C.userData.pinned) { C.userData.pinned = 0; C.matrixAutoUpdate = true; } };
-  const thaw = o => { o.matrixWorldAutoUpdate = true; o.updateMatrixWorld(true); frozen.delete(o); const s = st.get(o); if (s) { s.frozen = false; s.still = 0; } };
+  const thaw = o => { o.matrixWorldAutoUpdate = true; o.updateMatrixWorld(true); frozen.delete(o); const s = st.get(o); if (s) { s.frozen = false; s.still = 0; s.iv = CHK_FROZEN; } };
   const thawIn = c => { for (const o of [...frozen]) { for (let q = o.parent; q; q = q.parent) if (q === c) { thaw(o); break; } } };   // всичко замразено вътре в c
   const visit = (P, d) => { const K = P.children;
     for (let i = 0; i < K.length; i++) { const c = K[i]; if (c.isCamera || c.isLight || c.userData.stillRoot || c.userData.pedFar) continue;   /* ped-lod: скритият минувач е спрян от pedlod.js */
@@ -40,9 +43,9 @@ export function createStill(o = {}) {
         cont.add(c);
         if ((f + i) % CHK_LIVE === 0) { const w = own(c); if (w !== s.own) { s.own = w; thawIn(c); } }
         visit(c, d + 1); continue; }
-      if ((f + i) % (s.frozen ? CHK_FROZEN : CHK_LIVE) !== 0) continue;
+      if ((f + i) % (s.frozen ? (BO ? s.iv || CHK_FROZEN : CHK_FROZEN) : CHK_LIVE) !== 0) continue;
       const g = sig(c);
-      if (g === s.sig) { if (!s.frozen && ++s.still >= STILL_N) { c.updateMatrixWorld(true); c.matrixWorldAutoUpdate = false; s.frozen = true; frozen.add(c); } }
+      if (g === s.sig) { if (s.frozen && BO) s.iv = Math.min(MAXIV, (s.iv || CHK_FROZEN) * 2); if (!s.frozen && ++s.still >= STILL_N) { c.updateMatrixWorld(true); c.matrixWorldAutoUpdate = false; s.frozen = true; frozen.add(c); } }
       else { s.sig = g; s.still = 0; if (s.frozen) thaw(c); const w = own(c); if (w === s.own) s.n++; else { s.own = w; s.n = 0; }   // n — колко проверки самата група стои
         if (s.n >= STILL_N && d < DEPTH && c.children.length) { let k = 0; c.traverse(() => k++); if (k >= SPLIT_MIN) s.split = true; } } }   // мърда нещо вътре, групата стои и е голяма — по децата
   };
@@ -56,6 +59,6 @@ export function createStill(o = {}) {
     },
     off() { unpin(); for (const o of [...frozen]) thaw(o); },
     pin(on) { if (!on && pinOn) unpin(); pinOn = !!on; },   // perf3-still2 вкл./изкл. (сравнение в тестовете)   // изключено (сравнение) — всичко обратно
-    stats: () => ({ frozen: frozen.size, pinned: [...cont].filter(C => C.userData.pinned).length, heal }),
+    stats: () => ({ frozen: frozen.size, pinned: [...cont].filter(C => C.userData.pinned).length, heal, thawAdd }),
   };
 }
