@@ -15,6 +15,10 @@
 | gas/gas-big.glb (12 999 △), gas/gas-green.glb (11 916 △), gas/gas-lowpoly.glb (3 498 △) | наши бензиностанции IMPERIA/SOKOL PETROL, варианти 0, 2, 3 — nash_benzinostancia.py (+ атлас nash_atlas_tyrg.py) | `?nashi_sgradi2=0` | 1.12.2026 |
 | gas/gas-hw2.glb (60 354 △) | наша магистрална бензиностанция, вариант 4 (навес и паркинг за камиони) — nash_benzinostancia.py | `?nashi_sgradi2=0` | 1.12.2026 |
 | shops/shop-petrol.glb (5 537 △) | наша малка бензиностанция, вариант 1 — nash_benzinostancia.py | `?nashi_sgradi2=0` | 1.12.2026 |
+| shops/shop-24.glb (≈40 000 △) | наш НОН-СТОП 24/7 (magazin 4) — nash_tyrg_sgradi.py (+ атлас nash_atlas_tyrg2.py) | `?nashi_tyrg=0` | 1.12.2026 |
+| shops/shop-corner.glb | наши квартални магазини „ЗОРА“ / „ЛИПА“ / „РОЗА“ (magazin 0–2) — nash_tyrg_sgradi.py | `?nashi_tyrg=0` | 1.12.2026 |
+| shops/shop-pharmacy.glb | наша аптека „ЗДРАВЕ“ (magazin 3) — nash_tyrg_sgradi.py | `?nashi_tyrg=0` | 1.12.2026 |
+| shops/shop-super.glb | наши супермаркети ЖИТО / НОВА / ПАЗАР 365 (super 0–2; на малък парцел — квартален магазин) — nash_tyrg_sgradi.py | `?nashi_tyrg=0` | 1.12.2026 |
 
 Да се върне за постоянно: `git mv assets/_svaleni/<път> assets/heavy/<път>` и пътят в streetreal.js / game.js / highways.js / lab/gantry.html.
 Остават (още се ползват): assets/heavy/signs/signs.glb (бариерите и парапетите на магистралата), assets/heavy/signs/tlight.glb (real-tlights в мрежовите градове),

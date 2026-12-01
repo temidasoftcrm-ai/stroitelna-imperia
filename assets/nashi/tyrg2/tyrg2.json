@@ -1,0 +1,84 @@
+[
+{
+"kind": "magazin",
+"w": 10,
+"d": 8,
+"h": 4.7,
+"name": "magazin_0",
+"tris": 258,
+"lod1": 10
+},
+{
+"kind": "magazin",
+"w": 10,
+"d": 9,
+"h": 7.7,
+"name": "magazin_1",
+"tris": 296,
+"lod1": 10
+},
+{
+"kind": "magazin",
+"w": 12,
+"d": 8,
+"h": 8.5,
+"name": "magazin_2",
+"tris": 238,
+"lod1": 10
+},
+{
+"kind": "magazin",
+"w": 9,
+"d": 8,
+"h": 7.7,
+"name": "magazin_3",
+"tris": 272,
+"lod1": 10
+},
+{
+"kind": "magazin",
+"w": 10,
+"d": 8,
+"h": 8.3,
+"name": "magazin_4",
+"tris": 256,
+"lod1": 10
+},
+{
+"kind": "super",
+"w": 36,
+"d": 40,
+"h": 8.6,
+"name": "super_0",
+"tris": 316,
+"lod1": 22
+},
+{
+"kind": "super",
+"w": 32,
+"d": 38,
+"h": 8.1,
+"name": "super_1",
+"tris": 304,
+"lod1": 22
+},
+{
+"kind": "super",
+"w": 40,
+"d": 42,
+"h": 9.1,
+"name": "super_2",
+"tris": 316,
+"lod1": 22
+},
+{
+"kind": "ofis",
+"w": 22,
+"d": 24,
+"h": 15.6,
+"floors": 4,
+"name": "ofis_0",
+"tris": 806,
+"lod1": 12
+}
+]
