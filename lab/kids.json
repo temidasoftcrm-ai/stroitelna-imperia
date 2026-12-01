@@ -427,25 +427,25 @@
   "items": [
    {
     "n": "road-straight",
-    "f": "assets/roads/road-straight.glb",
+    "f": "assets/_svaleni/roads/road-straight.glb",
     "st": "детски — ползва се",
     "ok": false
    },
    {
     "n": "road-crossroad",
-    "f": "assets/roads/road-crossroad.glb",
+    "f": "assets/_svaleni/roads/road-crossroad.glb",
     "st": "детски — ползва се",
     "ok": false
    },
    {
     "n": "road-intersection",
-    "f": "assets/roads/road-intersection.glb",
+    "f": "assets/_svaleni/roads/road-intersection.glb",
     "st": "детски — ползва се",
     "ok": false
    },
    {
     "n": "road-bend",
-    "f": "assets/roads/road-bend.glb",
+    "f": "assets/_svaleni/roads/road-bend.glb",
     "st": "детски — ползва се",
     "ok": false
    },

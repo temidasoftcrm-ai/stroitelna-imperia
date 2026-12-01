@@ -662,6 +662,13 @@ if (GFXON && gfxAutoWhy()) setTimeout(() => { try { if (localStorage.getItem('st
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
 // ============================================================ assets
+// 🛣️ nashi-pat (одобрено 1.12, по подразбиране; ?nashi_pat=0 — свалените от assets/_svaleni): НАШИТЕ пътни парчета (blender/nash_pat.py + pat_shapes.py, атлас nash_atlas_pat.py) вместо плочките на Kenney —
+// права, завой, Т, кръстовище в мрежовите градове; платното с мантинелите и колоната на моста на магистралата. Един материал (атласът); roadlook.js — както досега.
+const NASHI_PAT = params.get('nashi_pat') !== '0', PAT_MAP = { 'road-straight': 'prava', 'road-bend': 'zavoi', 'road-intersection': 'T', 'road-crossroad': 'krast', 'road-straight-barrier': 'magistrala', 'bridge-pillar-wide': 'kolona' };
+let PAT_MAT = null;
+const patPath = (dir, n) => PAT_MAP[n] ? (NASHI_PAT ? `assets/nashi/pat/np_pat_${PAT_MAP[n]}.glb` : `assets/_svaleni/${dir}/${n}.glb`) : `assets/${dir}/${n}.glb`;
+function patLook(n, g) { if (!NASHI_PAT || !PAT_MAP[n]) return; if (!PAT_MAT) { const t = new THREE.TextureLoader().load('assets/nashi/atlas_pat.webp'); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; PAT_MAT = new THREE.MeshStandardMaterial({ name: 'nash_pat', map: t, roughness: 0.92 }); }
+  g.scene.traverse(o => { if (o.isMesh) o.material = PAT_MAT; }); }
 const loader = new GLTFLoader();
 const load = (url, tries = 3) => new Promise((res, rej) => loader.load(url, g => { if (g && g.scene) g.scene.userData.url = url; res(g); }, undefined, e => tries > 1 ? setTimeout(() => load(url, tries - 1).then(res, rej), 800 * (4 - tries)) : rej(e)));   // повторен опит: GitHub Pages връща 503 няколко минути след пускане — един модел не бива да спира играта на 99%
 // истинските цветни къщи (assets/heavy/houses2, Sketchfab CC-BY) — всяка с отделно „✓ OK“ в Лабораторията (feature = името ѝ); добавят се към HOUSES
@@ -752,7 +759,7 @@ let europe = null;
   if (feature('wh-mats')) jobs.push(whMatsLoad(load));   // 📦 палети тухли, цимент, дъски, греди, пясък, кашони (assets/heavy/whmat, CC-BY)
   if (feature('yards-real')) for (const k of ['bench', 'fence-wood', 'fence-iron', 'fence-cement', 'fence-modern', 'play-swings', 'play-tower', 'play-small']) jobs.push(load(`assets/heavy/street/${k}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); A['st-' + k] = g; }).catch(() => {}));   // 🛝 yards-real: пейка, площадки, огради (Sketchfab, CC-BY — assets/heavy/CREDITS.txt)
   if (feature('plants-real')) for (const k of ['bush-0', 'bush-1', 'bush-2', 'flowers', 'fountain']) jobs.push(load(`assets/heavy/plants/${k}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); A['pl-' + k] = g; if (k === 'fountain' && feature('fountain-water')) fwPrepGLB(g.scene, 'pl-fountain'); }).catch(() => {}));
-  for (const [dir, list] of Object.entries(MODELS)) if (dir !== 'industrial' && dir !== 'construction') for (const n of list) jobs.push(load(`assets/${dir}/${n}.glb`).then(g => { A[dir === 'industrial' ? 'ind-' + n : n] = g; if (dir === 'commercial' || dir === 'commercial2' || n === 'building-type-a' || n === 'building-type-b' || n === 'Building_Medium_2_001' || n === 'Building_Small_1') prepNightFloors(g.scene, n);   // Building_Medium_2_001 — Лабораторията → night-nyextra
+  for (const [dir, list] of Object.entries(MODELS)) if (dir !== 'industrial' && dir !== 'construction') for (const n of list) jobs.push(load(patPath(dir, n)).then(g => { patLook(n, g); A[dir === 'industrial' ? 'ind-' + n : n] = g; if (dir === 'commercial' || dir === 'commercial2' || n === 'building-type-a' || n === 'building-type-b' || n === 'Building_Medium_2_001' || n === 'Building_Small_1') prepNightFloors(g.scene, n);   // Building_Medium_2_001 — Лабораторията → night-nyextra
     blkSections(n);   /* bld-a-real (55, №10): секциите на building-a (само ако е в SECTIONS) */
     if (n === 'building-type-b') g.scene.traverse(o => { if (o.isMesh && o.material?.name === 'phong1') o.visible = false; }); }));   // бръшлянът на house-b е JPEG без прозрачност → черни петна   // нощем етажите светват (nightfloors.js)
   // истинска строителна техника и коли за трафика (vehmodels.js, Sketchfab)

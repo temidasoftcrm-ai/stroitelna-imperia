@@ -8,8 +8,12 @@
 | street/lamps-pack.glb (8 лампи, 6 807 △) | 51 наши лампи — blender/nash_lampi.py | `?nashi_ulica=0` | 1.12.2026 |
 | street/lamp-classic.glb (3 986 △) | наши исторически лампи — nash_lampi.py | `?nashi_ulica=0` | 1.12.2026 |
 | street/tlight.glb (2 455 △) | 10 наши светофара + 3 пешеходни — nash_svetofari.py | `?nashi_ulica=0` | 1.12.2026 |
+| roads/road-straight, road-bend, road-intersection, road-crossroad (Kenney, 44–260 △) | наши пътни парчета — nash_pat.py | `?nashi_pat=0` | 1.12.2026 |
+| highway/road-straight-barrier, bridge-pillar-wide (Kenney) | платно с мантинели, колона — nash_pat.py | `?nashi_pat=0` | 1.12.2026 |
 | highway/hw-gantry.glb | наш портал — nash_znaci.py (hw_portal) | `?nashi_ulica=0` | 1.12.2026 |
 
 Да се върне за постоянно: `git mv assets/_svaleni/<път> assets/heavy/<път>` и пътят в streetreal.js / game.js / lab/gantry.html.
 Остават (още се ползват): assets/heavy/signs/signs.glb (бариерите и парапетите на магистралата), assets/heavy/signs/tlight.glb (real-tlights в мрежовите градове),
 sf-blk-soviet/panel12/oldbld и Building_* (офиси/магазини извън българските градове, Империал Сити).
+
+Текстурите на Kenney (roads/Textures, highway/Textures) са КОПИРАНИ тук — останалите плочки в assets/roads и assets/highway още ги ползват.

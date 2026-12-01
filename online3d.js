@@ -32,6 +32,9 @@ const LIST = {
   commercial2: ['building-skyscraper-d', 'building-skyscraper-e'],
   'heavy/blocks2': ['office3', 'hirise'],
 };
+// 🛣️ nashi-pat (1.12): нашите пътни плочки (както в game.js); ?nashi_pat=0 — свалените от assets/_svaleni
+const PAT = { 'road-straight': 'prava', 'road-bend': 'zavoi', 'road-intersection': 'T', 'road-crossroad': 'krast' }, NOPAT = new URLSearchParams(location.search).get('nashi_pat') === '0';
+let PATM = null; const patMat = () => { if (PATM) return PATM; const t = new THREE.TextureLoader().load('assets/nashi/atlas_pat.webp'); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return (PATM = new THREE.MeshStandardMaterial({ name: 'nash_pat', map: t, roughness: 0.92 })); };
 const OWN_LOTS = 30;   // най-близките до офиса парцели са за строежите на фирмата; останалите — съседите
 
 function hash(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -58,7 +61,7 @@ export async function createCity3D(el, { onProgress } = {}) {
 
   // ── модели ──
   const A = {}, loader = new GLTFLoader(), jobs = [];
-  for (const [dir, list] of Object.entries(LIST)) for (const n of list) jobs.push(new Promise(res => loader.load(`assets/${dir}/${n}.glb`, g => { A[n] = g.scene; res(); }, undefined, () => res())));
+  for (const [dir, list] of Object.entries(LIST)) for (const n of list) jobs.push(new Promise(res => loader.load(PAT[n] ? (NOPAT ? `assets/_svaleni/${dir}/${n}.glb` : `assets/nashi/pat/np_pat_${PAT[n]}.glb`) : `assets/${dir}/${n}.glb`, g => { if (PAT[n] && !NOPAT) g.scene.traverse(o => { if (o.isMesh) o.material = patMat(); }); A[n] = g.scene; res(); }, undefined, () => res())));
   const SF = [];   // trees-kenney-off: отделните дървета (височина 1, основа в 0)
   if (TREES_OFF) for (const [f, opt] of [['forest', { trunksOnly: true }], ['pine', {}]]) jobs.push(new Promise(res => loader.load(`assets/heavy/trees/${f}.glb`, g => { SF.push(...splitTrees(g.scene, opt)); res(); }, undefined, () => res())));
   let done = 0; jobs.forEach(j => j.then(() => onProgress && onProgress(++done / jobs.length)));
