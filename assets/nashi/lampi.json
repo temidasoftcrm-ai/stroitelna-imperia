@@ -1,0 +1,359 @@
+[
+{
+"name": "lamp_magistrala_00",
+"fam": "magistrala",
+"kind": "cobra",
+"h": 10,
+"tris": 168
+},
+{
+"name": "lamp_magistrala_01",
+"fam": "magistrala",
+"kind": "cobra",
+"h": 12,
+"tris": 192
+},
+{
+"name": "lamp_magistrala_02",
+"fam": "magistrala",
+"kind": "cobra",
+"h": 12,
+"tris": 148
+},
+{
+"name": "lamp_magistrala_03",
+"fam": "magistrala",
+"kind": "cobra",
+"h": 11,
+"tris": 188
+},
+{
+"name": "lamp_magistrala_04",
+"fam": "magistrala",
+"kind": "cobra2",
+"h": 10,
+"tris": 212
+},
+{
+"name": "lamp_magistrala_05",
+"fam": "magistrala",
+"kind": "cobra2",
+"h": 12,
+"tris": 200
+},
+{
+"name": "lamp_magistrala_06",
+"fam": "magistrala",
+"kind": "cobra2",
+"h": 12,
+"tris": 212
+},
+{
+"name": "lamp_magistrala_07",
+"fam": "magistrala",
+"kind": "cobra2",
+"h": 10,
+"tris": 252
+},
+{
+"name": "lamp_gradski_00",
+"fam": "gradski",
+"kind": "cobra",
+"h": 9,
+"tris": 216
+},
+{
+"name": "lamp_gradski_01",
+"fam": "gradski",
+"kind": "cobra",
+"h": 8,
+"tris": 200
+},
+{
+"name": "lamp_gradski_02",
+"fam": "gradski",
+"kind": "cobra",
+"h": 7,
+"tris": 232
+},
+{
+"name": "lamp_gradski_03",
+"fam": "gradski",
+"kind": "cobra",
+"h": 8,
+"tris": 216
+},
+{
+"name": "lamp_gradski_04",
+"fam": "gradski",
+"kind": "cobra",
+"h": 7,
+"tris": 200
+},
+{
+"name": "lamp_gradski_05",
+"fam": "gradski",
+"kind": "cobra",
+"h": 8,
+"tris": 172
+},
+{
+"name": "lamp_gradski_06",
+"fam": "gradski",
+"kind": "cobra2",
+"h": 8,
+"tris": 332
+},
+{
+"name": "lamp_gradski_07",
+"fam": "gradski",
+"kind": "cobra",
+"h": 8,
+"tris": 232
+},
+{
+"name": "lamp_gradski_08",
+"fam": "gradski",
+"kind": "cobra",
+"h": 7,
+"tris": 172
+},
+{
+"name": "lamp_gradski_09",
+"fam": "gradski",
+"kind": "cobra2",
+"h": 7,
+"tris": 332
+},
+{
+"name": "lamp_parkovi_00",
+"fam": "parkovi",
+"kind": "globe",
+"h": 3.88,
+"tris": 200
+},
+{
+"name": "lamp_parkovi_01",
+"fam": "parkovi",
+"kind": "post",
+"h": 3.93,
+"tris": 172
+},
+{
+"name": "lamp_parkovi_02",
+"fam": "parkovi",
+"kind": "disc2",
+"h": 3.67,
+"tris": 204
+},
+{
+"name": "lamp_parkovi_03",
+"fam": "parkovi",
+"kind": "post",
+"h": 4.4,
+"tris": 156
+},
+{
+"name": "lamp_parkovi_04",
+"fam": "parkovi",
+"kind": "post",
+"h": 3.81,
+"tris": 156
+},
+{
+"name": "lamp_parkovi_05",
+"fam": "parkovi",
+"kind": "globe",
+"h": 3.97,
+"tris": 200
+},
+{
+"name": "lamp_parkovi_06",
+"fam": "parkovi",
+"kind": "post",
+"h": 4.16,
+"tris": 172
+},
+{
+"name": "lamp_parkovi_07",
+"fam": "parkovi",
+"kind": "disc2",
+"h": 3.67,
+"tris": 204
+},
+{
+"name": "lamp_istoricheski_00",
+"fam": "istoricheski",
+"kind": "arm",
+"h": 4.33,
+"tris": 266
+},
+{
+"name": "lamp_istoricheski_01",
+"fam": "istoricheski",
+"kind": "arm",
+"h": 5.65,
+"tris": 334
+},
+{
+"name": "lamp_istoricheski_02",
+"fam": "istoricheski",
+"kind": "double",
+"h": 5.3,
+"tris": 398
+},
+{
+"name": "lamp_istoricheski_03",
+"fam": "istoricheski",
+"kind": "double",
+"h": 5.55,
+"tris": 422
+},
+{
+"name": "lamp_istoricheski_04",
+"fam": "istoricheski",
+"kind": "triple",
+"h": 5.11,
+"tris": 550
+},
+{
+"name": "lamp_istoricheski_05",
+"fam": "istoricheski",
+"kind": "triple",
+"h": 4.32,
+"tris": 558
+},
+{
+"name": "lamp_istoricheski_06",
+"fam": "istoricheski",
+"kind": "arm",
+"h": 4.61,
+"tris": 266
+},
+{
+"name": "lamp_istoricheski_07",
+"fam": "istoricheski",
+"kind": "double",
+"h": 4.26,
+"tris": 446
+},
+{
+"name": "lamp_istoricheski_08",
+"fam": "istoricheski",
+"kind": "triple",
+"h": 4.75,
+"tris": 478
+},
+{
+"name": "lamp_istoricheski_09",
+"fam": "istoricheski",
+"kind": "arm",
+"h": 5.33,
+"tris": 322
+},
+{
+"name": "lamp_moderni_00",
+"fam": "moderni",
+"kind": "cobra",
+"h": 6.52,
+"tris": 104
+},
+{
+"name": "lamp_moderni_01",
+"fam": "moderni",
+"kind": "disc2",
+"h": 5.27,
+"tris": 220
+},
+{
+"name": "lamp_moderni_02",
+"fam": "moderni",
+"kind": "post",
+"h": 4.1,
+"tris": 104
+},
+{
+"name": "lamp_moderni_03",
+"fam": "moderni",
+"kind": "cobra2",
+"h": 6.88,
+"tris": 164
+},
+{
+"name": "lamp_moderni_04",
+"fam": "moderni",
+"kind": "cobra",
+"h": 6.83,
+"tris": 104
+},
+{
+"name": "lamp_moderni_05",
+"fam": "moderni",
+"kind": "disc2",
+"h": 6.01,
+"tris": 220
+},
+{
+"name": "lamp_moderni_06",
+"fam": "moderni",
+"kind": "post",
+"h": 4.07,
+"tris": 104
+},
+{
+"name": "lamp_moderni_07",
+"fam": "moderni",
+"kind": "cobra2",
+"h": 5.09,
+"tris": 164
+},
+{
+"name": "lamp_most_00",
+"fam": "most",
+"kind": "double",
+"h": 4.23,
+"tris": 236
+},
+{
+"name": "lamp_most_01",
+"fam": "most",
+"kind": "double",
+"h": 4.23,
+"tris": 236
+},
+{
+"name": "lamp_most_02",
+"fam": "most",
+"kind": "arm",
+"h": 4.11,
+"tris": 140
+},
+{
+"name": "lamp_most_03",
+"fam": "most",
+"kind": "arm",
+"h": 4.1,
+"tris": 140
+},
+{
+"name": "lamp_tunel_00",
+"fam": "tunel",
+"kind": "tunel",
+"h": 4.5,
+"tris": 60
+},
+{
+"name": "lamp_tunel_01",
+"fam": "tunel",
+"kind": "tunel",
+"h": 5.0,
+"tris": 60
+},
+{
+"name": "lamp_tunel_02",
+"fam": "tunel",
+"kind": "tunel",
+"h": 5.5,
+"tris": 60
+}
+]

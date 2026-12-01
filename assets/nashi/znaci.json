@@ -1,0 +1,506 @@
+[
+{
+"name": "znak_eu_stop",
+"tris": 68,
+"std": "eu",
+"kind": "stop"
+},
+{
+"name": "znak_eu_yield",
+"tris": 48,
+"std": "eu",
+"kind": "yield"
+},
+{
+"name": "znak_eu_prio",
+"tris": 52,
+"std": "eu",
+"kind": "prio"
+},
+{
+"name": "znak_eu_noentry",
+"tris": 108,
+"std": "eu",
+"kind": "noentry"
+},
+{
+"name": "znak_eu_speedend",
+"tris": 108,
+"std": "eu",
+"kind": "speedend"
+},
+{
+"name": "znak_eu_roundabout",
+"tris": 108,
+"std": "eu",
+"kind": "roundabout"
+},
+{
+"name": "znak_eu_peshehodna",
+"tris": 52,
+"std": "eu",
+"kind": "peshehodna"
+},
+{
+"name": "znak_eu_parking",
+"tris": 52,
+"std": "eu",
+"kind": "parking"
+},
+{
+"name": "znak_eu_zavoi_l",
+"tris": 48,
+"std": "eu",
+"kind": "zavoi_l"
+},
+{
+"name": "znak_eu_zavoi_d",
+"tris": 48,
+"std": "eu",
+"kind": "zavoi_d"
+},
+{
+"name": "znak_eu_remont",
+"tris": 48,
+"std": "eu",
+"kind": "remont"
+},
+{
+"name": "znak_eu_deca",
+"tris": 48,
+"std": "eu",
+"kind": "deca"
+},
+{
+"name": "znak_eu_dvupos",
+"tris": 48,
+"std": "eu",
+"kind": "dvupos"
+},
+{
+"name": "znak_eu_nalqvo",
+"tris": 108,
+"std": "eu",
+"kind": "nalqvo"
+},
+{
+"name": "znak_eu_nadqsno",
+"tris": 108,
+"std": "eu",
+"kind": "nadqsno"
+},
+{
+"name": "znak_eu_bezparking",
+"tris": 108,
+"std": "eu",
+"kind": "bezparking"
+},
+{
+"name": "znak_eu_bezspirane",
+"tris": 108,
+"std": "eu",
+"kind": "bezspirane"
+},
+{
+"name": "znak_eu_ednopos",
+"tris": 52,
+"std": "eu",
+"kind": "ednopos"
+},
+{
+"name": "znak_eu_spirka",
+"tris": 52,
+"std": "eu",
+"kind": "spirka"
+},
+{
+"name": "znak_eu_zadyn",
+"tris": 52,
+"std": "eu",
+"kind": "zadyn"
+},
+{
+"name": "znak_eu_speed20",
+"tris": 108,
+"std": "eu",
+"kind": "speed20"
+},
+{
+"name": "znak_eu_speed30",
+"tris": 108,
+"std": "eu",
+"kind": "speed30"
+},
+{
+"name": "znak_eu_speed40",
+"tris": 108,
+"std": "eu",
+"kind": "speed40"
+},
+{
+"name": "znak_eu_speed50",
+"tris": 108,
+"std": "eu",
+"kind": "speed50"
+},
+{
+"name": "znak_eu_speed60",
+"tris": 108,
+"std": "eu",
+"kind": "speed60"
+},
+{
+"name": "znak_eu_speed70",
+"tris": 108,
+"std": "eu",
+"kind": "speed70"
+},
+{
+"name": "znak_eu_speed80",
+"tris": 108,
+"std": "eu",
+"kind": "speed80"
+},
+{
+"name": "znak_eu_speed90",
+"tris": 108,
+"std": "eu",
+"kind": "speed90"
+},
+{
+"name": "znak_eu_speed100",
+"tris": 108,
+"std": "eu",
+"kind": "speed100"
+},
+{
+"name": "znak_eu_speed120",
+"tris": 108,
+"std": "eu",
+"kind": "speed120"
+},
+{
+"name": "znak_eu_speed130",
+"tris": 108,
+"std": "eu",
+"kind": "speed130"
+},
+{
+"name": "znak_us_stop",
+"tris": 68,
+"std": "us",
+"kind": "stop"
+},
+{
+"name": "znak_us_yield",
+"tris": 48,
+"std": "us",
+"kind": "yield"
+},
+{
+"name": "znak_us_noentry",
+"tris": 52,
+"std": "us",
+"kind": "noentry"
+},
+{
+"name": "znak_us_peshehodna",
+"tris": 52,
+"std": "us",
+"kind": "peshehodna"
+},
+{
+"name": "znak_us_zavoi_l",
+"tris": 52,
+"std": "us",
+"kind": "zavoi_l"
+},
+{
+"name": "znak_us_zavoi_d",
+"tris": 52,
+"std": "us",
+"kind": "zavoi_d"
+},
+{
+"name": "znak_us_remont",
+"tris": 52,
+"std": "us",
+"kind": "remont"
+},
+{
+"name": "znak_us_roundabout",
+"tris": 52,
+"std": "us",
+"kind": "roundabout"
+},
+{
+"name": "znak_us_ednopos",
+"tris": 52,
+"std": "us",
+"kind": "ednopos"
+},
+{
+"name": "znak_us_bezparking",
+"tris": 52,
+"std": "us",
+"kind": "bezparking"
+},
+{
+"name": "znak_us_parking",
+"tris": 52,
+"std": "us",
+"kind": "parking"
+},
+{
+"name": "znak_us_deca",
+"tris": 52,
+"std": "us",
+"kind": "deca"
+},
+{
+"name": "znak_us_speedend",
+"tris": 52,
+"std": "us",
+"kind": "speedend"
+},
+{
+"name": "znak_us_speed25",
+"tris": 52,
+"std": "us",
+"kind": "speed25"
+},
+{
+"name": "znak_us_speed30",
+"tris": 52,
+"std": "us",
+"kind": "speed30"
+},
+{
+"name": "znak_us_speed35",
+"tris": 52,
+"std": "us",
+"kind": "speed35"
+},
+{
+"name": "znak_us_speed45",
+"tris": 52,
+"std": "us",
+"kind": "speed45"
+},
+{
+"name": "znak_us_speed55",
+"tris": 52,
+"std": "us",
+"kind": "speed55"
+},
+{
+"name": "znak_us_speed65",
+"tris": 52,
+"std": "us",
+"kind": "speed65"
+},
+{
+"name": "hw_shtit_E80",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_E80"
+},
+{
+"name": "hw_shtit_E79",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_E79"
+},
+{
+"name": "hw_shtit_E85",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_E85"
+},
+{
+"name": "hw_shtit_E70",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_E70"
+},
+{
+"name": "hw_shtit_E773",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_E773"
+},
+{
+"name": "hw_shtit_E871",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_E871"
+},
+{
+"name": "hw_shtit_E55",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_E55"
+},
+{
+"name": "hw_shtit_E95",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_E95"
+},
+{
+"name": "hw_shtit_A1",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_A1"
+},
+{
+"name": "hw_shtit_A2",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_A2"
+},
+{
+"name": "hw_shtit_A3",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_A3"
+},
+{
+"name": "hw_shtit_A4",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_A4"
+},
+{
+"name": "hw_shtit_A6",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_A6"
+},
+{
+"name": "hw_shtit_1",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_1"
+},
+{
+"name": "hw_shtit_5",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_5"
+},
+{
+"name": "hw_shtit_8",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_8"
+},
+{
+"name": "hw_shtit_I95",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_I95"
+},
+{
+"name": "hw_shtit_I80",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_I80"
+},
+{
+"name": "hw_shtit_I87",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_I87"
+},
+{
+"name": "hw_shtit_I278",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_I278"
+},
+{
+"name": "hw_shtit_I495",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_I495"
+},
+{
+"name": "hw_shtit_I90",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_I90"
+},
+{
+"name": "hw_shtit_I10",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_I10"
+},
+{
+"name": "hw_shtit_I5",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_I5"
+},
+{
+"name": "hw_shtit_US1",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_US1"
+},
+{
+"name": "hw_shtit_US9",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_US9"
+},
+{
+"name": "hw_shtit_US22",
+"tris": 52,
+"std": "hw",
+"kind": "shtit_US22"
+},
+{
+"name": "hw_tabelka_km",
+"tris": 52,
+"std": "hw",
+"kind": "tabelka_km"
+},
+{
+"name": "hw_tabelka_mile",
+"tris": 52,
+"std": "hw",
+"kind": "tabelka_mile"
+},
+{
+"name": "hw_stranichna_zelen",
+"tris": 124,
+"std": "hw",
+"kind": "stranichna_zelen"
+},
+{
+"name": "hw_stranichna_sin",
+"tris": 124,
+"std": "hw",
+"kind": "stranichna_sin"
+},
+{
+"name": "hw_stranichna_zhalt",
+"tris": 124,
+"std": "hw",
+"kind": "stranichna_zhalt"
+},
+{
+"name": "hw_stranichna_bql",
+"tris": 124,
+"std": "hw",
+"kind": "stranichna_bql"
+},
+{
+"name": "hw_portal",
+"tris": 592,
+"std": "hw",
+"kind": "portal"
+}
+]

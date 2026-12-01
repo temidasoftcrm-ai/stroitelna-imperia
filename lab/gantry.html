@@ -41,7 +41,7 @@ const man = new THREE.Group(); { const b = new THREE.Mesh(new THREE.CapsuleGeome
 const car = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.45, 4.5), new THREE.MeshStandardMaterial({ color: 0xb03030 })); car.position.set(-6.5, 0.75, 12); car.castShadow = true; sc.add(car);
 const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 1000), ctl = new OrbitControls(cam, R.domElement);
 cam.position.set(-3, 3, 30); ctl.target.set(-4, 5, 0); ctl.update();
-const gl = await new GLTFLoader().loadAsync('assets/heavy/highway/hw-gantry.glb');
+const gl = await new GLTFLoader().loadAsync('assets/_svaleni/highway/hw-gantry.glb');
 // по един портал над всяко платно: над дясното (към камерата — колите отиват навътре, т.е. платното отляво) и над насрещното (с гръб)
 const G = gantrySigns(gl.scene, 13), G2 = gantrySigns(gl.scene, 13); G.root.position.x = -6.5; G2.root.position.set(6.5, 0, -60); G2.root.rotation.y = Math.PI;
 for (const q of [G, G2]) { q.root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); sc.add(q.root); }

@@ -9,23 +9,24 @@ import { canvasTex } from './texdata.js';   // fac-data (T1): статичнит
 const LAT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sht', ъ: 'a', ь: 'y', ю: 'yu', я: 'ya' };
 // обтекаемата система (закон за транслитерацията): София → Sofia, Пловдив → Plovdiv
 export const latin = s => { const t = [...s].map(ch => { const l = ch.toLowerCase(), r = LAT[l]; if (r == null) return ch; return ch === l ? r : r[0].toUpperCase() + r.slice(1); }).join(''); return t.replace(/iya\b/g, 'ia'); };
-const GREEN = '#00703c';
+const GREEN = '#00703c'; let CUR = GREEN;   // nashi-ulica: цветът на табелите по държава (s.col: зелено / синьо)
 
 function arrow(g, x, y, s, dir) {   // dir: 'down' (лентата под табелата), 'upright' (изход надясно)
   g.save(); g.translate(x, y); if (dir === 'upright') g.rotate(Math.PI / 4); else if (dir === 'down') g.rotate(Math.PI);
   g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.6, -s * 0.25); g.lineTo(s * 0.2, -s * 0.25); g.lineTo(s * 0.2, s); g.lineTo(-s * 0.2, s); g.lineTo(-s * 0.2, -s * 0.25); g.lineTo(-s * 0.6, -s * 0.25); g.closePath(); g.fill(); g.restore();
 }
-function frame(g, W, H) { g.fillStyle = GREEN; g.fillRect(0, 0, W, H); g.strokeStyle = '#fff'; g.lineWidth = Math.max(6, W * 0.012); const m = g.lineWidth * 1.4; g.beginPath(); g.roundRect(m, m, W - 2 * m, H - 2 * m, m * 1.5); g.stroke(); }
+function frame(g, W, H) { g.fillStyle = CUR; g.fillRect(0, 0, W, H); g.strokeStyle = '#fff'; g.lineWidth = Math.max(6, W * 0.012); const m = g.lineWidth * 1.4; g.beginPath(); g.roundRect(m, m, W - 2 * m, H - 2 * m, m * 1.5); g.stroke(); }
 function fit(g, txt, size, weight, maxW) { g.font = `${weight} ${size}px "Roboto Condensed", "Arial Narrow", system-ui, sans-serif`; const w = g.measureText(txt).width; if (w > maxW) g.font = `${weight} ${Math.floor(size * maxW / w)}px "Roboto Condensed", "Arial Narrow", system-ui, sans-serif`; }
 const kmTxt = km => km < 1 ? `${Math.round(km * 1000)} m` : `${km} km`;
 
 // една табела: k — коя (0 — голямата: посоката; 1 — изходът; 2 — градът/центърът), W×H — пропорциите на оригиналната текстура
 function draw(k, s, W, H) {
+  CUR = s.col || GREEN;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.textBaseline = 'middle';
   if (s.debug) { g.fillStyle = ['#c33', '#3a3', '#33c'][k]; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = `bold ${H * 0.18}px sans-serif`; g.fillText(`Mat_${k + 1} ГОРЕ-ЛЯВО`, W * 0.04, H * 0.15); g.fillText(`${W}×${H}`, W * 0.04, H * 0.5); arrow(g, W * 0.8, H * 0.6, H * 0.25, 'up'); return c; }
   frame(g, W, H); g.fillStyle = '#fff';
   if (k === 0) {   // посоката: номерът на магистралата, градът, латиница, стрелка надолу към лентите
-    const sh = H * 0.26; g.fillStyle = '#fff'; g.fillRect(W * 0.06, H * 0.12, sh * 1.5, sh); g.fillStyle = GREEN; g.fillRect(W * 0.06 + 5, H * 0.12 + 5, sh * 1.5 - 10, sh - 10);
+    const sh = H * 0.26; g.fillStyle = '#fff'; g.fillRect(W * 0.06, H * 0.12, sh * 1.5, sh); g.fillStyle = CUR; g.fillRect(W * 0.06 + 5, H * 0.12 + 5, sh * 1.5 - 10, sh - 10);
     g.fillStyle = '#fff'; g.textAlign = 'center'; fit(g, s.road || 'А1', sh * 0.62, 800, sh * 1.3); g.fillText(s.road || 'А1', W * 0.06 + sh * 0.75, H * 0.12 + sh / 2);
     g.textAlign = 'left'; fit(g, s.b, H * 0.24, 800, W * 0.62); g.fillText(s.b, W * 0.06, H * 0.56); fit(g, latin(s.b), H * 0.14, 600, W * 0.62); g.fillText(latin(s.b), W * 0.06, H * 0.76);
     arrow(g, W * 0.84, H * 0.52, H * 0.26, 'down');

@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><title>Витрина лампи</title>
+<style>html,body{margin:0;background:#cfd6dc}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+// Витрина: 51-те наши лампи (nash_lampi.py) по семейства; ?v=den|nosht, ?fam=<семейство> — само едно отблизо
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const Q = new URLSearchParams(location.search), night = Q.get('v') === 'nosht', FAM = Q.get('fam');
+const W = +(Q.get('w') || 1600), H = +(Q.get('h') || 900);
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(night ? 0x0b1020 : 0xcfd6dc);
+sc.add(new THREE.HemisphereLight(night ? 0x334466 : 0xdfe8ff, night ? 0x111111 : 0x6a6050, night ? 0.3 : 1.3)); const sun = new THREE.DirectionalLight(0xfff2dd, night ? 0.05 : 2.3); sun.position.set(-20, 30, 25); sc.add(sun);
+const g = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: night ? 0x1a1c20 : 0x8d9188 })); g.rotation.x = -Math.PI / 2; sc.add(g);
+const tl = new THREE.TextureLoader(), map = tl.load('../assets/nashi/atlas_ulica.webp'); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+const atlas = new THREE.MeshStandardMaterial({ map, roughness: 0.55, metalness: 0.25 }), light = new THREE.MeshStandardMaterial({ color: 0xf6f0de, emissive: 0xffd59a, emissiveIntensity: night ? 2.2 : 0.05 });
+const root = (await new GLTFLoader().loadAsync('../assets/nashi/nashi_lampi.glb')).scene, list = await (await fetch('../assets/nashi/lampi.json')).json();
+const fams = [...new Set(list.map(l => l.fam))]; let tris = 0, n = 0;
+fams.forEach((f, fi) => { if (FAM && f !== FAM) return; list.filter(l => l.fam === f).forEach((l, i) => { const o = root.getObjectByName(l.name); if (!o) return; const c = o.clone(true);
+  c.traverse(m => { if (m.isMesh) { m.material = /light/i.test(m.material.name) ? light : atlas; tris += m.geometry.index.count / 3; } }); c.position.set(-20 + i * 4.5, 0, FAM ? 0 : -fi * 12); c.rotation.y = Math.PI / 2 * 0.0; sc.add(c); n++;
+  if (night) { const pl = new THREE.PointLight(0xffd59a, 6, 8); pl.position.set(c.position.x, l.h - 0.5, c.position.z + 0.6); sc.add(pl); } }); });
+const cam = new THREE.PerspectiveCamera(FAM ? 34 : 40, W / H, 0.1, 500);
+const nF = list.filter(l => l.fam === FAM).length, mid = -20 + (nF - 1) * 4.5 / 2, top = Math.max(...list.filter(l => l.fam === FAM).map(l => l.h), 4);
+if (FAM) { cam.position.set(mid, top * 0.55, 10 + nF * 2.6); cam.lookAt(mid, top * 0.5, 0); } else { cam.position.set(1, 34, 40); cam.lookAt(1, 2, -30); }
+r.render(sc, cam); window.__done = { n, tris };
+</script>

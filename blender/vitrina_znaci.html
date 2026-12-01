@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Витрина знаци</title>
+<style>html,body{margin:0;background:#cfd6dc}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+// Витрина: нашите знаци (nash_znaci.py) — ?std=eu | us | hw (магистрала: щитове, табелки, странични табели, портал с текста на hwsigns.js)
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { gantrySigns } from '../hwsigns.js';
+const Q = new URLSearchParams(location.search), STD = Q.get('std') || 'eu', W = 1600, H = 900;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0xcfd6dc); sc.add(new THREE.HemisphereLight(0xdfe8ff, 0x6a6050, 1.4)); const sun = new THREE.DirectionalLight(0xfff2dd, 2.0); sun.position.set(-10, 20, 30); sc.add(sun);
+const g = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x8d9188 })); g.rotation.x = -Math.PI / 2; sc.add(g);
+const tl = new THREE.TextureLoader(), map = tl.load('../assets/nashi/atlas_ulica.webp'); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+const atlas = new THREE.MeshStandardMaterial({ map, roughness: 0.5, metalness: 0.1 });
+const gl = await new GLTFLoader().loadAsync('../assets/nashi/nashi_znaci.glb'), list = await (await fetch('../assets/nashi/znaci.json')).json();
+let n = 0, tris = 0; const L = list.filter(z => z.std === STD && z.kind !== 'portal'), per = STD === 'hw' ? 9 : 11, dx = STD === 'hw' ? 2.2 : 1.35;
+L.forEach((z, i) => { const o = gl.scene.getObjectByName(z.name).clone(true); o.traverse(m => { if (m.isMesh) { m.material = atlas; tris += m.geometry.index.count / 3; } });
+  const big = z.kind.startsWith('stranichna'); o.position.set(big ? -8 + (i % 4) * 5.5 : -((per - 1) * dx) / 2 + (i % per) * dx, 0, big ? -9 : -Math.floor(i / per) * 4.5); if (big) o.position.x = -8 + (['stranichna_zelen', 'stranichna_sin', 'stranichna_zhalt', 'stranichna_bql'].indexOf(z.kind)) * 5.5; sc.add(o); n++; });
+let cam = new THREE.PerspectiveCamera(36, W / H, 0.1, 500);
+if (STD === 'hw') { const p = gl.scene.getObjectByName('hw_portal').clone(true); const G = new THREE.Group(); G.add(p); p.traverse(m => { if (m.isMesh) { m.material = Array.isArray(m.material) ? m.material.map(mt => /^Mat_/.test(mt.name) ? mt : atlas) : (/^Mat_/.test(m.material.name) ? m.material : atlas); } });
+  const api = gantrySigns(G, 16); api.set({ a: 'София', b: 'Пловдив', exit: 'Пазарджик', km: 2, road: 'A1' }); api.root.position.set(0, 0, -22); sc.add(api.root); cam.position.set(0, 6, 20); cam.lookAt(0, 4, -10); }
+else { cam.position.set(0, 6.5, 13); cam.lookAt(0, 1.2, -4.5); }
+r.render(sc, cam); window.__done = { n, tris: Math.round(tris) };
+</script>

@@ -90,8 +90,8 @@ import { SKY_BANDS, SKY_BANDS_MODERN, makeTall, makeTallCopy } from './tall.js';
 import { buildAirport as makeAirport3D, loadAirModels, loadTerminals, makePlane } from './airport.js';
 import { createTenders, TENDERS, BID_MS } from './tenders.js';
 import { createTasks } from './tasks.js';
-import { loadSigns, citySigns, trafficLight, hasTrafficLight, plan2Signs } from './roadsigns.js';
-import { loadStreetReal, streetReal, lampField, tlightField, tlightLens, lensGeo, pedGeo, lensMatrix, lampMats, lampHeight } from './streetreal.js';   // 💡 флаг street-real: истински улични лампи и светофари (#42.4–42.6)
+import { loadSigns, citySigns, trafficLight, hasTrafficLight, plan2Signs, setSignCC, nashiZnak } from './roadsigns.js';
+import { loadStreetReal, streetReal, lampField, tlightField, tlightLens, lensGeo, pedGeo, lensMatrix, lampMats, lampHeight, nashiUlicaAtlas, NASHI_ULICA } from './streetreal.js';   // 💡 флаг street-real: истински улични лампи и светофари (#42.4–42.6)
 import { buildUniversity, buildHospital, buildStadium, buildMetro, buildAirTerminal, buildCanal, buildPortTerminal } from './tender3d.js';
 import { buildGreatWall } from './greatwall3d.js';
 import { buildCivic, CIVIC_KINDS } from './civic3d.js';
@@ -741,7 +741,7 @@ let europe = null;
   if (feature('tokyo-look') || feature('dubai-look') || feature('sg-look')) for (const n of ['jp-narrow', 'jp-trad', 'jp-modern', 'jp-home1', 'jp-home2', 'jp-home3', 'jp-neon']) jobs.push(load(`assets/heavy/asia/${n}.glb`).then(g => { g.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); A[n] = g; prepNightFloors(g.scene, n); }).catch(() => {}));   // 🇯🇵 tokyo-look
   if (VILLA) jobs.push(load('assets/heavy/houses/dream-villa.glb').then(g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; for (const m of [].concat(o.material)) if (m) { m.metalness = 0; m.roughness = Math.max(m.roughness ?? 1, 0.8); } } }); A['dream-villa'] = g; const reg = () => { try { sizeOf('dream-villa'); g.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.emissiveMap && !m.userData.vlNight) { m.emissive.setRGB(1, 0.62, 0.3); m.emissiveIntensity = 0; m.userData.winK = 3.5; m.userData.vlNight = 1; villaWinWide(m); dayNight.winMats.add(m); } }); villaGlow(g.scene); } catch { setTimeout(reg, 400); } }; reg(); })   /* зарежда се преди dayNight (TDZ) — прозорците и лампите се записват, щом той е готов */.catch(e => console.warn('luxury-villa', e)));   /* размерът — само на къщата (без лампите в градината) */   /* нощем — изпечените прозорци (като тухлените на Ню Йорк) */   // 🏡 luxury-villa: вилата на собственика (Meshy, Темидасофт)
   for (const n of H2) jobs.push(load(`assets/heavy/${MH.has(n) ? 'houses3' : 'houses2'}/${n}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); A[n] = g; if (MH.has(n)) { g.scene.userData.mhName = n; if (MH_READY) mhNight(g.scene); else MH_PENDING.push(g.scene); } else prepNightFloors(g.scene, n); }).catch(() => { const i = H2.indexOf(n); if (i >= 0) H2.splice(i, 1); }));   // не се зареди → не се строи
-  if (feature('hw-gantry')) jobs.push(load('assets/heavy/highway/hw-gantry.glb').then(g => { A['hw-gantry'] = g; }).catch(() => {}));   // 🛣️ порталът с табелите
+  if (feature('hw-gantry')) jobs.push((NASHI_ULICA ? loadSigns().then(() => { const p = nashiZnak('hw_portal'); if (!p) throw 0; const sc = new THREE.Group(), c = p.clone(true), am = nashiUlicaAtlas(); c.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(m => /^Mat_/.test(m.name) ? m : am) : /^Mat_/.test(o.material.name) ? o.material : am; }); sc.add(c); A['hw-gantry'] = { scene: sc }; }) : Promise.reject()).catch(() => load('assets/_svaleni/highway/hw-gantry.glb').then(g => { A['hw-gantry'] = g; })).catch(() => {}));   // 🛣️ порталът с табелите (nashi-ulica: нашият; ?nashi_ulica=0 — сваленият от assets/_svaleni)   // 🛣️ порталът с табелите
   if (feature('office-levels2')) for (const L of OFFICE2) jobs.push(load(L.url).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); A[`office2-l${L.lv}`] = g; prepNightFloors(g.scene, `office2-l${L.lv}`); if (!L.tower) blkSections(`office2-l${L.lv}`); }).catch(() => {}));   // 🆕 новите нива на офиса
   for (const n of GAS_KINDS) jobs.push(load(`assets/heavy/gas/${n}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); A[n] = g; prepNightFloors(g.scene, n); }).catch(() => {}));   // бензиностанции (всяка — свое „✓ OK“); нощем — навесът и магазинът (nightfloors 'gas')
   if (feature('wh-levels2')) for (let k = 1; k <= 10; k++) jobs.push(load(`assets/heavy/wh2/wh-l${k}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); A['wh2-l' + k] = g; prepNightFloors(g.scene, 'wh2-l' + k); blkSections('wh2-l' + k); }).catch(() => {}));   /* №18: секциите на халетата */   // 📦 складовете 1–10 (Sketchfab, CC-BY — assets/heavy/wh2/CREDITS.txt)
@@ -1942,7 +1942,7 @@ function buildCity(cityId) {
   if (pv) { pv.position.y = 0; g.add(pv); city.planView = pv; } else g.add(ground);
   if (pv && P.p2 && P.p2.river && feature('bg-rivers')) try { pv.add(riversView(P.p2, () => dayNight.night)); } catch (e) { console.warn('river', e); }   // 🌊 bg-rivers: водата, кейовете и алеята
   if (pv && P.p2 && P.p2.canals && feature('ams-canals')) try { pv.add(canalsView(P.p2, () => dayNight.night)); } catch (e) { console.warn('canals', e); }   // 🛶 ams-canals: водата, кейовете и лодките на каналите (canals.js)
-  if (pv && P.p2 && feature('road-signs')) loadSigns().then(() => { if (!pv.parent || (FIXSTAB && city.planView !== pv)) return; const r = plan2Signs(P.p2); if (r) { pv.add(r.group); city.p2Signs = r; } });   /* истинските пътни знаци и в градовете с плана v2 (инстанции, в координатите на плана) */
+  if (pv && P.p2 && feature('road-signs')) loadSigns().then(() => { if (!pv.parent || (FIXSTAB && city.planView !== pv)) return; setSignCC(cityById(S.cityId)?.cc); const r = plan2Signs(P.p2); if (r) { pv.add(r.group); city.p2Signs = r; } });   /* истинските пътни знаци и в градовете с плана v2 (инстанции, в координатите на плана) */
   // градовете по истинската карта са големи: камерата се отдалечава до ~900 (мъглата и далечината — по разстоянието, във frame())
   // 🗺️ миникартата (флаг minimap) — градовете с плана v2: вода, улици, квартали по нива, твоите обекти; цъкване → камерата отива там
   if (city.mm) { city.mm.dispose(); city.mm = null; }
@@ -1998,7 +1998,7 @@ function buildCity(cityId) {
   }
   dayNight.setLamps(lampPos);
   buildSignals(g);
-  if (feature('road-signs')) loadSigns().then(() => { if (g.parent) citySigns(g, { tx, TILE, NBI, NBJ, isRoad, hasSignal: (i, j) => signals.some(q => q.i === i && q.j === j) }); });   // пътните знаци — след площадите (isRoad вече ги знае)
+  if (feature('road-signs')) loadSigns().then(() => { setSignCC(S && cityById(S.cityId)?.cc); if (g.parent) citySigns(g, { tx, TILE, NBI, NBJ, isRoad, hasSignal: (i, j) => signals.some(q => q.i === i && q.j === j) }); });   // пътните знаци — след площадите (isRoad вече ги знае)
   }
   // парцели
   city.lots = [];
@@ -11726,12 +11726,21 @@ function hwGantries(v, seg0, mine, isAb, OVER, RAMPS) {
   hwGantries.last = { L: Math.round(L), ex, over: OVER.map(o => [Math.round(o.c), Math.round(o.w)]), spots: spots.map(p => [p.side, Math.round(p.z)]) };   // Лабораторията: __dbg.gantryInfo()
   for (const sp of spots) {
     const G = gantrySigns(A['hw-gantry'].scene, cw), km = ex != null ? Math.max(0.5, Math.round(Math.abs(ex - sp.z) / 500) / 2) : 1, ahead = ex != null && (ex - sp.z) * sp.dirZ > 0;
-    G.set({ a: here, b: sp.side < 0 ? toB : toA, exit: ahead ? 'Център' : 'Паркинг', km: ahead ? km : 2, road: roadOf(sp.side < 0 || !other ? seg0 : other) });   // изходът към града — само преди него; след него — паркингът напред
+    G.set({ a: here, b: sp.side < 0 ? toB : toA, exit: ahead ? 'Център' : 'Паркинг', km: ahead ? km : 2, road: roadOf(sp.side < 0 || !other ? seg0 : other), ...(NASHI_ULICA ? { col: hwCol() } : {}) });
+    if (NASHI_ULICA) hwShield(v.group, sp, med, cw, roadOf(sp.side < 0 || !other ? seg0 : other));   // nashi-ulica: щитът с номера на пътя след портала   // изходът към града — само преди него; след него — паркингът напред
     G.root.position.set(sp.side * (med / 2 + cw / 2), 0.9 + overLift(OVER, sp.z), sp.z); if (sp.side < 0) G.root.rotation.y = Math.PI;
     G.root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     v.group.add(G.root); out.push(G);
   }
   return out;
+}
+// 🛣️ nashi-ulica: цветът на магистралните табели по държава (БГ/IT/CH/HU/CZ/PL/RO/RS/HR/SI/GR — зелено; другите в Европа — синьо; САЩ — зелено)
+const HW_GREEN = new Set(['🇧🇬', '🇮🇹', '🇨🇭', '🇭🇺', '🇨🇿', '🇵🇱', '🇷🇴', '🇷🇸', '🇭🇷', '🇸🇮', '🇬🇷', '🇸🇰', '🇺🇸', '🇨🇦', '🇲🇰', '🇧🇦', '🇲🇪', '🇦🇱', '🇹🇷']);
+const hwCol = () => HW_GREEN.has(cityById(S.cityId)?.cc || '🇧🇬') ? '#00703c' : '#0a4c9a';
+function hwShield(group, sp, med, cw, road) {   // щит до платното, 70 м след портала по посоката на колите
+  const us = ['🇺🇸', '🇨🇦'].includes(cityById(S.cityId)?.cc), lat = String(road || '').replace('А', 'A'), nm = us ? 'hw_shtit_I95' : nashiZnak('hw_shtit_' + lat) ? 'hw_shtit_' + lat : 'hw_shtit_E80', src = nashiZnak(nm); if (!src) return;
+  const o = src.clone(true); o.position.set(sp.side * (med / 2 + cw + 1.6), 0.9, sp.z + sp.dirZ * 70); o.rotation.y = sp.dirZ > 0 ? Math.PI : 0; o.traverse(m => { if (m.isMesh) { m.material = nashiUlicaAtlas(); m.castShadow = true; } }); group.add(o);
+  const km = nashiZnak(us ? 'hw_tabelka_mile' : 'hw_tabelka_km'); if (km) { const k = km.clone(true); k.position.set(sp.side * (med / 2 + cw + 1.2), 0.9, sp.z + sp.dirZ * 160); k.rotation.y = sp.dirZ > 0 ? Math.PI : 0; k.traverse(m => { if (m.isMesh) m.material = nashiUlicaAtlas(); }); group.add(k); }
 }
 function updateCityHighway(t) {
   if (!cityHw) return;

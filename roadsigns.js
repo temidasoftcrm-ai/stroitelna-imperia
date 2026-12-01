@@ -17,11 +17,27 @@ function prep(k) {
   w.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
   return w;
 }
+// 🏢 nashi-ulica (1.12): НАШИТЕ знаци (blender/nash_znaci.py, атлас nash_atlas_ulica.py) — Европа (Виенска конвенция) / САЩ (MUTCD) по държавата
+// на града (setSignCC); бариерите и парапетите — от стария пакет. По подразбиране (одобрено 1.12); ?nashi_ulica=0 — старите.
+const NASHI_Z = new URLSearchParams(location.search).get('nashi_ulica') !== '0';
+let OLD = null, ZEU = null, ZUS = null, CC = '🇧🇬';
+const MAPK = { stop: 'stop', yield: 'yield', twoway: 'dvupos', noentry: 'noentry', speedend: 'speedend', roundabout: 'roundabout', left: 'nalqvo', right: 'nadqsno', prio: 'prio', peshehodna: 'peshehodna', zavoi_l: 'zavoi_l', zavoi_d: 'zavoi_d', parking: 'parking', remont: 'remont' };
+const US_CC = new Set(['🇺🇸', '🇨🇦']);
+function pickSet() { if (!OLD) return; SRC = { ...OLD }; if (!ZEU) return; const us = US_CC.has(CC), Z = us ? ZUS : ZEU;
+  for (const [k, z] of Object.entries(MAPK)) if (Z[z]) SRC[k] = Z[z]; SRC.speed = Z[us ? 'speed30' : 'speed50'] || SRC.speed; }
+export function setSignCC(cc) { CC = cc || '🇧🇬'; pickSet(); }
+function loadNashiZ() { if (!NASHI_Z) return Promise.resolve(null);
+  return Promise.all([import('./streetreal.js'), new Promise(res => new GLTFLoader().load('assets/nashi/nashi_znaci.glb', g => res(g.scene), undefined, () => res(null)))]).then(([sr, root]) => { if (!root) return;
+    const mat = sr.nashiUlicaAtlas(); ZEU = {}; ZUS = {};
+    for (const o of [...root.children]) { const r = /^znak_(eu|us)_(.+)$/.exec(o.name); if (!r) continue; const w = new THREE.Group(); w.name = r[2]; o.position.set(0, 0, 0); w.add(o);
+      o.traverse(m => { if (m.isMesh) { m.material = mat; m.castShadow = true; m.receiveShadow = false; } }); (r[1] === 'eu' ? ZEU : ZUS)[r[2]] = w; }
+    loadNashiZ.root = root; }); }
+export const nashiZnak = name => loadNashiZ.root ? loadNashiZ.root.getObjectByName(name) : null;   // магистралата: щитове, табелки, порталът
 export const loadSigns = () => P || (P = Promise.all([new Promise(res => new GLTFLoader().load('assets/heavy/signs/signs.glb', g => {
   const root = g.scene.getObjectByName('signs') || g.scene; SRC = {};
   for (const k of [...root.children]) SRC[k.name] = prep(k);
-  res(SRC);
-}, undefined, () => res(null))), loadTL()]).then(r => r[0]));
+  OLD = { ...SRC }; res(SRC);
+}, undefined, () => res(null))), loadTL(), loadNashiZ()]).then(r => { pickSet(); return SRC; }));
 
 // истински светофар („Traffic light“, Ronata-Venya, CC-BY; assets/heavy/signs/tlight.glb): стълб 6,5 м с глава встрани и пешеходен сигнал.
 // Началото е оста на стълба. Лещите на модела са тъмни — светят кръгчетата на game.js (buildSignals), поставени върху тях.
@@ -97,7 +113,7 @@ export function citySigns(g, grid) {
 // P — планът (cityplan2.js); връща { group, n } в координатите на плана (game.js го мести с offset)
 export function plan2Signs(P) {
   if (!SRC) return null;
-  const place = { stop: [], yield: [], roundabout: [], speed: [], speedend: [], noentry: [] }, ST = P.STOP || 4.6;
+  const place = { stop: [], yield: [], roundabout: [], speed: [], speedend: [], noentry: [], prio: [], peshehodna: [], zavoi_l: [], zavoi_d: [] }, ST = P.STOP || 4.6;
   const U = a => [Math.cos(a.angle), Math.sin(a.angle)];
   // към възела (посоката −u): вдясно е (uz, −ux); навън (посоката +u): вдясно е (−uz, ux)
   const inR = u => [u[1], -u[0]], outR = u => [-u[1], u[0]], faceOut = u => Math.atan2(u[0], u[1]), faceIn = u => Math.atan2(-u[0], -u[1]);
@@ -106,6 +122,19 @@ export function plan2Signs(P) {
       if (rd.oneway && !a.stop) continue; place.stop.push([n.x + u[0] * d + r[0] * hw, n.z + u[1] * d + r[1] * hw, faceOut(u)]); }
     if (n.endKind === 'exit' && n.arms.length === 1) { const a = n.arms[0], rd = P.roads[a.road], u = U(a), hw = rd.w / 2 + 0.9, ro = outR(u), ri = inR(u);
       place.speed.push([n.x + u[0] * 30 + ro[0] * hw, n.z + u[1] * 30 + ro[1] * hw, faceIn(u)]); place.speedend.push([n.x + u[0] * 24 + ri[0] * hw, n.z + u[1] * 24 + ri[1] * hw, faceOut(u)]); }
+  }
+  if (ZEU) {   // nashi-ulica: „Път с предимство“ (Европа) на главния път при кръстовище с „Стоп“; „Пешеходна пътека“ — на част от подходите; „Опасен завой“ — преди острите завои
+    const hs = (a, b) => { let h = (Math.round(a) * 73856093) ^ (Math.round(b) * 19349663); h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    for (const n of P.nodes) { if (n.kind === 'round') continue;
+      for (const a of n.arms) { const rd = P.roads[a.road]; if (rd.noCars) continue; const u = U(a), r = inR(u), hw = rd.w / 2 + 0.9;
+        if (n.ctrl === 'yield' && a.prio && !US_CC.has(CC) && hs(n.x, n.z) < 0.6) { const d = (a.t || n.r || 6) + 14; place.prio.push([n.x + u[0] * d + r[0] * hw, n.z + u[1] * d + r[1] * hw, faceOut(u)]); }
+        if (n.arms.length >= 3 && rd.cls !== "quay" && hs(n.x + a.angle * 7, n.z) < 0.05) { const d = (a.t || n.r || 6) + ST + 2.2; place.peshehodna.push([n.x + u[0] * d + r[0] * hw, n.z + u[1] * d + r[1] * hw, faceOut(u)]); } } }
+    for (const rd of P.roads) { if (rd.noCars || rd.pts.length < 3 || rd.cls === 'quay') continue; const L0 = rd.L, T = L0[L0.length - 1]; if (T < 90) continue;
+      for (let i = 1; i < rd.pts.length - 1; i++) { if (L0[i] < 45 || T - L0[i] < 45) continue; const a = rd.pts[i - 1], b = rd.pts[i], c = rd.pts[i + 1];
+        const a1 = Math.atan2(b[1] - a[1], b[0] - a[0]), a2 = Math.atan2(c[1] - b[1], c[0] - b[0]); let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+        if (Math.abs(d) < 0.6 || hs(b[0], b[1]) > 0.5) continue;
+        const ux = Math.cos(a1), uz = Math.sin(a1), back = 35, px = b[0] - ux * back, pz = b[1] - uz * back, hw = rd.w / 2 + 0.9;   // 35 м преди завоя, вдясно по посоката pts
+        (d > 0 ? place.zavoi_d : place.zavoi_l).push([px - uz * hw, pz + ux * hw, Math.atan2(-ux, -uz)]);   /* d > 0 — завой надясно (отгоре: по часовника) */ break; } }
   }
   for (const R of P.rounds || []) { const n = P.nodes[R.node]; for (const a of n.arms) { const rd = P.roads[a.road]; if (rd.noCars) continue; const u = U(a), r = inR(u), hw = rd.w / 2 + 0.9, d = R.outer + 5;
     place.yield.push([n.x + u[0] * d + r[0] * hw, n.z + u[1] * d + r[1] * hw, faceOut(u)]); place.roundabout.push([n.x + u[0] * (d + 1.4) + r[0] * hw, n.z + u[1] * (d + 1.4) + r[1] * hw, faceOut(u)]); } }

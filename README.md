@@ -60,3 +60,12 @@ Tycoon игра: отваряш строителна фирма, купуваш 
 - Купуваш земя (~1 млн. €), строиш вилно селище (~2 млн. €, ~20 дни).
 - После го продаваш (~5 млн. €) или го държиш: наем ~30 000 € на месец, но само в сезона — зимните декември–март, летните юни–септември.
 - Сезоните идват от деня в играта: 30 дни = 1 месец, ден 1 е 1 април. Кодът е в resorts.js.
+
+
+## Наши модели: заменено → махнато (1.12.2026)
+По стандарта ~/Documents/Games/shared/3D_STANDART.md. Одобреното е по подразбиране; старото — с флага и от `assets/_svaleni/` (README там).
+
+| какво | наше (генератор) | флаг за старото | свалено → къде |
+|---|---|---|---|
+| панелни блокове в БГ градовете | blender/nash_panelki.py + nash_atlas_imperia.py → assets/nashi/panelki | `?nashi_sgradi=0` | НЕ махнато — sf-blk-*, Building_* се ползват другаде |
+| улични лампи (51), светофари (10+3), знаци (EU 31 / US 19), портал и щитове на магистралата | blender/nash_lampi.py, nash_svetofari.py, nash_znaci.py, nash_atlas_ulica.py → assets/nashi | `?nashi_ulica=0` | lamps-pack, lamp-classic, street/tlight, hw-gantry → assets/_svaleni/ |
