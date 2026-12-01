@@ -311,7 +311,7 @@ export const rampY = (xe, vx, y0 = 0.25, top = 0.95, lift = 0) => { const t = Ma
 function cityRamps(W, cx, xs, xr, y0 = 0.25, o = {}) {   // над терена на града (иначе тревата го покрива)
   const g = new THREE.Group(), xe = W / 2, asph = new THREE.MeshStandardMaterial({ color: 0x55585e, roughness: 0.95, side: THREE.DoubleSide }), paint = new THREE.MeshBasicMaterial({ color: 0xf0f0f0, side: THREE.DoubleSide });
   g.userData.keep = true;   /* perf-cliff (citycull.js) не ги слива — видимостта им следва етапа на магистралата */
-  const band = (pts, w, y, mat, hy = false) => { const pos = [], idx = []; pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, yy = hy ? rampY(xe, p[0], y, 0.95, o.over && o.clover ? overLift(o.over, p[1]) : 0) + (y - y0) : y; pos.push(p[0] + nx * w / 2, yy, p[1] + nz * w / 2, p[0] - nx * w / 2, yy, p[1] - nz * w / 2); if (i) { const k = 2 * i; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
+  const band = (pts, w, y, mat, hy = false) => { const pos = [], idx = []; pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, yy = hy ? rampY(xe, p[0], y, 0.95, o.over && (o.clover || o.cloverBuild) ? overLift(o.over, p[1]) : 0) + (y - y0) : y; pos.push(p[0] + nx * w / 2, yy, p[1] + nz * w / 2, p[0] - nx * w / 2, yy, p[1] - nz * w / 2); if (i) { const k = 2 * i; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; g.add(m); return m; };
   const off = (pts, d) => pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [p[0] - dz / l * d, p[1] + dx / l * d]; });
   const R = rampPaths(W, cx, xs, xr, !!o.lanes, !!o.blvd, o.clover || false), xT = R.xT, tw = o.tfix ? 14.5 : 9;
@@ -323,6 +323,15 @@ function cityRamps(W, cx, xs, xr, y0 = 0.25, o = {}) {   // над терена 
   if (o.link && o.link.length > 1) { band(o.link, o.linkW || 7.5, y0 - 0.014, asph); dash(o.link, y0 + 0.018); }
   // табели „Изход“ преди отбивките
   for (const [x, z, ry] of [[xe + 3, cx + 380, 0], [-(xe + 3), cx - 380, Math.PI]]) { const b = abBoard(['↗ ИЗХОД', 'ГРАД'], 4.5, 2.4); b.rotation.y = ry; b.position.set(x, 3.6, z); g.add(b); const p = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.6, 0.2), new THREE.MeshStandardMaterial({ color: 0x8a9096 })); p.position.set(x, 1.8, z); g.add(p); }
+  if (o.cloverBuild) {   // 🍀 „Подобри изхода“: строежът на детелината (бъдещата геометрия) върху стария изход — 1 колони, 2 + плоча, 3 + примките (чакъл)
+    const F = rampPaths(W, cx, xs, xr, !!o.lanes, !!o.blvd, o.cloverMode || true), stg = o.cloverBuild, ry = p => rampY(xe, p[0], y0, 0.95, o.over ? overLift(o.over, p[1]) : 0);
+    const beton = new THREE.MeshStandardMaterial({ color: 0xb8b4aa, roughness: 0.9 }), chakal = new THREE.MeshStandardMaterial({ color: 0x8e8778, roughness: 1, side: THREE.DoubleSide }), col = new THREE.BoxGeometry(1.4, 1, 1.4), trasa = new THREE.MeshBasicMaterial({ color: 0xff8a1e, side: THREE.DoubleSide });
+    const g0 = g.children.length;
+    for (const pts of F.ramps) { let acc = 99; for (let i = 1; i < pts.length; i++) { acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); const h = ry(pts[i]); if (h > 1.2 && acc > 12) { acc = 0; const c = new THREE.Mesh(col, beton); c.scale.y = h; c.position.set(pts[i][0], h / 2, pts[i][1]); c.castShadow = true; g.add(c); } }
+      if (stg >= 2) { const hi = []; let run = []; for (const p of pts) { if (ry(p) > 1.2) run.push(p); else if (run.length) { if (run.length > 1) hi.push(run); run = []; } } if (run.length > 1) hi.push(run); for (const r of hi) band(r, 5.2, y0 - 0.05, beton, true); }
+      if (stg >= 3) band(pts, 5, y0 - 0.02, chakal, true); else band(pts, 0.5, y0 + 0.03, trasa, true); }   // трасирането (оранжево) — докато няма примки
+    for (const m of g.children.slice(g0)) m.userData.cloverPrev = 1;
+  }
   R.paths.xe = xe; return { group: g, paths: R.paths };
 }
 
