@@ -11539,7 +11539,7 @@ function buildCityHighway() {
   const haRd = HA && HA.road ? Math.hypot(HA.road.x - HA.x, HA.road.z - HA.z) : 0;
   const RAMPS = HAR ? { cx: 0, xs: isAb ? 40 : 32, link: [[hz + haRd, 0], [(isAb ? 40 : 32) - 6, 0]], linkW: 9 }   /* −6 м: застъпва пътя под магистралата (без процеп в маркировката) */ : feature('hw-ramps') && !HA ? { cx: (HL ? HL.cx : (city.plan?.hwX ?? tx(3 * Math.floor(NB / 2)))) - hcx, xs: hz - tx(NJ - 1), ...(HL ? { lanes: true, tfix: true, front: HL.front, blvd: HL.front, link: HL.link, linkW: HL.linkW } : {}) } : null;   /* изходите към града: пътят от града минава под магистралата (тя се вдига като над релсите) */
   if (RAMPS) OVER.push({ c: RAMPS.cx, w: 14 });
-  if (RAMPS && params.get('nashi_detelina') !== '0') { RAMPS.clover = true; RAMPS.over = OVER; }   // 🍀 nashi-detelina (одобрено 1.12, по подразбиране; ?nashi_detelina=0 — старият възел): частична детелина — две примки отвъд магистралата (highways.js rampPaths)
+  if (RAMPS && params.get('nashi_detelina') !== '0') { RAMPS.clover = (RAMPS.link && params.get('nashi_detelina') !== 'chast') || params.get('nashi_detelina') === 'pylna' ? 'full' : true; RAMPS.over = OVER; }   // пълна — когато магистралата е извън града (път-връзка: място и от двете страни); ?nashi_detelina=pylna — пълна навсякъде (проба)   // 🍀 nashi-detelina (одобрено 1.12, по подразбиране; ?nashi_detelina=0 — старият възел): частична детелина — две примки отвъд магистралата (highways.js rampPaths)
   // hw-interchanges (В): по картата — улиците, които пресичат линията на магистралата, минават ПОД нея (мост); пътят към летището — със свое кръстовище (ромб) там
   let RAMPS2 = [];
   if (HAR) try { const P2 = city.plan.p2, o = city.plan.offset || [0, 0]; city.group.updateMatrixWorld(true);
