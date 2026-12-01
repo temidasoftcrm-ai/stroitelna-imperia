@@ -41,14 +41,18 @@ function fitTo(obj, kid, byHeight, tint) {
   w.traverse(m => {
     if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true; const mt = m.material; if (!mt) return;
     if (tint || mt.metalness > 0.5) { m.material = mt.clone(); m.material.metalness = Math.min(mt.metalness, 0.3); m.material.roughness = Math.max(mt.roughness ?? 0.5, 0.6); }   // без огледална среда металът излиза черен
+    if (tint && mt.name === 'nash_kont') { m.material.color.set(tint); return; }   // nashi-bryag: нашият — светлата текстура × боята
     if (tint) { m.material.map = null; m.material.metalnessMap = null; m.material.metalness = 0.15; m.material.color.set(tint); }   // боядисаният контейнер — ребрата (релефът) остават
   });
   return w;
 }
+// 🚢 nashi-bryag (1.12): фургонът на строежа — нашият контейнер (blender/nash_kontejner.py); ?nashi_bryag=0 — сваленият от assets/_svaleni
+const NOBR = new URLSearchParams(location.search).get('nashi_bryag') === '0';
+function kontMat(sc) { const t = new THREE.TextureLoader().load('assets/nashi/atlas_kont.webp'); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.MeshStandardMaterial({ name: 'nash_kont', map: t, roughness: 0.7, metalness: 0.15 }); sc.traverse(o => { if (o.isMesh) o.material = m; }); }
 // load(url) → Promise<gltf>; A — моделите. asScene: online3d.js пази A[n] = сцена (не gltf)
 export function loadConstruct(load, A, asScene = false) {
   const files = [...new Set(Object.values(SRC).map(s => s[0]))], G = {};
-  return Promise.all(files.map(f => load(`assets/${f}.glb`).then(g => { G[f] = g.scene || g; }).catch(e => console.warn('construct', f, e)))).then(() => {
+  return Promise.all(files.map(f => load(f === 'heavy/boats/sf-container' ? (NOBR ? 'assets/_svaleni/boats/sf-container.glb' : 'assets/nashi/nash_kontejner.glb') : `assets/${f}.glb`).then(g => { G[f] = g.scene || g; if (f === 'heavy/boats/sf-container' && !NOBR) kontMat(G[f]); }).catch(e => console.warn('construct', f, e)))).then(() => {
     for (const [n, [f, re, byH, tint]] of Object.entries(SRC)) {
       if (!G[f]) continue; const sc = fitTo(partOf(G[f], re), n, byH, tint);
       A[n] = asScene ? sc : { scene: sc };

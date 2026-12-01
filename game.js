@@ -666,6 +666,9 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 // права, завой, Т, кръстовище в мрежовите градове; платното с мантинелите и колоната на моста на магистралата. Един материал (атласът); roadlook.js — както досега.
 const NASHI_PAT = params.get('nashi_pat') !== '0', PAT_MAP = { 'road-straight': 'prava', 'road-bend': 'zavoi', 'road-intersection': 'T', 'road-crossroad': 'krast', 'road-straight-barrier': 'magistrala', 'bridge-pillar-wide': 'kolona' };
 let PAT_MAT = null;
+// 🚢 nashi-bryag (одобрено 1.12, по подразбиране; ?nashi_bryag=0 — сваленият от assets/_svaleni): нашият контейнер 40' (blender/nash_kontejner.py) — светла текстура × цвета от boatsreal.js
+const NASHI_BR = params.get('nashi_bryag') !== '0';
+function kontLook(g) { const t = new THREE.TextureLoader().load('assets/nashi/atlas_kont.webp'); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.MeshStandardMaterial({ name: 'nash_kont', map: t, roughness: 0.7, metalness: 0.15 }); g.scene.traverse(o => { if (o.isMesh) o.material = m; }); }
 const patPath = (dir, n) => PAT_MAP[n] ? (NASHI_PAT ? `assets/nashi/pat/np_pat_${PAT_MAP[n]}.glb` : `assets/_svaleni/${dir}/${n}.glb`) : `assets/${dir}/${n}.glb`;
 function patLook(n, g) { if (!NASHI_PAT || !PAT_MAP[n]) return; if (!PAT_MAT) { const t = new THREE.TextureLoader().load('assets/nashi/atlas_pat.webp'); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; PAT_MAT = new THREE.MeshStandardMaterial({ name: 'nash_pat', map: t, roughness: 0.92 }); }
   g.scene.traverse(o => { if (o.isMesh) o.material = PAT_MAT; }); }
@@ -766,7 +769,7 @@ let europe = null;
   jobs.push(loadVehModels(load, A).then(() => { if (VMERGE) for (const k in A) if (VMERGE_RX.test(k)) { vehMergeT(A[k].scene); for (const v of A[k].variants || []) vehMergeT(v); } }));   // ⚡ veh-merge: шаблоните — веднъж, преди копията
   jobs.push(loadAirModels(load));   // самолети и контролна кула (airport.js)
   // модели за курортите (resortview.js); липсващ файл не спира играта
-  for (const [dir, list] of Object.entries(RESORT_MODELS)) for (const n of list) jobs.push(load(`assets/${dir}/${n}.glb`).then(g => { A[n] = g; }).catch(() => {}));
+  for (const [dir, list] of Object.entries(RESORT_MODELS)) for (const n of list) jobs.push(load(n === 'sf-container' ? (NASHI_BR ? 'assets/nashi/nash_kontejner.glb' : 'assets/_svaleni/boats/sf-container.glb') : `assets/${dir}/${n}.glb`).then(g => { if (n === 'sf-container' && NASHI_BR) kontLook(g); A[n] = g; }).catch(() => {}));   // 🚢 nashi-bryag: нашият контейнер (108 △ вместо 11 098)
   // по-хубави дървета за курортите (Sketchfab, CC-BY): пакетите се разделят на отделни дървета A['sf-…-N'] с височина 1
   for (const [file, key, opt] of [['trees/palms', 'palm', {}], ['trees/snowpines', 'pinesnow', { glow: 0x5a6068 }], ['trees/pine', 'pine', {}], ['trees/forest', 'tree', { trunksOnly: true }], ['people/people', 'person', { plain: true }]]) jobs.push(load(`assets/heavy/${file}.glb`).then(g => splitTrees(g.scene, opt).forEach((t, i) => { A[`sf-${key}-${i}`] = { scene: ttTree(t, key) }; })).catch(e => console.warn('trees', file, e && e.message)));
   // 🌳 trees-meshy (T2): дърветата и палмите на потребителя (Meshy, ~3 хил. △ всяко, 512 px) — като отделни дървета A['sf-…-mN'] с височина 1 (както splitTrees),

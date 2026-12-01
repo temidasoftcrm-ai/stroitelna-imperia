@@ -69,4 +69,5 @@ Tycoon игра: отваряш строителна фирма, купуваш 
 |---|---|---|---|
 | панелни блокове в БГ градовете | blender/nash_panelki.py + nash_atlas_imperia.py → assets/nashi/panelki | `?nashi_sgradi=0` | НЕ махнато — sf-blk-*, Building_* се ползват другаде |
 | пътни плочки (права, завой, Т, кръстовище), платното на магистралата, колоната на моста | blender/nash_pat.py + pat_shapes.py + nash_atlas_pat.py → assets/nashi/pat | `?nashi_pat=0` | road-straight/bend/intersection/crossroad, road-straight-barrier, bridge-pillar-wide → assets/_svaleni/ |
+| контейнерите на пристанището и фургонът на строежа | blender/nash_kontejner.py → assets/nashi/nash_kontejner.glb | `?nashi_bryag=0` | sf-container → assets/_svaleni/boats |
 | улични лампи (51), светофари (10+3), знаци (EU 31 / US 19), портал и щитове на магистралата | blender/nash_lampi.py, nash_svetofari.py, nash_znaci.py, nash_atlas_ulica.py → assets/nashi | `?nashi_ulica=0` | lamps-pack, lamp-classic, street/tlight, hw-gantry → assets/_svaleni/ |

@@ -753,7 +753,7 @@
    "id": "boats-real",
    "cat": "Кораби и пристанища",
    "title": "Истински лодки, шамандури, контейнери и товарни кораби (морските градове и курортите)",
-   "file": "assets/heavy/boats/sf-container.glb",
+   "file": "assets/_svaleni/boats/sf-container.glb",
    "size": 1446448,
    "licence": "CC BY",
    "author": "",
