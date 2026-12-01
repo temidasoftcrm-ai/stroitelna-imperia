@@ -237,6 +237,7 @@ import { buildMarket } from './markets.js';   // 🍉 markets (f9): сергии
 import { t, t as tr, fmtNum } from './i18n.js';   // 🌐 lang-en (f6): t() за надписите на платното, числата по езика
 import { initErrTelemetry, errPayload, sendErrors } from './errtelem.js';   // 🐞 err-telemetry (f9): грешките в буфер за изпращане (само със съгласие за анализи)
 import { pcGate, perfCheck } from './perfmeter.js';   // 🖥️ perf-meter (f9): играта е за компютър — екран за телефон/таблет и „Проверка на компютъра“
+import { NASHI_ON, loadNashi, nashiPick } from './nashisgradi.js';   // 🏢 nashi-sgradi (одобрено 1.12): нашите панелни блокове (blender/nash_panelki.py) в българските градове; ?nashi_sgradi=0 — старите
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -803,6 +804,7 @@ let europe = null;
     return (aux ? g.parser.getDependency('texture', g.parser.json.textures.findIndex(t => (t.extensions?.EXT_texture_webp?.source ?? t.source) === aux[0])).then(t => g.scene.traverse(o => { if (o.isMesh && o.material?.map) o.material.userData.nfAux = { tex: t, kind: aux[1] }; })).catch(() => {}) : Promise.resolve()).then(() => { prepNightFloors(g.scene, 'sf-blk-' + k); blkSections('sf-blk-' + k); }); }).catch(() => {}));   // истински блокове (Sketchfab)
   // хотелите и A-frame хижите на курортите (~7 MB) се зареждат чак при влизане в курорт — loadResortModels()
   // кораби и контейнери за крайбрежните градове (seaside.js)
+  if (NASHI_ON) jobs.push(loadNashi(load, A).catch(e => console.warn('nashi', e)));   // 🏢 nashi-sgradi
   for (const n of SEA_MODELS) if (!A[n]) jobs.push(load(`assets/watercraft/${n}.glb`).then(g => { A[n] = g; }).catch(() => {}));
   jobs.push(fetch('assets/data/europe.json').then(r => r.json()).then(j => { europe = j; }));
   let done = 0;
@@ -1265,7 +1267,7 @@ const SF_SKY = () => ['sing', 'rand', 'usb', 'blue', 'night', ...(S && MESHY_SKY
 // в бившия соц. блок — същото, по-леко. В центъра на големите градове остават и модерни кули (без цилиндричната американска в БГ).
 const EAST_CC = new Set(['🇷🇴', '🇷🇸', '🇲🇰', '🇷🇺', '🇺🇦', '🇧🇾', '🇲🇩', '🇵🇱', '🇨🇿', '🇸🇰', '🇭🇺', '🇦🇱', '🇧🇦', '🇲🇪', '🇭🇷', '🇸🇮', '🇽🇰', '🇱🇹', '🇱🇻', '🇪🇪', '🇬🇪', '🇦🇲', '🇦🇿', '🇰🇿', '🇺🇿']);
 const panelTilt = id => { const c = cityById(id); if (!c) return 0; const cc = c.cc || '🇧🇬'; return cc === '🇧🇬' ? 1 : EAST_CC.has(cc) ? 0.5 : 0; };
-const PANELS = () => ['sf-blk-soviet', 'sf-blk-panel12'].filter(n => A[n]);
+const PANELS = () => NASHI_ON && Object.keys(A).some(n => n.startsWith('np-')) ? Object.keys(A).filter(n => n.startsWith('np-')) : ['sf-blk-soviet', 'sf-blk-panel12'].filter(n => A[n]);   // 🏢 nashi-sgradi: нашите вместо свалените
 const isTowerName = n => /skyscraper|^sf-sky-|@\d+$/.test(n);
 function regionTilt(cityId, lot, n) {
   const k = panelTilt(cityId), P = PANELS(); if (!k || !P.length || !n) return n;
@@ -2165,6 +2167,7 @@ function lmPlazaTick() {
 function placeBuilding(lot, n, rot = 0) {
   if (MH_RETIRED.has(n)) n = 'building-type-a';   // старите записи с изваден модел (mh-modern1) → текуща къща за региона (houseOf по парцела)
   n = blockOf(houseOf(n, lot.id), lot.id); const n0 = n; n = jpLook(n, lot);   // tokyo-look: японските къщи (записът пази n0)
+  const NP = NASHI_ON ? nashiPick(n, lot.id, lot.plan ? Math.min(lot.w, lot.d) - 1.5 : 15 * lotK(lot), S && panelTilt(S.cityId) >= 1) : null; if (NP) n = NP[0];   // 🏢 nashi-sgradi: панелен блок, който се побира (записът пази n0)
   if (n === 'shop-mall' && !mallFits(lot)) n = 'building-c';   // 🏪 shops-meshy: молът от поръчката не се побира на тесния парцел — обикновен магазин
   if (n === 'shop-petrol' && !petrolFits(lot)) n = 'building-c';   // ⛽ houses-sf: бензиностанцията — само на дълъг парцел
   if (n === 'shop-super' && !superFits(lot)) n = 'building-c';   // 🛒 супермаркетът — само на голям парцел
@@ -2177,6 +2180,8 @@ function placeBuilding(lot, n, rot = 0) {
   const o = model(n, s); if (n.startsWith('cafe-')) cafeLights(o, n);   // ☕ shop-cafe: лампите — на поставения (model() слива меша на източника)
   if (!realHeight(o, n, lot.plan ? Math.min(lot.w, lot.d) - 1.5 : 15 * lotK(lot))) { blkHeight(o, n, s, lotK(lot)); if (SHOPS.includes(n)) o.scale.y *= shopTall(n); }
   if (n === 'shop-petrol' && lot.plan) o.scale.setScalar(Math.min(1, (lot.w - 1.5) / 24.7, (lot.d - 1.5) / 35));   // ⛽ в метри: истински размер, смален само ако парцелът е по-малък
+  if (NP) o.scale.setScalar(NP[1]);   // 🏢 в метри (етаж 2,8 м), смален само ако не се побира
+  if (NP) o.traverse(m => { if (m.isMesh) dayNight.winMats.add(m.material); });   // нощем — прозорците от нощната карта на атласа
   if (HOUSES.includes(n) && houseFit(n) === 11) tintRoof(o, lot.id);
   dayNight.registerWindows(o);
   o.rotation.y = lot.plan ? lot.rot : rot;   // в плана — с лицето към улицата

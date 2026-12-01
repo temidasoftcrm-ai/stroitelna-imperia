@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>Витрина панелки</title>
+<style>html,body{margin:0;background:#cfd6dc}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+// Витрината на нашите панелни блокове (nash_panelki.py): ?v=all|blizo|nosht
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const Q = new URLSearchParams(location.search), V = Q.get('v') || 'all', night = V === 'nosht';
+const W = +(Q.get('w') || 1600), H = +(Q.get('h') || 1000);
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(night ? 0x0b1020 : 0xcfd6dc);
+sc.add(new THREE.HemisphereLight(night ? 0x334466 : 0xdfe8ff, night ? 0x111111 : 0x6a6050, night ? 0.35 : 1.4)); const sun = new THREE.DirectionalLight(0xfff2dd, night ? 0.08 : 2.2); sun.position.set(-60, 120, 80); sc.add(sun);
+const tl = new THREE.TextureLoader(), map = tl.load('../assets/nashi/atlas_imperia.webp'), em = tl.load('../assets/nashi/atlas_imperia_nosht.webp');
+for (const t of [map, em]) { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
+const mat = new THREE.MeshStandardMaterial({ map, roughness: 0.92, metalness: 0, emissiveMap: em, emissive: night ? 0xffffff : 0x000000, emissiveIntensity: night ? 1.1 : 0 });
+const g = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: night ? 0x1a1c20 : 0x8d9188 })); g.rotation.x = -Math.PI / 2; sc.add(g);
+const list = await (await fetch('../assets/nashi/panelki/panelki.json')).json(); const ld = new GLTFLoader(); let x = 0, z = 0, rowD = 0, n = 0, tris = 0;
+const byKind = {}; for (const b of list) (byKind[b.kind] = byKind[b.kind] || []).push(b);
+const rows = Object.values(byKind); z = -60;
+for (const row of rows) { x = -100; let d = 0;
+  for (const b of row) { const gl = await ld.loadAsync('../assets/nashi/panelki/' + b.name + '.glb'); const L1 = Q.get('lod') === '1'; gl.scene.traverse(m => { if (m.isMesh) { m.material = mat; m.visible = m.name === (L1 ? 'LOD1' : 'LOD0'); if (m.visible) tris += m.geometry.index.count / 3; } });
+    gl.scene.position.set(x + b.w / 2, 0, z); sc.add(gl.scene); x += b.w + 8; d = Math.max(d, b.d); n++; }
+  z += d + 18; }
+const cam = new THREE.PerspectiveCamera(V === 'blizo' ? 40 : 34, W / H, 1, 2000);
+if (V === 'blizo') { cam.position.set(-62, 9, -30); cam.lookAt(-30, 10, -62); } else { cam.position.set(150, 190, 260); cam.lookAt(40, 0, 40); }
+r.render(sc, cam); window.__done = { n, tris, calls: r.info.render.calls };
+</script>

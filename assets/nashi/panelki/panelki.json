@@ -1,0 +1,540 @@
+[
+ {
+  "kind": "shkaf",
+  "seed": 1,
+  "floors": 4,
+  "entrances": 2,
+  "where": [
+   "front",
+   "front"
+  ],
+  "color": "bej",
+  "h": 11.899999999999999,
+  "tris0": 434,
+  "tris1": 194,
+  "w": 24.0,
+  "d": 14.0,
+  "tris": 434,
+  "name": "panelka_shkaf_s1",
+  "kb": 45
+ },
+ {
+  "kind": "shkaf",
+  "seed": 2,
+  "floors": 4,
+  "entrances": 2,
+  "where": [
+   "left",
+   "front"
+  ],
+  "color": "bql",
+  "h": 11.899999999999999,
+  "tris0": 430,
+  "tris1": 194,
+  "w": 26.0,
+  "d": 14.0,
+  "tris": 430,
+  "name": "panelka_shkaf_s2",
+  "kb": 44
+ },
+ {
+  "kind": "shkaf",
+  "seed": 3,
+  "floors": 4,
+  "entrances": 1,
+  "where": [
+   "left"
+  ],
+  "color": "bql",
+  "h": 11.899999999999999,
+  "tris0": 250,
+  "tris1": 130,
+  "w": 14.0,
+  "d": 13.3,
+  "tris": 250,
+  "name": "panelka_shkaf_s3",
+  "kb": 28
+ },
+ {
+  "kind": "shkaf",
+  "seed": 4,
+  "floors": 4,
+  "entrances": 2,
+  "where": [
+   "front",
+   "front"
+  ],
+  "color": "ohra",
+  "h": 11.899999999999999,
+  "tris0": 430,
+  "tris1": 194,
+  "w": 24.0,
+  "d": 14.0,
+  "tris": 430,
+  "name": "panelka_shkaf_s4",
+  "kb": 44
+ },
+ {
+  "kind": "dalag",
+  "seed": 1,
+  "floors": 9,
+  "entrances": 3,
+  "where": [
+   "left",
+   "front",
+   "right"
+  ],
+  "color": "bej",
+  "h": 25.9,
+  "tris0": 1324,
+  "tris1": 578,
+  "w": 40.0,
+  "d": 14.0,
+  "tris": 1324,
+  "name": "panelka_dalag_s1",
+  "kb": 132
+ },
+ {
+  "kind": "dalag",
+  "seed": 2,
+  "floors": 9,
+  "entrances": 4,
+  "where": [
+   "front",
+   "front",
+   "front",
+   "front"
+  ],
+  "color": "siv",
+  "h": 25.9,
+  "tris0": 1728,
+  "tris1": 722,
+  "w": 48.0,
+  "d": 14.0,
+  "tris": 1728,
+  "name": "panelka_dalag_s2",
+  "kb": 169
+ },
+ {
+  "kind": "dalag",
+  "seed": 3,
+  "floors": 8,
+  "entrances": 4,
+  "where": [
+   "front",
+   "front",
+   "front",
+   "front"
+  ],
+  "color": "ohra",
+  "h": 23.099999999999998,
+  "tris0": 1598,
+  "tris1": 642,
+  "w": 48.0,
+  "d": 14.0,
+  "tris": 1598,
+  "name": "panelka_dalag_s3",
+  "kb": 155
+ },
+ {
+  "kind": "dalag",
+  "seed": 4,
+  "floors": 9,
+  "entrances": 4,
+  "where": [
+   "front",
+   "front",
+   "front",
+   "front"
+  ],
+  "color": "ohra",
+  "h": 25.9,
+  "tris0": 1746,
+  "tris1": 722,
+  "w": 48.0,
+  "d": 14.0,
+  "tris": 1746,
+  "name": "panelka_dalag_s4",
+  "kb": 171
+ },
+ {
+  "kind": "kula",
+  "seed": 1,
+  "floors": 15,
+  "entrances": 1,
+  "where": [
+   "front"
+  ],
+  "color": "ohra",
+  "h": 42.7,
+  "tris0": 1340,
+  "tris1": 722,
+  "w": 18.0,
+  "d": 20.0,
+  "tris": 1340,
+  "name": "panelka_kula_s1",
+  "kb": 143
+ },
+ {
+  "kind": "kula",
+  "seed": 2,
+  "floors": 15,
+  "entrances": 1,
+  "where": [
+   "front"
+  ],
+  "color": "ohra",
+  "h": 42.7,
+  "tris0": 1336,
+  "tris1": 722,
+  "w": 18.0,
+  "d": 20.0,
+  "tris": 1336,
+  "name": "panelka_kula_s2",
+  "kb": 142
+ },
+ {
+  "kind": "kula",
+  "seed": 3,
+  "floors": 16,
+  "entrances": 1,
+  "where": [
+   "front"
+  ],
+  "color": "bej",
+  "h": 45.5,
+  "tris0": 1440,
+  "tris1": 770,
+  "w": 18.0,
+  "d": 20.0,
+  "tris": 1440,
+  "name": "panelka_kula_s3",
+  "kb": 153
+ },
+ {
+  "kind": "epk",
+  "seed": 1,
+  "floors": 9,
+  "entrances": 4,
+  "where": [
+   "left",
+   "front",
+   "front",
+   "right"
+  ],
+  "color": "siv",
+  "h": 25.9,
+  "tris0": 1754,
+  "tris1": 722,
+  "w": 52.0,
+  "d": 14.0,
+  "tris": 1754,
+  "name": "panelka_epk_s1",
+  "kb": 171
+ },
+ {
+  "kind": "epk",
+  "seed": 2,
+  "floors": 8,
+  "entrances": 4,
+  "where": [
+   "front",
+   "front",
+   "front",
+   "front"
+  ],
+  "color": "siv",
+  "h": 23.099999999999998,
+  "tris0": 1570,
+  "tris1": 642,
+  "w": 48.0,
+  "d": 14.0,
+  "tris": 1570,
+  "name": "panelka_epk_s2",
+  "kb": 153
+ },
+ {
+  "kind": "epk",
+  "seed": 3,
+  "floors": 8,
+  "entrances": 3,
+  "where": [
+   "front",
+   "front",
+   "front"
+  ],
+  "color": "bql",
+  "h": 23.099999999999998,
+  "tris0": 1214,
+  "tris1": 514,
+  "w": 36.0,
+  "d": 14.0,
+  "tris": 1214,
+  "name": "panelka_epk_s3",
+  "kb": 120
+ },
+ {
+  "kind": "epk",
+  "seed": 4,
+  "floors": 8,
+  "entrances": 3,
+  "where": [
+   "front",
+   "front",
+   "front"
+  ],
+  "color": "ohra",
+  "h": 23.099999999999998,
+  "tris0": 1214,
+  "tris1": 514,
+  "w": 36.0,
+  "d": 14.0,
+  "tris": 1214,
+  "name": "panelka_epk_s4",
+  "kb": 120
+ },
+ {
+  "kind": "usvoeni",
+  "seed": 1,
+  "floors": 6,
+  "entrances": 4,
+  "where": [
+   "left",
+   "front",
+   "front",
+   "front"
+  ],
+  "color": "bql",
+  "h": 17.499999999999996,
+  "tris0": 1106,
+  "tris1": 482,
+  "w": 50.0,
+  "d": 14.0,
+  "tris": 1106,
+  "name": "panelka_usvoeni_s1",
+  "kb": 110
+ },
+ {
+  "kind": "usvoeni",
+  "seed": 2,
+  "floors": 6,
+  "entrances": 4,
+  "where": [
+   "front",
+   "front",
+   "front",
+   "front"
+  ],
+  "color": "bql",
+  "h": 17.499999999999996,
+  "tris0": 1108,
+  "tris1": 482,
+  "w": 48.0,
+  "d": 14.0,
+  "tris": 1108,
+  "name": "panelka_usvoeni_s2",
+  "kb": 111
+ },
+ {
+  "kind": "usvoeni",
+  "seed": 3,
+  "floors": 8,
+  "entrances": 2,
+  "where": [
+   "front",
+   "front"
+  ],
+  "color": "ohra",
+  "h": 23.099999999999998,
+  "tris0": 826,
+  "tris1": 386,
+  "w": 24.0,
+  "d": 14.0,
+  "tris": 826,
+  "name": "panelka_usvoeni_s3",
+  "kb": 85
+ },
+ {
+  "kind": "usvoeni",
+  "seed": 4,
+  "floors": 6,
+  "entrances": 4,
+  "where": [
+   "front",
+   "front",
+   "front",
+   "front"
+  ],
+  "color": "ohra",
+  "h": 17.499999999999996,
+  "tris0": 1078,
+  "tris1": 482,
+  "w": 48.0,
+  "d": 14.0,
+  "tris": 1078,
+  "name": "panelka_usvoeni_s4",
+  "kb": 108
+ },
+ {
+  "kind": "dalag",
+  "seed": 5,
+  "floors": 8,
+  "entrances": 1,
+  "where": [
+   "left"
+  ],
+  "color": "ohra",
+  "h": 23.099999999999998,
+  "tris0": 492,
+  "tris1": 258,
+  "w": 14.0,
+  "d": 13.1,
+  "tris": 492,
+  "name": "panelka_dalag_s5",
+  "kb": 53
+ },
+ {
+  "kind": "dalag",
+  "seed": 6,
+  "floors": 9,
+  "entrances": 1,
+  "where": [
+   "front"
+  ],
+  "color": "siv",
+  "h": 25.9,
+  "tris0": 556,
+  "tris1": 290,
+  "w": 12.0,
+  "d": 14.0,
+  "tris": 556,
+  "name": "panelka_dalag_s6",
+  "kb": 60
+ },
+ {
+  "kind": "dalag",
+  "seed": 7,
+  "floors": 9,
+  "entrances": 1,
+  "where": [
+   "front"
+  ],
+  "color": "ohra",
+  "h": 25.9,
+  "tris0": 556,
+  "tris1": 290,
+  "w": 12.0,
+  "d": 14.0,
+  "tris": 556,
+  "name": "panelka_dalag_s7",
+  "kb": 60
+ },
+ {
+  "kind": "epk",
+  "seed": 5,
+  "floors": 8,
+  "entrances": 1,
+  "where": [
+   "front"
+  ],
+  "color": "bql",
+  "h": 23.099999999999998,
+  "tris0": 502,
+  "tris1": 258,
+  "w": 12.0,
+  "d": 14.0,
+  "tris": 502,
+  "name": "panelka_epk_s5",
+  "kb": 54
+ },
+ {
+  "kind": "epk",
+  "seed": 6,
+  "floors": 8,
+  "entrances": 1,
+  "where": [
+   "front"
+  ],
+  "color": "bql",
+  "h": 23.099999999999998,
+  "tris0": 502,
+  "tris1": 258,
+  "w": 12.0,
+  "d": 14.0,
+  "tris": 502,
+  "name": "panelka_epk_s6",
+  "kb": 54
+ },
+ {
+  "kind": "epk",
+  "seed": 7,
+  "floors": 9,
+  "entrances": 1,
+  "where": [
+   "left"
+  ],
+  "color": "ohra",
+  "h": 25.9,
+  "tris0": 560,
+  "tris1": 290,
+  "w": 14.0,
+  "d": 12.9,
+  "tris": 560,
+  "name": "panelka_epk_s7",
+  "kb": 60
+ },
+ {
+  "kind": "usvoeni",
+  "seed": 5,
+  "floors": 6,
+  "entrances": 1,
+  "where": [
+   "left"
+  ],
+  "color": "siv",
+  "h": 17.499999999999996,
+  "tris0": 374,
+  "tris1": 194,
+  "w": 14.0,
+  "d": 13.3,
+  "tris": 374,
+  "name": "panelka_usvoeni_s5",
+  "kb": 41
+ },
+ {
+  "kind": "usvoeni",
+  "seed": 6,
+  "floors": 10,
+  "entrances": 1,
+  "where": [
+   "front"
+  ],
+  "color": "siv",
+  "h": 28.7,
+  "tris0": 610,
+  "tris1": 322,
+  "w": 12.0,
+  "d": 14.0,
+  "tris": 610,
+  "name": "panelka_usvoeni_s6",
+  "kb": 66
+ },
+ {
+  "kind": "usvoeni",
+  "seed": 7,
+  "floors": 6,
+  "entrances": 1,
+  "where": [
+   "front"
+  ],
+  "color": "bql",
+  "h": 17.499999999999996,
+  "tris0": 364,
+  "tris1": 194,
+  "w": 12.0,
+  "d": 14.0,
+  "tris": 364,
+  "name": "panelka_usvoeni_s7",
+  "kb": 40
+ }
+]
