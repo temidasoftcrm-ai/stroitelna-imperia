@@ -1,0 +1,52 @@
+[
+{
+"name": "benz_0",
+"w": 28,
+"d": 24,
+"h": 7.0,
+"tris": 1842,
+"lod1": 86,
+"islands": 3,
+"wash": true
+},
+{
+"name": "benz_1",
+"w": 24,
+"d": 26,
+"h": 7.0,
+"tris": 1276,
+"lod1": 62,
+"islands": 2,
+"wash": false
+},
+{
+"name": "benz_2",
+"w": 30,
+"d": 24,
+"h": 7.0,
+"tris": 1876,
+"lod1": 86,
+"islands": 3,
+"wash": true
+},
+{
+"name": "benz_3",
+"w": 26,
+"d": 22,
+"h": 7.0,
+"tris": 1412,
+"lod1": 74,
+"islands": 2,
+"wash": true
+},
+{
+"name": "benz_4",
+"w": 40,
+"d": 32,
+"h": 7.0,
+"tris": 2490,
+"lod1": 98,
+"islands": 4,
+"wash": true
+}
+]

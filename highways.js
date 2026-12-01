@@ -2,6 +2,7 @@
 // Данни за истинските български магистрали + 3D модел на участък, който се „строи“ по етапи.
 // game.js ползва: HIGHWAYS, HW_STAGES, segmentQuote(km), HW_MODELS, buildHighwayView(A, opts).
 import * as THREE from 'three';
+import { NASHI_SGR2, BENZ_VAR, tyrgMat, loadBenz } from './nashityrg.js';   // ⛽ nashi-sgradi2
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { feature } from './lab/feature.js';
 import { loadSigns, sign } from './roadsigns.js';
@@ -188,10 +189,14 @@ function serviceArea(g, gear, A, { W, H, zs, py: pyNear = false }) {
   for (let z = z0 + 56; z <= z1 - 56; z += 4) { const l = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 0.15), lineM); l.rotation.x = -Math.PI / 2; l.position.set(xE - 51, y + 0.02, z); add(l); }
   // бензиностанцията: първият одобрен модел, ~26 м, с навеса към паркинга
   const gk = SVC_GAS.find(n => A[n]), G2 = feature('hw-gas2');
-  if (G2) {   // ⛽ hw-gas2 (T1): бензиностанцията на потребителя (Meshy AI, Темидасофт; 20 × 23 м — по колите: колонката ~2,7 м, под навеса ~3 м): навесът — над колонките (xE − 30, където спират колите
+  if (G2 && NASHI_SGR2) {   // ⛽ nashi-sgradi2: магистралната — нашият вариант 4 (40 × 32 м: голям навес, 4 острова, навес и паркоместа за камиони)
+    const gs = new THREE.Group(); gs.position.set(xE - 40, y - 0.04, zs); add(gs);   // островите — успоредни на алеята; лентите между тях при xE − 45,7 / − 40 / − 34,3 (hwtraffic.js)
+    const ld = url => import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(url));
+    loadBenz(ld, BENZ_VAR['gas-hw2']).then(g => { NF_MATS.add(tyrgMat()); gs.add(g.scene); }).catch(e => console.warn('nashi benz hw', e));
+  } else if (G2) {   // ⛽ hw-gas2 (T1): бензиностанцията на потребителя (Meshy AI, Темидасофт; 20 × 23 м — по колите: колонката ~2,7 м, под навеса ~3 м): навесът — над колонките (xE − 30, където спират колите
     // в hwtraffic.js), магазинът — към паркинга; нощем светят панелите под навеса и пилонът с цените (NF_MATS), под навеса — светло петно
     const gs = new THREE.Group(); gs.position.set(xE - 34.5, y - 0.04, zs); gs.rotation.y = Math.PI / 2; add(gs);   // островите с колонките — успоредни на алеята; лентата между тях — при xE − 30 (там спират колите, hwtraffic.js)
-    import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync('assets/heavy/gas/gas-hw2.glb')).then(gl => {
+    import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync('assets/_svaleni/gas/gas-hw2.glb')).then(gl => {
       const lit = {}; gl.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true;
         if (o.name === 'price_sign') {   // таблото: кубът от Blender е с развивка-кръст (текстурата излизаше изрязана) — нова кутия със същия размер и пълно UV на всяка страна; цените — четливо, светят нощем
           o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
