@@ -9,7 +9,7 @@
 | street/lamp-classic.glb (3 986 △) | наши исторически лампи — nash_lampi.py | `?nashi_ulica=0` | 1.12.2026 |
 | street/tlight.glb (2 455 △) | 10 наши светофара + 3 пешеходни — nash_svetofari.py | `?nashi_ulica=0` | 1.12.2026 |
 | roads/road-straight, road-bend, road-intersection, road-crossroad (Kenney, 44–260 △) | наши пътни парчета — nash_pat.py | `?nashi_pat=0` | 1.12.2026 |
-| highway/road-straight-barrier, bridge-pillar-wide (Kenney) | платно с мантинели, колона — nash_pat.py | `?nashi_pat=0` | 1.12.2026 |
+| highway/road-straight-barrier, bridge-pillar-wide, road-bridge (Kenney) | платно с мантинели, колона, мост (надлезите) — nash_pat.py | `?nashi_pat=0` | 1.12.2026 |
 | boats/sf-container.glb (11 098 △) | наш контейнер 20' — nash_kontejner.py (пристанище + фургон на строежа) | `?nashi_bryag=0` | 1.12.2026 |
 | highway/hw-gantry.glb | наш портал — nash_znaci.py (hw_portal) | `?nashi_ulica=0` | 1.12.2026 |
 

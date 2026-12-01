@@ -664,7 +664,7 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 // ============================================================ assets
 // 🛣️ nashi-pat (одобрено 1.12, по подразбиране; ?nashi_pat=0 — свалените от assets/_svaleni): НАШИТЕ пътни парчета (blender/nash_pat.py + pat_shapes.py, атлас nash_atlas_pat.py) вместо плочките на Kenney —
 // права, завой, Т, кръстовище в мрежовите градове; платното с мантинелите и колоната на моста на магистралата. Един материал (атласът); roadlook.js — както досега.
-const NASHI_PAT = params.get('nashi_pat') !== '0', PAT_MAP = { 'road-straight': 'prava', 'road-bend': 'zavoi', 'road-intersection': 'T', 'road-crossroad': 'krast', 'road-straight-barrier': 'magistrala', 'bridge-pillar-wide': 'kolona' };
+const NASHI_PAT = params.get('nashi_pat') !== '0', PAT_MAP = { 'road-straight': 'prava', 'road-bend': 'zavoi', 'road-intersection': 'T', 'road-crossroad': 'krast', 'road-straight-barrier': 'magistrala', 'bridge-pillar-wide': 'kolona', 'road-bridge': 'most' };
 let PAT_MAT = null;
 // 🚢 nashi-bryag (одобрено 1.12, по подразбиране; ?nashi_bryag=0 — сваленият от assets/_svaleni): нашият контейнер 40' (blender/nash_kontejner.py) — светла текстура × цвета от boatsreal.js
 const NASHI_BR = params.get('nashi_bryag') !== '0';
@@ -11539,6 +11539,7 @@ function buildCityHighway() {
   const haRd = HA && HA.road ? Math.hypot(HA.road.x - HA.x, HA.road.z - HA.z) : 0;
   const RAMPS = HAR ? { cx: 0, xs: isAb ? 40 : 32, link: [[hz + haRd, 0], [(isAb ? 40 : 32) - 6, 0]], linkW: 9 }   /* −6 м: застъпва пътя под магистралата (без процеп в маркировката) */ : feature('hw-ramps') && !HA ? { cx: (HL ? HL.cx : (city.plan?.hwX ?? tx(3 * Math.floor(NB / 2)))) - hcx, xs: hz - tx(NJ - 1), ...(HL ? { lanes: true, tfix: true, front: HL.front, blvd: HL.front, link: HL.link, linkW: HL.linkW } : {}) } : null;   /* изходите към града: пътят от града минава под магистралата (тя се вдига като над релсите) */
   if (RAMPS) OVER.push({ c: RAMPS.cx, w: 14 });
+  if (RAMPS && params.get('nashi_detelina') !== '0') { RAMPS.clover = true; RAMPS.over = OVER; }   // 🍀 nashi-detelina (одобрено 1.12, по подразбиране; ?nashi_detelina=0 — старият възел): частична детелина — две примки отвъд магистралата (highways.js rampPaths)
   // hw-interchanges (В): по картата — улиците, които пресичат линията на магистралата, минават ПОД нея (мост); пътят към летището — със свое кръстовище (ромб) там
   let RAMPS2 = [];
   if (HAR) try { const P2 = city.plan.p2, o = city.plan.offset || [0, 0]; city.group.updateMatrixWorld(true);

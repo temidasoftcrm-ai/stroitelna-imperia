@@ -93,7 +93,7 @@ export function createHwTraffic(parent, model, A, zc, len, y = 0.92, ab = false,
     c.v += Math.sign(tv - c.v) * Math.min(Math.abs(tv - c.v), 3 * dt); S.d += c.v * dt;
     if (S.d >= L.len) { if (L.stop) { S.wait = L.stop; S.d = L.len; } else if (last && S.exit) return away(c); else if (last) { const md = S.mdir || 1, ghost = { x: L.pts[L.pts.length - 1][0], dir: md, L: c.L, v: 12, lane: RIGHT, z: laneZ(md, RIGHT) }; if (freeLane(ghost, RIGHT, 30, 20)) return done(c); S.d = L.len - 0.01; c.v = 0; } else { S.i++; S.d = 0; } }   /* края на ускорителната лента — включване само в свободно място, иначе чака */
     const L2 = S.legs[Math.min(S.i, S.legs.length - 1)], p = at(L2, Math.min(S.d, L2.len)), q = at(L2, Math.min(S.d + 1.5, L2.len)), q0 = at(L2, Math.max(0, S.d - 1.5));
-    c.x = p[0]; c.z = p[1]; c.o.position.set(p[0], L2.ramp ? rampY(zc - p[1]) : y, p[1]); const dx = q[0] - q0[0], dz = q[1] - q0[1]; if (Math.hypot(dx, dz) > 0.05) c.o.rotation.y = Math.atan2(dx, dz) + (L2.rev ? Math.PI : 0);
+    c.x = p[0]; c.z = p[1]; c.o.position.set(p[0], L2.ramp ? rampY(zc - p[1], p[0]) : y, p[1]); const dx = q[0] - q0[0], dz = q[1] - q0[1]; if (Math.hypot(dx, dz) > 0.05) c.o.rotation.y = Math.atan2(dx, dz) + (L2.rev ? Math.PI : 0);
     if (SM) pose(c, dt);   // truck-smooth
   }
   const at = (L, s) => { let i = 1; while (i < L.cum.length - 1 && L.cum[i] < s) i++; const a = L.pts[i - 1], b = L.pts[i], t = (s - L.cum[i - 1]) / ((L.cum[i] - L.cum[i - 1]) || 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
@@ -101,14 +101,14 @@ export function createHwTraffic(parent, model, A, zc, len, y = 0.92, ab = false,
   // изходите към града: колата излиза по рампата и „влиза в града“ (скрива се); след малко се връща по някой от входовете
   // hw-interchanges (T2): ramps — един изход (както досега) или масив от изходи (по едно кръстовище на 2–3 км); RP/rampCx — първият (за hw-incidents)
   const RA = Array.isArray(ramps) ? ramps.filter(Boolean) : ramps ? [ramps] : [];
-  const RPs = RA.map(R => ({ RP: Object.fromEntries(Object.entries(R).filter(([k]) => k !== 'xe').map(([k, P]) => [k, legOf(P.map(([vx, vz]) => W(vx, vz)), { slow: 9, ramp: true })])), cx: R.nearOff[0][1] - 330 }));
+  const RPs = RA.map(R => ({ RP: Object.fromEntries(Object.entries(R).filter(([k]) => k !== 'xe' && k !== 'clover').map(([k, P]) => [k, legOf(P.map(([vx, vz]) => W(vx, vz)), { slow: 9, ramp: true })])), cx: R.nearOff[0][1] - 330 }));
   const RP = RPs.length ? RPs[0].RP : null; ramps = RA[0] || null;
-  const rampY = vx => { const t = Math.max(0, Math.min(1, (Math.abs(vx) - ramps.xe - 3) / 6)); return y + (0.25 - 0.95) * t * t * (3 - 2 * t); };   // като highways.js rampY: от насипа — до земята
+  const rampY = (vx, ax = 0) => { const t = Math.max(0, Math.min(1, (Math.abs(vx) - ramps.xe - 3) / 6)), s = t * t * (3 - 2 * t); return y + (0.25 - 0.95) * s + (ramps.clover && lift ? lift(ax) * (1 - s) : 0); };   // 🍀 детелината: + надлезът до насипа   // като highways.js rampY: от насипа — до земята
   const rampCx = RPs.length ? RPs[0].cx : 0;
   // 🚛 truck-smooth (T1): наклон по истинския наклон на пътя (височината под предната и задната ос, изгладено), полуремаркето — на шарнира
   // на седлото (следва го със своята ос, със собствен наклон и завъртане), колелата се въртят; плавно престрояване (странична скорост с ускорение)
   const SM = feature('truck-smooth'), TQ = new THREE.Vector3();
-  const hAt = (c, wx, wz) => { const L = c.s && c.s.legs[Math.min(c.s.i, c.s.legs.length - 1)]; return L ? (L.ramp ? rampY(zc - wz) : y) : y + (lift ? lift(wx) : 0); };
+  const hAt = (c, wx, wz) => { const L = c.s && c.s.legs[Math.min(c.s.i, c.s.legs.length - 1)]; return L ? (L.ramp ? rampY(zc - wz, wx) : y) : y + (lift ? lift(wx) : 0); };
   const rigOf = c => { const S = c.o.userData.semi, W = []; c.o.traverse(m => { if (m.userData.wheelR) W.push(m); }); return { T: S ? c.o.getObjectByName('semi-trailer') : null, zf: S ? S.zf : (c.L || 4.5) * 0.32, zr: S ? S.zr : -(c.L || 4.5) * 0.32, zk: S ? S.zk : 0, D: S ? -S.za : 0, W }; };
   function pose(c, dt) {
     const o = c.o, R = c.rig || (c.rig = rigOf(c)), h = o.rotation.y, fx = Math.sin(h), fz = Math.cos(h), px = o.position.x, pz = o.position.z, k = Math.min(1, dt * 5);

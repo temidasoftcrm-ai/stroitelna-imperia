@@ -257,7 +257,7 @@ const rSmooth = P => { const out = []; for (let i = 0; i < P.length - 1; i++) { 
 // lanes (hw-link): със забавителна/ускорителна лента покрай платното (~75 м, по рамото на разширения насип), после рампата слиза;
 // началото на изходите (cx ± 330) и краят на входовете (cx − 290 / cx + 330) са същите — колите (hwtraffic.js) отбиват и се вливат там
 // blvd (hw-link, градовете с план): изходът и входът се отделят направо от улицата на града (булеварда) с лек завой — без „южната улица“
-export function rampPaths(W, cx, xs, xr, lanes = false, blvd = false) {
+export function rampPaths(W, cx, xs, xr, lanes = false, blvd = false, clover = false) {
   const xe = W / 2, xT = -(xe + 30), lane = 1.75, ramps = [], ramp = P => { const pts = rSmooth(P); ramps.push(pts); return pts; }, xl = xe + 1.8;
   const xb = xs + 12, paths = lanes && blvd ? {
     nearOff: ramp([[xr, cx + 330], [xl, cx + 292], [xl, cx + 215], [xe + 4, cx + 112], [xe + 8, cx + 60], [xs - 8, cx + 17], [xs, cx + 6], [xb, cx + 3]]).concat(rSmooth([[xb, cx + 3], [xb + 30, cx + 3]]).slice(1)),
@@ -279,22 +279,32 @@ export function rampPaths(W, cx, xs, xr, lanes = false, blvd = false) {
     // от града под магистралата → Т-то → наляво по входа → посоката +z
     farOn: rSmooth([[xs + lane, cx - 40], [xs + lane, cx - 8], [xs - 6, cx - lane], [xT + 4, cx - lane], [xT - 3, cx + 3], [xT - 6, cx + 12]]).concat(ramp([[xT - 6, cx + 12], [xT - 6, cx + 70], [-(xe + 12), cx + 170], [-(xe + 5.5), cx + 235], [-(xe + 1.8), cx + 272], [-xr, cx + 330]]).slice(1)),
   };
+  if (clover) {   // 🍀 nashi-detelina (1.12): частична детелина — отвъд магистралата (−x, нивите) две примки за левите завои; откъм града — досегашните рампи
+    // примката: 270° надясно, R = 45 м; изходът (от платното +z) — в квадранта (−x, +z), входът (към платното +z) — в (−x, −z); височината — rampY + надлезът (o.over)
+    const R = 45, G = 8, Lx = -(xe + G + R), Za = cx + R + lane, Zb = cx - R - lane, arcP = (ox, oz, a0, a1, n = 28) => Array.from({ length: n + 1 }, (_, k) => [ox + R * Math.cos(a0 + (a1 - a0) * k / n), oz + R * Math.sin(a0 + (a1 - a0) * k / n)]);
+    const tail = [[xs - 6, cx + lane], [xs + lane, cx + 6], [xs + lane, cx + 40]], head = [[xs + lane, cx - 40], [xs + lane, cx - 8], [xs - 6, cx - lane]];
+    ramps.splice(2, 2);   // старите далечни рампи (към Т-то) — не
+    paths.farOff = ramp([[-xr, cx - 330], [-xl, cx - 292], [-xl, cx - 120], [-xl, cx - 10], [-(xe + 3), Za - 30], [-(xe + G), Za - 6], ...arcP(Lx, Za, 0, 1.5 * Math.PI).slice(1)]).concat(rSmooth([[Lx, cx + lane], [Lx + 20, cx + lane], ...tail]).slice(1));
+    paths.farOn = rSmooth([...head, [Lx + 20, cx - lane], [Lx, cx - lane]]).concat(ramp([...arcP(Lx, Zb, 0.5 * Math.PI, 2 * Math.PI), [-(xe + G), Zb + 6], [-(xe + 3), Zb + 30], [-xl, cx + 10], [-xl, cx + 120], [-xl, cx + 290], [-xr, cx + 330]]).slice(1));
+    paths.clover = true;
+    return { paths, ramps, xT, xe, cloverX: Lx, lanes: [[1, cx + 200, cx + 335], [1, cx - 295, cx - 150], [-1, cx - 335, cx + 60], [-1, cx - 60, cx + 335]] };
+  }
   return { paths, ramps, xT, xe, lanes: lanes ? [[1, cx + 200, cx + 335], [1, cx - 295, cx - 150], [-1, cx - 335, cx - 200], [-1, cx + 150, cx + 335]] : [] };   // [страна, z0, z1] — без мантинела, насипът — по-широк
 }
 // височината на рампа в точка с напречно x: върху насипа (до W/2 + 3) — на нивото на платното, после слиза плавно до земята (6 м)
-export const rampY = (xe, vx, y0 = 0.25, top = 0.95) => { const t = Math.max(0, Math.min(1, (Math.abs(vx) - xe - 3) / 6)); return top - (top - y0) * t * t * (3 - 2 * t); };
+export const rampY = (xe, vx, y0 = 0.25, top = 0.95, lift = 0) => { const t = Math.max(0, Math.min(1, (Math.abs(vx) - xe - 3) / 6)), s = t * t * (3 - 2 * t); return top - (top - y0) * s + lift * (1 - s); };   // lift (детелината): надлезът — до насипа
 // o (hw-link): lanes — с успоредните ленти; tfix — площадката на Т-то стига рампите; front — улица покрай магистралата откъм града (градовете с план нямат „южна улица“);
 // link: [[x, z]…] — пътят от нея до най-близката улица на града (linkW — ширината)
 function cityRamps(W, cx, xs, xr, y0 = 0.25, o = {}) {   // над терена на града (иначе тревата го покрива)
   const g = new THREE.Group(), xe = W / 2, asph = new THREE.MeshStandardMaterial({ color: 0x55585e, roughness: 0.95, side: THREE.DoubleSide }), paint = new THREE.MeshBasicMaterial({ color: 0xf0f0f0, side: THREE.DoubleSide });
   g.userData.keep = true;   /* perf-cliff (citycull.js) не ги слива — видимостта им следва етапа на магистралата */
-  const band = (pts, w, y, mat, hy = false) => { const pos = [], idx = []; pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, yy = hy ? rampY(xe, p[0], y) + (y - y0) : y; pos.push(p[0] + nx * w / 2, yy, p[1] + nz * w / 2, p[0] - nx * w / 2, yy, p[1] - nz * w / 2); if (i) { const k = 2 * i; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
+  const band = (pts, w, y, mat, hy = false) => { const pos = [], idx = []; pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, yy = hy ? rampY(xe, p[0], y, 0.95, o.over && o.clover ? overLift(o.over, p[1]) : 0) + (y - y0) : y; pos.push(p[0] + nx * w / 2, yy, p[1] + nz * w / 2, p[0] - nx * w / 2, yy, p[1] - nz * w / 2); if (i) { const k = 2 * i; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; g.add(m); return m; };
   const off = (pts, d) => pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [p[0] - dz / l * d, p[1] + dx / l * d]; });
-  const R = rampPaths(W, cx, xs, xr, !!o.lanes, !!o.blvd), xT = R.xT, tw = o.tfix ? 14.5 : 9;
+  const R = rampPaths(W, cx, xs, xr, !!o.lanes, !!o.blvd, !!o.clover), xT = R.xT, tw = o.tfix ? 14.5 : 9;
   for (const pts of R.ramps) { band(pts, 5, y0, asph, true); for (const d of [2.25, -2.25]) band(off(pts, d), 0.15, y0 + 0.02, paint, true); }   /* от насипа плавно надолу */
   // пътят от града под магистралата до Т-то от далечната страна (две ленти, прекъсната ос) и площадката на Т-то
-  { const pts = rSmooth([[o.blvd ? xs + 12 : xs - 4, cx], [xT - 6, cx]]); band(pts, 7.5, y0 - 0.01, asph); for (let x = xs - 6; x > xT; x -= 6) band([[x, cx], [x - 3, cx]], 0.15, y0 + 0.02, paint); band([[xT - 6, cx - tw], [xT - 6, cx + tw]], 7.5, y0 - 0.005, asph); }
+  { const xF = o.clover ? R.cloverX : xT - 6, pts = rSmooth([[o.blvd ? xs + 12 : xs - 4, cx], [xF, cx]]); band(pts, 7.5, y0 - 0.01, asph); for (let x = xs - 6; x > xF + 6; x -= 6) band([[x, cx], [x - 3, cx]], 0.15, y0 + 0.02, paint); if (!o.clover) band([[xT - 6, cx - tw], [xT - 6, cx + tw]], 7.5, y0 - 0.005, asph); }   // 🍀 детелината: пътят — до примките, без Т-то
   const dash = (pts, y) => { let d = 0; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (d % 6 < 3) band([pts[i - 1], pts[i]], 0.15, y, paint); d += l; } };
   if (o.front && !o.blvd) { const pts = rSmooth([[xs, cx - 78], [xs, cx + 108]]); band(pts, 7.5, y0 - 0.012, asph); dash(pts, y0 + 0.02); }   // откъм града: улицата, в която влизат изходът и входът
   if (o.link && o.link.length > 1) { band(o.link, o.linkW || 7.5, y0 - 0.014, asph); dash(o.link, y0 + 0.018); }
@@ -342,7 +352,7 @@ export function buildHighwayView(A, opts = {}) {
   // opts.ab — аутобан: по 4 ленти във всяка посока (3,6 м), по-широк разделител, асфалт с маркировка вместо плочките на магистралата
   const AB = !!opts.ab, cw = AB ? AB_CW : CW, med = AB ? AB_MED : MED;
   const W = cw * 2 + med;
-  const LZ = [opts.ramps, ...(opts.ramps2 || [])].filter(r => r && r.lanes).flatMap(r => rampPaths(W, r.cx, r.xs, 0, true).lanes), noRail =   /* hw-interchanges (T2): и успоредните ленти на допълнителните кръстовища */ (sd, z) => LZ.some(([s, a, b]) => s === sd && z > a && z < b);   // hw-link: успоредните ленти — без външната мантинела
+  const LZ = [opts.ramps, ...(opts.ramps2 || [])].filter(r => r && (r.lanes || r.clover)).flatMap(r => rampPaths(W, r.cx, r.xs, 0, true, false, !!r.clover).lanes), noRail =   /* hw-interchanges (T2): и успоредните ленти на допълнителните кръстовища */ (sd, z) => LZ.some(([s, a, b]) => s === sd && z > a && z < b);   // hw-link: успоредните ленти — без външната мантинела
   // 1) насип (пръст) — сегменти по 10 м
   const earth = [], gravel = [], asphalt = [], gear = [];
   const earthMat = new THREE.MeshStandardMaterial({ color: 0x7a5a3a, roughness: 1 });
@@ -366,11 +376,16 @@ export function buildHighwayView(A, opts = {}) {
     }
   }
   // надлез: колони по три в ред и бетонна плоча под двете платна (с етапа на насипа/чакъла)
+  // 🛣️ nashi-pat (1.12): нашата колона (bridge-pillar-wide → np_pat_kolona) и нашата плоча с борд и перило (road-bridge → np_pat_most) вместо сивите кутии
+  const NP = !!A['road-bridge'] && !!A['bridge-pillar-wide'] && (() => { let y = false; A['road-bridge'].scene.traverse(m => { if (m.isMesh && m.material.name === 'nash_pat') y = true; }); return y; })();
   for (const o of OV) {
     for (let z = o.c - o.w / 2 - 4; z <= o.c + o.w / 2 + 4.01; z += (o.w + 8) / 3) for (const x of [-W / 2 + 2, 0, W / 2 - 2]) {
+      if (NP) { const p = clone(A, 'bridge-pillar-wide', 1); p.scale.set(11, (OVER_H + 0.3) / 0.5, 11); p.position.set(x, -OVER_H - 0.15, z); p.userData.z = z; p.userData.over = 1; g.add(p); earth.push(p); continue; }
       const p = new THREE.Mesh(new THREE.BoxGeometry(1.4, OVER_H + 0.3, 1.4), new THREE.MeshStandardMaterial({ color: 0xbdbab2, roughness: 0.9 })); p.position.set(x, (OVER_H + 0.3) / 2 - OVER_H, z); p.castShadow = true; p.userData.z = z; p.userData.over = 1; g.add(p); earth.push(p);
     }
-    for (let z = o.c - o.w / 2 - 4; z < o.c + o.w / 2 + 4; z += 10) { const zc = Math.min(z + 5, o.c + o.w / 2 + 4 - 0.01), d = new THREE.Mesh(new THREE.BoxGeometry(W + 2, 1, 10), new THREE.MeshStandardMaterial({ color: 0xa8a59d, roughness: 0.9 })); d.position.set(0, 0.4, zc); d.castShadow = d.receiveShadow = true; d.userData.z = zc; g.add(d); gravel.push(d); }
+    for (let z = o.c - o.w / 2 - 4; z < o.c + o.w / 2 + 4; z += 10) { const zc = Math.min(z + 5, o.c + o.w / 2 + 4 - 0.01);
+      if (NP) { const d = clone(A, 'road-bridge', 1); d.scale.set(W + 2, 10, 10); d.position.set(0, 0.9, zc); d.userData.z = zc; g.add(d); gravel.push(d); continue; }
+      const d = new THREE.Mesh(new THREE.BoxGeometry(W + 2, 1, 10), new THREE.MeshStandardMaterial({ color: 0xa8a59d, roughness: 0.9 })); d.position.set(0, 0.4, zc); d.castShadow = d.receiveShadow = true; d.userData.z = zc; g.add(d); gravel.push(d); }
   }
   // 2) асфалт: две платна от плочки road-straight-barrier (по 9 м) — на моста отгоре
   if (AB) for (let z = z0; z < z0 + LEN; z += 10) {   // аутобан: две широки платна с 4 ленти и мантинели отстрани
