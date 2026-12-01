@@ -132,7 +132,14 @@ export function createHwTraffic(parent, model, A, zc, len, y = 0.92, ab = false,
   // INC.need — задължително престрояване, INC.ok — не влиза в затворена лента, INC.vcap — бавно покрай мястото, c.rg — спасителният коридор
   const INC = feature('hw-incidents') ? createHwIncidents({ g, list, laneZ, NL, RIGHT, half, len, y, lift, ab, leaderIn, followerIn, freeLane, mk: n => model(n, SCALE[n] || kidK(n, 1.25)), A, lenOf, rampCx: RP ? rampCx : null, svc, em }) : null;
   const CH = feature('hw-chase') ? createHwChase({ g, list, laneZ, NL, RIGHT, half, len, y, lift, ab, model, A, lenOf, svc, rampCx: RP ? rampCx : null, inc: () => INC }) : null;   // 🚔 hw-chase (hwchase.js)
+  // 🚗 nashi-koli (1.12): мигачите (частите userData.lamp === 'blink', както в traffic.js) — при смяна на лента; аварийните — при инцидент (c.inc)
+  let blinkT = 0; const NK = new URLSearchParams(location.search).get('nashi_koli') === '1';   // само с нашите коли (чакат одобрение) — иначе както преди
+  function blinkers(dt) { if (!NK) return; blinkT += dt; const on = (blinkT % 0.8) < 0.4;
+    for (const c of list) { if (!c.o) continue; if (!c.bl) { c.bl = { L: [], R: [] }; c.o.traverse(m => { if (m.userData && m.userData.lamp === 'blink') c.bl[m.userData.side === 'L' ? 'L' : 'R'].push(m); }); }
+      if (!c.bl.L.length && !c.bl.R.length) continue; if (c.lcT > 0) c.lcT -= dt; const hz = !!c.inc, L = on && (hz || (c.lcT > 0 && c.lcS === 'L')), R = on && (hz || (c.lcT > 0 && c.lcS === 'R'));
+      for (const m of c.bl.L) m.visible = L; for (const m of c.bl.R) m.visible = R; } }
   function update(dt) {
+    blinkers(dt);
     if (INC && !(CH && CH.busy && !INC.busy)) INC.update(dt);   /* hw-chase: по време на гонка — без нов инцидент */
     if (CH) CH.update(dt);
     for (const c of list) {
@@ -143,10 +150,10 @@ export function createHwTraffic(parent, model, A, zc, len, y = 0.92, ab = false,
       // изпреварване: по-бавен отпред — наляво, ако там е свободно; после — обратно вдясно
       c.cool -= dt;
       const mm = (INC || CH) && c.cool <= 0 && !c.rg && Math.abs(c.z - laneZ(c.dir, c.lane)) < 0.3 ? (INC && INC.need(c)) || (CH && CH.need(c)) || null : null;   /* hw-incidents: престрояване пред затворената лента („цип“) */
-      if (mm) { if (freeLane(c, mm.l, mm.b, mm.f)) { c.lane = mm.l; c.cool = 1.5; } }
+      if (mm) { if (freeLane(c, mm.l, mm.b, mm.f)) { c.lcS = mm.l < c.lane ? 'L' : 'R'; c.lcT = 2.4; c.lane = mm.l; c.cool = 1.5; } }
       else if (!c.heavy && c.cool <= 0 && Math.abs(c.z - laneZ(c.dir, c.lane)) < 0.3) {
-        if (c.lane > 0 && ld && ld.gap < 45 && ld.q.v < c.v0 - 2.5 && freeLane(c, c.lane - 1) && (!INC || INC.ok(c, c.lane - 1)) && (!CH || CH.ok(c, c.lane - 1))) { c.lane--; c.cool = 4; }
-        else if (c.lane < RIGHT && (!INC || INC.ok(c, c.lane + 1)) && (!CH || CH.ok(c, c.lane + 1)) && freeLane(c, c.lane + 1, 18, 45) && (!ld || ld.gap > 35 || ld.q.v > c.v0 - 1)) { c.lane++; c.cool = 6; }
+        if (c.lane > 0 && ld && ld.gap < 45 && ld.q.v < c.v0 - 2.5 && freeLane(c, c.lane - 1) && (!INC || INC.ok(c, c.lane - 1)) && (!CH || CH.ok(c, c.lane - 1))) { c.lane--; c.cool = 4; c.lcT = 2.4; c.lcS = 'L'; }   // мигач: изпреварване — наляво
+        else if (c.lane < RIGHT && (!INC || INC.ok(c, c.lane + 1)) && (!CH || CH.ok(c, c.lane + 1)) && freeLane(c, c.lane + 1, 18, 45) && (!ld || ld.gap > 35 || ld.q.v > c.v0 - 1)) { c.lane++; c.cool = 6; c.lcT = 2.4; c.lcS = 'R'; }   // мигач: обратно — надясно
       }
       let ld2 = leaderIn(c, c.lane); const zf = (c.z - laneZ(c.dir, 0)) / (laneZ(c.dir, 1) - laneZ(c.dir, 0)); for (const zc0 of INC || CH ? [Math.floor(zf), Math.ceil(zf)].filter(k => Math.abs(zf - k) < 0.6) : [Math.round(zf)]) if (zc0 !== c.lane && zc0 >= 0 && zc0 <= RIGHT) { const lo = leaderIn(c, zc0); if (lo && (!ld2 || lo.gap < ld2.gap)) ld2 = lo; }   /* при смяна — и предната в старата лента (hw-incidents: във всяка лента, в която е колата) */
       c.vl = INC ? INC.vcap(c) : 0; if (CH) { const v2 = CH.vcap(c); if (v2 && (!c.vl || v2 < c.vl)) c.vl = v2; }   /* hw-chase: колите пред гонката намаляват, покрай мястото — бавно */

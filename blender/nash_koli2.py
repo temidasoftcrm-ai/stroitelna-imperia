@@ -1,0 +1,196 @@
+# Наш генератор v2: коли и камиони за трафика на „Строителна империя“ (по ~/Documents/Games/shared/3D_STANDART.md).
+# Заоблени форми: тялото е от напречни сечения (закръглен правоъгълник: долни ъгли, страни, рамо, купе, извит покрив) по ~12 станции по дължината —
+# меки ръбове отпред/отзад и извит капак/покрив. Стъклата — по мястото (страните между рамото и покрива; предното/задното — където купето
+# започва/свършва). Вратите, дръжките, калниците — в текстурата на боята (бяла клетка × цвета на модела). Фаровете и стоповете — отделни
+# части lamp_head_* / lamp_tail_* (играта ги пали нощем), огледала, брони; колелата — отделни (wheel_*, джанта по модел, гума с профил).
+# LOD1 (~200 △) — същото тяло с по-малко станции, без огледала/фарове. Предницата към +z, колелата на y = 0, мерки в метри.
+#   1) python3 nash_koli2.py atlas <atlas.png> <atlas.json>   2) blender -b --python nash_koli2.py -- <atlas.json> <изходна папка>
+import sys, json, os, math
+SPEC = {   # L, W, r (колело), оси, станции: (z, полуширина, дъно, рамо, покрив, купе?) — z от задницата към предницата
+  'sedan':  dict(L=4.5, W=1.78, r=0.31, ax=(1.37, -1.32), rim='spici', doors=4, st=[(-2.25, .78, .34, .86, .9, 0), (-2.1, .86, .28, .9, .94, 0), (-1.45, .89, .27, .92, .96, 0), (-1.2, .89, .27, .92, 1.38, 1), (-0.5, .89, .27, .92, 1.44, 1), (0.25, .89, .27, .92, 1.43, 1), (0.85, .89, .27, .91, .99, 0), (1.6, .88, .27, .88, .92, 0), (2.1, .84, .3, .8, .83, 0), (2.25, .76, .38, .7, .72, 0)]),
+  'hatch':  dict(L=4.05, W=1.74, r=0.3, ax=(1.25, -1.22), rim='disk', doors=4, st=[(-2.02, .8, .34, .92, 1.25, 1), (-1.9, .86, .29, .93, 1.41, 1), (-1.0, .87, .27, .93, 1.46, 1), (0.25, .87, .27, .93, 1.45, 1), (0.8, .87, .27, .92, 1.0, 0), (1.5, .86, .27, .89, .93, 0), (1.92, .82, .31, .8, .83, 0), (2.02, .74, .39, .7, .72, 0)]),
+  'kombi':  dict(L=4.65, W=1.8, r=0.31, ax=(1.42, -1.38), rim='5', doors=4, st=[(-2.32, .82, .34, .92, 1.36, 1), (-2.2, .88, .29, .93, 1.46, 1), (-1.0, .89, .27, .93, 1.48, 1), (0.35, .89, .27, .93, 1.46, 1), (0.95, .89, .27, .92, 1.0, 0), (1.7, .88, .27, .89, .93, 0), (2.2, .84, .3, .8, .83, 0), (2.32, .76, .38, .7, .72, 0)]),
+  'suv':    dict(L=4.4, W=1.84, r=0.36, ax=(1.32, -1.32), rim='5', doors=4, st=[(-2.2, .84, .44, 1.08, 1.55, 1), (-2.08, .9, .38, 1.08, 1.64, 1), (-1.0, .91, .36, 1.08, 1.68, 1), (0.35, .91, .36, 1.07, 1.66, 1), (0.95, .91, .37, 1.05, 1.12, 0), (1.7, .9, .38, 1.02, 1.06, 0), (2.1, .86, .42, .95, .98, 0), (2.2, .8, .48, .86, .88, 0)]),
+  'pikap':  dict(L=5.3, W=1.92, r=0.4, ax=(1.68, -1.62), rim='5', doors=4, st=[(-2.65, .9, .52, 1.12, 1.16, 0), (-2.5, .95, .46, 1.14, 1.18, 0), (-0.6, .95, .44, 1.14, 1.18, 0), (-0.55, .95, .44, 1.14, 1.82, 1), (0.55, .95, .44, 1.14, 1.88, 1), (1.15, .95, .45, 1.12, 1.2, 0), (2.1, .94, .46, 1.1, 1.14, 0), (2.55, .9, .5, 1.0, 1.02, 0), (2.65, .84, .56, .92, .94, 0)]),
+  'bus':    dict(L=5.6, W=2.02, r=0.36, ax=(1.78, -1.72), rim='kamion', doors=2, van=True, st=[(-2.8, .96, .4, 2.3, 2.45, 0), (-2.7, 1.0, .36, 2.34, 2.5, 0), (1.5, 1.0, .36, 2.34, 2.5, 0), (1.75, 1.0, .37, 1.25, 2.42, 1), (2.35, .98, .38, 1.2, 1.62, 1), (2.65, .95, .42, 1.1, 1.18, 0), (2.8, .88, .46, 0.98, 1.0, 0)]),
+  'kamion': dict(L=7.6, W=2.32, r=0.48, ax=(2.65, -2.25), rim='kamion', doors=2, truck=True, st=[(1.55, 1.1, .62, 1.55, 2.55, 1), (2.6, 1.12, .6, 1.5, 2.62, 1), (3.55, 1.1, .62, 1.45, 2.5, 1), (3.8, 1.04, .66, 1.3, 1.4, 0)]),
+  'avtobus':dict(L=12.0, W=2.55, r=0.5, ax=(3.75, -2.65), rim='kamion', doors=2, coach=True, st=[(-6.0, 1.22, .44, 1.35, 3.1, 1), (-5.9, 1.27, .4, 1.35, 3.2, 1), (5.7, 1.27, .4, 1.35, 3.2, 1), (5.95, 1.24, .44, 1.2, 3.05, 1), (6.0, 1.2, .5, 1.1, 2.9, 1)]),
+}
+COLORS = {'bql': (0.92, 0.92, 0.9), 'cheren': (0.06, 0.06, 0.07), 'siv': (0.55, 0.57, 0.6), 'cherven': (0.62, 0.06, 0.05), 'sin': (0.08, 0.2, 0.5), 'zelen': (0.1, 0.32, 0.2), 'srebro': (0.75, 0.77, 0.8), 'zhalt': (0.9, 0.7, 0.1)}
+PLAN = [('sedan', 'bql'), ('sedan', 'sin'), ('sedan', 'srebro'), ('hatch', 'cherven'), ('hatch', 'siv'), ('kombi', 'zelen'), ('kombi', 'cheren'), ('suv', 'srebro'), ('suv', 'cherven'), ('pikap', 'bql'), ('bus', 'bql'), ('bus', 'siv'), ('kamion', 'bql'), ('avtobus', 'bql'), ('avtobus', 'zhalt')]
+if len(sys.argv) > 1 and sys.argv[1] == 'atlas':
+    from PIL import Image, ImageDraw, ImageFont
+    import numpy as np
+    S = 2048; img = Image.new('RGB', (S, S), (30, 30, 32)); d = ImageDraw.Draw(img); R = {}; cx = cy = rowh = 0
+    FB = '/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf'
+    def cell(n, w, h):
+        global cx, cy, rowh
+        if cx + w + 4 > S: cx, cy, rowh = 0, cy + rowh, 0
+        x, y = cx + 2, cy + 2; cx += w + 4; rowh = max(rowh, h + 4); R[n] = [x, y, w, h]; return x, y, w, h
+    # страните на боята (бяло × цвета): шевове на вратите, дръжки, калници (тъмна дъга над колелото), лайсна
+    for k, sp in SPEC.items():
+        x, y, w, h = cell('kar_' + k, 1016, 120); L = sp['L']; z0 = -L / 2; H = max(s[4] for s in sp['st'])
+        a = np.zeros((h, w, 3)); a[:] = 236; a += (np.random.RandomState(1).rand(h, w)[..., None] - 0.5) * 4; img.paste(Image.fromarray(np.clip(a, 0, 255).astype('uint8')), (x, y))
+        U = lambda z: x + (z - z0) / L * w; V = lambda yy: y + h - yy / H * h
+        for az in sp['ax']: r = sp['r'] * 1.18; d.ellipse([U(az) - r / L * w, V(sp['r'] + r * 0.82) , U(az) + r / L * w, V(sp['r'] - r * 1.1)], fill=(150, 150, 150)); d.ellipse([U(az) - r / L * w * 0.9, V(sp['r'] + r * 0.72), U(az) + r / L * w * 0.9, V(sp['r'] - r)], fill=(40, 40, 40))
+        if not sp.get('coach') and not sp.get('truck'):
+            belt = sp['st'][len(sp['st']) // 2][3]; d.line([(x, V(belt - 0.18)), (x + w, V(belt - 0.18))], fill=(200, 200, 200), width=2)
+            cab = [s[0] for s in sp['st'] if s[5]]; c0, c1 = (min(cab), max(cab)) if cab else (0, 0)
+            seams = [c0 + 0.05, (c0 + c1) / 2 + 0.05, c1 + 0.12] if sp['doors'] == 4 else [c1 - 0.9, c1 + 0.12]
+            if sp.get('van'): seams = [c1 - 0.15, c1 - 1.4, c1 - 2.6]   # бусът: шофьорска + плъзгаща врата
+            for zs in seams: d.line([(U(zs), V(belt + 0.02)), (U(zs), V(sp['r'] * 0.9))], fill=(120, 120, 120), width=3)
+            for zs in seams[1:]: d.rounded_rectangle([U(zs) - 34, V(belt - 0.1), U(zs) - 6, V(belt - 0.14)], 3, fill=(90, 90, 92))
+        if sp.get('coach'): d.rectangle([x, V(1.1), x + w, V(1.0)], fill=(170, 170, 170)); d.text((x + w * 0.45, V(0.75)), 'IMPERIA EXPRESS', font=ImageFont.truetype(FB, 26), fill=(60, 60, 60), anchor='mm')
+        if sp.get('truck'): d.rectangle([x, y, x + w, y + h], fill=(236, 236, 234)); d.line([(U(1.55), y), (U(1.55), y + h)], fill=(110, 110, 110), width=4)
+    x, y, w, h = cell('kar_gore', 128, 128); d.rectangle([x, y, x + w, y + h], fill=(240, 240, 240))
+    x, y, w, h = cell('furgon', 512, 192); d.rectangle([x, y, x + w, y + h], fill=(240, 240, 238)); [d.line([(x + xx, y), (x + xx, y + h)], fill=(214, 214, 212), width=3) for xx in range(0, w, 40)]
+    d.text((x + w // 2, y + h // 2), 'IMPERIA LOGISTIK', font=ImageFont.truetype(FB, 36), fill=(30, 80, 160), anchor='mm')
+    # стъклата: предно/задно; страничната лента с колонките (по вида)
+    x, y, w, h = cell('staklo', 256, 256)
+    for yy in range(h): t = yy / h; d.line([(x, y + yy), (x + w, y + yy)], fill=(int(80 - 50 * t), int(96 - 56 * t), int(116 - 60 * t)))
+    d.polygon([(x + 30, y + h), (x + 90, y + h), (x + 200, y), (x + 140, y)], fill=(110, 126, 146))
+    for k, sp in SPEC.items():
+        x, y, w, h = cell('prozorci_' + k, 1016, 56); L = sp['L']; z0 = -L / 2; U = lambda z: x + (z - z0) / L * w
+        for yy in range(h): t = yy / h; d.line([(x, y + yy), (x + w, y + yy)], fill=(int(84 - 50 * t), int(100 - 56 * t), int(120 - 60 * t)))
+        cab = [s[0] for s in sp['st'] if s[5]]; c0, c1 = (min(cab), max(cab)) if cab else (0, 0); P = (40, 40, 44)
+        if sp.get('coach'): pil = [c0 + 0.4 + i * 1.6 for i in range(8)]
+        elif sp['doors'] == 4: pil = [(c0 + c1) / 2 + 0.05] + ([c0 + 0.35] if k in ('kombi', 'suv') else [])
+        else: pil = []
+        for zp in pil: d.rectangle([U(zp) - 10, y, U(zp) + 10, y + h], fill=P)
+        d.rectangle([x, y, x + w, y + 6], fill=P); d.rectangle([x, y + h - 6, x + w, y + h], fill=P)
+        d.polygon([(x + w * 0.2, y + h), (x + w * 0.24, y + h), (x + w * 0.34, y), (x + w * 0.3, y)], fill=(118, 134, 152))
+    # предници/задници: кола, бус, камион/автобус (без фаровете — те са отделни части)
+    for k, (wd, hg) in {'pred_kola': (384, 144), 'pred_bus': (384, 240), 'pred_kamion': (384, 288), 'zad_kola': (384, 144), 'zad_kamion': (384, 288)}.items():
+        x, y, w, h = cell(k, wd, hg); d.rectangle([x, y, x + w, y + h], fill=(236, 236, 236))   # боята (оцветява се)… не — тези са с материала на детайлите: тъмни
+        d.rectangle([x, y, x + w, y + h], fill=(58, 60, 64))
+        if k.startswith('pred'):
+            gy = y + h * (0.45 if k == 'pred_kola' else 0.6); d.rounded_rectangle([x + w * 0.28, gy - h * 0.12, x + w * 0.72, gy + h * 0.14], 12, fill=(20, 20, 22)); [d.line([(x + w * 0.3, yy), (x + w * 0.7, yy)], fill=(80, 80, 84), width=3) for yy in range(int(gy - h * 0.1), int(gy + h * 0.12), 10)]
+            d.ellipse([x + w * 0.46, gy - 12, x + w * 0.54, gy + 12], fill=(190, 190, 196))
+        d.rectangle([x + w * 0.38, y + h * 0.78, x + w * 0.62, y + h * 0.92], fill=(245, 245, 245)); d.rectangle([x + w * 0.38, y + h * 0.78, x + w * 0.405, y + h * 0.92], fill=(20, 60, 170))
+        d.text((x + w * 0.51, y + h * 0.85), 'PB 2027 KA', font=ImageFont.truetype(FB, 18), fill=(10, 10, 10), anchor='mm')
+    # фар, стоп, броня, гума (профил), джанти
+    x, y, w, h = cell('far', 128, 64); d.rounded_rectangle([x, y, x + w, y + h], 14, fill=(200, 204, 210)); d.ellipse([x + 12, y + 10, x + 56, y + 54], fill=(250, 250, 244)); d.ellipse([x + 66, y + 14, x + 102, y + 50], fill=(240, 240, 232)); d.line([(x + 6, y + h - 8), (x + w - 6, y + h - 8)], fill=(255, 255, 255), width=3)
+    x, y, w, h = cell('stop', 128, 64); d.rounded_rectangle([x, y, x + w, y + h], 10, fill=(150, 16, 14)); d.rectangle([x + 8, y + 8, x + 40, y + h - 8], fill=(225, 120, 20)); d.rectangle([x + 48, y + 8, x + w - 8, y + h - 8], fill=(200, 22, 18))
+    x, y, w, h = cell('branik', 128, 64); d.rectangle([x, y, x + w, y + h], fill=(38, 39, 42)); d.line([(x, y + 12), (x + w, y + 12)], fill=(60, 62, 66), width=3)
+    x, y, w, h = cell('protektor', 128, 64); d.rectangle([x, y, x + w, y + h], fill=(22, 22, 22)); [d.line([(x + xx, y), (x + xx + 8, y + h)], fill=(40, 40, 40), width=4) for xx in range(-8, w, 14)]
+    for rk in ('spici', 'disk', '5', 'kamion'):
+        x, y, w, h = cell('dzh_' + rk, 256, 256); c = (x + 128, y + 128); d.rectangle([x, y, x + w, y + h], fill=(20, 20, 20)); d.ellipse([x + 4, y + 4, x + 252, y + 252], fill=(34, 34, 34))
+        for rr in range(120, 92, -4): d.ellipse([c[0] - rr, c[1] - rr, c[0] + rr, c[1] + rr], outline=(44 + (120 - rr), 44 + (120 - rr), 44 + (120 - rr)), width=2)   # профилът на гумата
+        R0 = 88; d.ellipse([c[0] - R0, c[1] - R0, c[0] + R0, c[1] + R0], fill=(170, 172, 178) if rk != 'kamion' else (190, 190, 196))
+        if rk == 'spici': [d.line([c, (c[0] + 80 * math.cos(a), c[1] + 80 * math.sin(a))], fill=(120, 122, 128), width=6) for a in [k * math.pi / 5 for k in range(10)]]
+        elif rk == 'disk': d.ellipse([c[0] - 70, c[1] - 70, c[0] + 70, c[1] + 70], fill=(150, 152, 158)); [d.ellipse([c[0] + 50 * math.cos(a) - 9, c[1] + 50 * math.sin(a) - 9, c[0] + 50 * math.cos(a) + 9, c[1] + 50 * math.sin(a) + 9], fill=(60, 60, 64)) for a in [k * 2 * math.pi / 8 for k in range(8)]]
+        elif rk == '5': [d.polygon([c, (c[0] + 84 * math.cos(a - 0.22), c[1] + 84 * math.sin(a - 0.22)), (c[0] + 84 * math.cos(a + 0.22), c[1] + 84 * math.sin(a + 0.22))], fill=(70, 72, 76)) for a in [k * 2 * math.pi / 5 + 0.6 for k in range(5)]]
+        else: [d.ellipse([c[0] + 56 * math.cos(a) - 7, c[1] + 56 * math.sin(a) - 7, c[0] + 56 * math.cos(a) + 7, c[1] + 56 * math.sin(a) + 7], fill=(80, 80, 84)) for a in [k * 2 * math.pi / 10 for k in range(10)]]
+        d.ellipse([c[0] - 24, c[1] - 24, c[0] + 24, c[1] + 24], fill=(90, 92, 96)); d.ellipse([c[0] - 10, c[1] - 10, c[0] + 10, c[1] + 10], fill=(200, 200, 205))
+    x, y, w, h = cell('migach', 64, 64); d.rounded_rectangle([x, y, x + w, y + h], 10, fill=(214, 120, 20)); d.rectangle([x + 8, y + 8, x + w - 8, y + h - 8], fill=(240, 150, 40))
+    x, y, w, h = cell('cherno', 64, 64); d.rectangle([x, y, x + w, y + h], fill=(30, 30, 32))
+    x, y, w, h = cell('ogledalo', 64, 64); d.rectangle([x, y, x + w, y + h], fill=(50, 52, 56)); d.rectangle([x + 8, y + 8, x + 56, y + 56], fill=(150, 170, 190))
+    img.save(sys.argv[2]); json.dump({'size': S, 'rects': R}, open(sys.argv[3], 'w')); print('атлас OK, до y', cy + rowh); sys.exit(0)
+# ---------------------------------------------------------------- геометрията (Blender)
+import bpy, bmesh
+from mathutils import Vector
+argv = sys.argv[sys.argv.index('--') + 1:]
+A = json.load(open(argv[0])); OUT = argv[1]; os.makedirs(OUT, exist_ok=True); SZ = A['size']; RR = A['rects']
+T = lambda p: Vector((p[0], -p[2], p[1]))
+def uvc(c, u, v):   # u, v ∈ [0, 1] в клетката (v нагоре)
+    x, y, w, h = RR[c]; return ((x + w * u) / SZ, 1 - (y + h * (1 - v)) / SZ)
+class B:
+    def __init__(s): s.bm = bmesh.new(); s.uv = s.bm.loops.layers.uv.new('UVMap')
+    def f(s, pts, mat, uvs):
+        vs = [s.bm.verts.new(T(p)) for p in pts]; fc = s.bm.faces.new(vs); fc.material_index = mat
+        for lp, u in zip(fc.loops, uvs): lp[s.uv].uv = u
+    def box(s, x0, x1, y0, y1, z0, z1, mat, cell):
+        P = lambda i, j, k: ((x0, x1)[i], (y0, y1)[j], (z0, z1)[k]); uv = [uvc(cell, 0, 0), uvc(cell, 1, 0), uvc(cell, 1, 1), uvc(cell, 0, 1)]
+        for q in ([P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1)], [P(1, 0, 0), P(0, 0, 0), P(0, 1, 0), P(1, 1, 0)], [P(1, 0, 1), P(1, 0, 0), P(1, 1, 0), P(1, 1, 1)],
+                  [P(0, 0, 0), P(0, 0, 1), P(0, 1, 1), P(0, 1, 0)], [P(0, 1, 1), P(1, 1, 1), P(1, 1, 0), P(0, 1, 0)], [P(0, 0, 0), P(1, 0, 0), P(1, 0, 1), P(0, 0, 1)]): s.f(q, mat, uv)
+    def obj(s, name, mats):
+        me = bpy.data.meshes.new(name); s.bm.to_mesh(me); s.bm.free()
+        for m in mats: me.materials.append(m)
+        o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); return o
+def ring(st):   # дясната половина: [(x, y)] от долу в средата до горе в средата (10 точки)
+    z, hw, y0, yb, yr, cab = st
+    if cab: up = [(hw * 0.93, yb + 0.03), (hw * 0.8 if yr - yb > 0.3 else hw * 0.9, yr - 0.05), (hw * 0.62, yr), (0, yr + 0.015)]
+    else: up = [(hw * 0.94, yb + 0.012), (hw * 0.78, yr - 0.01), (hw * 0.45, yr), (0, yr + 0.004)]
+    return [(0, y0), (hw * 0.86, y0), (hw * 0.97, y0 + 0.05), (hw, y0 + 0.35 * (yb - y0)), (hw, yb - 0.08), (hw * 0.985, yb)] + up
+def build_body(b, kind, sp, stations, M):   # M: 0 боя, 1 детайли
+    L = sp['L']; z0 = -L / 2; Hm = max(s[4] for s in sp['st']); rings = [ring(s) for s in stations]
+    for a, (sa, ra), (sb, rb) in zip(range(len(stations)), zip(stations, rings), zip(stations[1:], rings[1:])):
+        za, zb = sa[0], sb[0]
+        for k in range(9):
+            cabA, cabB = sa[5], sb[5]
+            if k == 0: mat, cell = 1, 'cherno'
+            elif k <= 5: mat, cell = 0, 'kar_' + kind
+            elif k == 6: mat, cell = (1, 'prozorci_' + kind) if cabA and cabB else (1, 'staklo') if cabA != cabB else (0, 'kar_gore')
+            else: mat, cell = (0, 'kar_gore') if cabA == cabB else (1, 'staklo')
+            for sx in (1, -1):
+                pa0, pa1, pb0, pb1 = ra[k], ra[k + 1], rb[k], rb[k + 1]
+                pts = [(sx * pa0[0], pa0[1], za), (sx * pb0[0], pb0[1], zb), (sx * pb1[0], pb1[1], zb), (sx * pa1[0], pa1[1], za)]
+                if cell.startswith('kar_') and cell != 'kar_gore': uvs = [uvc(cell, (p[2] - z0) / L, p[1] / Hm) for p in pts]
+                elif cell.startswith('prozorci_'): uvs = [uvc(cell, (pts[0][2] - z0) / L, 0), uvc(cell, (pts[1][2] - z0) / L, 0), uvc(cell, (pts[2][2] - z0) / L, 1), uvc(cell, (pts[3][2] - z0) / L, 1)]
+                else: uvs = [uvc(cell, 0, 0), uvc(cell, 1, 0), uvc(cell, 1, 1), uvc(cell, 0, 1)]
+                if sx > 0: pts = list(reversed(pts)); uvs = list(reversed(uvs))
+                b.f(pts, mat, uvs)
+    # капачетата: долу — предница/задница (детайли), горе — стъкло (купе) или боя
+    for st, rg, front in ((stations[-1], rings[-1], True), (stations[0], rings[0], False)):
+        z = st[0]; full = [(-p[0], p[1]) for p in reversed(rg)] + [(p[0], p[1]) for p in rg[1:]]
+        lo = [(-p[0], p[1]) for p in reversed(rg[:6])] + [(p[0], p[1]) for p in rg[1:6]]; hi = [(-p[0], p[1]) for p in reversed(rg[5:])] + [(p[0], p[1]) for p in rg[6:]]
+        tall = st[4] - st[1] > 1.4 or sp.get('truck') or sp.get('coach')
+        cellL = ('pred_' if front else 'zad_') + ('kamion' if (sp.get('truck') or sp.get('coach')) else 'kola') if not sp.get('van') or not front else 'pred_bus'
+        xs = [p[0] for p in lo]; ys = [p[1] for p in lo]; xr = (min(xs), max(xs)); yr = (min(ys), max(ys))
+        for poly, cell, mat in ((lo, cellL, 1), (hi, 'staklo' if st[5] else 'kar_gore', 1 if st[5] else 0)):
+            xs = [p[0] for p in poly]; ys = [p[1] for p in poly]; X = (min(xs), max(xs) + 1e-6); Y = (min(ys), max(ys) + 1e-6)
+            pts = [(x, y, z) for x, y in poly]; uvs = [uvc(cell, (x - X[0]) / (X[1] - X[0]), (y - Y[0]) / (Y[1] - Y[0])) for x, y in poly]
+            if not front: pts = list(reversed(pts)); uvs = list(reversed(uvs))
+            b.f(pts, mat, uvs)
+def part(name, mats, fn):
+    b = B(); fn(b); return b.obj(name, mats)
+def wheel(name, x, z, r, wd, rim, mats, n=14):
+    b = B(); so = 1 if x > 0 else -1; xo, xi = x + so * wd / 2, x - so * wd / 2; cell = 'dzh_' + rim
+    P = lambda xx, rr, k: (xx, r + rr * math.cos(2 * math.pi * k / n), z + rr * math.sin(2 * math.pi * k / n))
+    U = lambda rr, k: uvc(cell, 0.5 + 0.5 * rr / r * math.sin(2 * math.pi * k / n), 0.5 + 0.5 * rr / r * math.cos(2 * math.pi * k / n))
+    for k in range(n):
+        k2 = (k + 1) % n; q = [P(xo, r, k), P(xo, r, k2), P(xi, r, k2), P(xi, r, k)]; b.f(q if so > 0 else list(reversed(q)), 1, [uvc('protektor', 0, 0), uvc('protektor', 1, 0), uvc('protektor', 1, 1), uvc('protektor', 0, 1)])   # гумата
+        a = [P(xo, r, k), P(xo, r * 0.7, k), P(xo, r * 0.7, k2), P(xo, r, k2)]; ua = [U(r, k), U(r * 0.7, k), U(r * 0.7, k2), U(r, k2)]   # стената на гумата (профилът)
+        b.f(list(reversed(a)) if so > 0 else a, 1, list(reversed(ua)) if so > 0 else ua)
+        w_ = [P(xo, r * 0.7, k), P(xo - so * 0.03, r * 0.7, k), P(xo - so * 0.03, r * 0.7, k2), P(xo, r * 0.7, k2)]; b.f(w_ if so > 0 else list(reversed(w_)), 1, [U(r * 0.7, k)] * 2 + [U(r * 0.7, k2)] * 2)   # стъпката към джантата
+    disc = [P(xo - so * 0.03, r * 0.7, k) for k in range(n)]; ud = [U(r * 0.7, k) for k in range(n)]
+    b.f(disc if so > 0 else list(reversed(disc)), 1, ud if so > 0 else list(reversed(ud)))   # джантата — вдлъбната с 3 см (лицето — навън)
+    inner = [P(xi, r, k) for k in range(n)]; b.f(inner if so > 0 else list(reversed(inner)), 1, [uvc('cherno', 0.5, 0.5)] * n)
+    return b.obj(name, mats)
+def build(kind, color, lod=False):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sp = SPEC[kind]; paint = bpy.data.materials.new('boya'); paint.use_nodes = True; bsdf = paint.node_tree.nodes['Principled BSDF']
+    bsdf.inputs['Base Color'].default_value = (*COLORS[color], 1); bsdf.inputs['Roughness'].default_value = 0.32; det = bpy.data.materials.new('detajli'); mats = [paint, det]
+    st = sp['st']
+    if lod: st = [s for i, s in enumerate(st) if i in (0, len(st) - 1) or s[5] != st[i - 1][5] or (i + 1 < len(st) and s[5] != st[i + 1][5])]
+    objs = []; b = B(); build_body(b, kind, sp, st, (0, 1))
+    zf, zb = st[-1][0], st[0][0]; hwf, hwb = st[-1][1], st[0][1]; y0f, ybf = st[-1][2], st[-1][3]; y0b, ybb = st[0][2], st[0][3]
+    if sp.get('truck'):   # фургонът
+        b.box(-1.15, 1.15, 0.72, 3.3, -3.8, 1.42, 1, 'furgon'); b.box(-1.0, 1.0, 0.5, 0.75, -3.6, 1.4, 1, 'cherno')
+        zb, hwb, y0b, ybb = -3.8, 1.15, 0.72, 1.6
+    if not lod:
+        b.box(-hwf * 0.96, hwf * 0.96, y0f - 0.02, y0f + 0.2, zf - 0.02, zf + 0.09, 1, 'branik'); b.box(-hwb * 0.96, hwb * 0.96, y0b - 0.02, y0b + 0.2, zb - 0.09, zb + 0.02, 1, 'branik')   # бронята
+        if not sp.get('coach') and not sp.get('truck'):   # огледалата — при основата на предното стъкло
+            zm = max(s[0] for s in st if s[5]); ym = next(s[3] for s in st if s[5]) + 0.12; wm = next(s[1] for s in st if s[5])
+            for sx in (1, -1): b.box(min(sx * wm, sx * (wm + 0.16)), max(sx * wm, sx * (wm + 0.16)), ym, ym + 0.1, zm - 0.1, zm - 0.02, 1, 'ogledalo')
+    objs.append(b.obj(f'kola_{kind}', mats))
+    if not lod:
+        yh = y0f + (ybf - y0f) * (0.62 if not (sp.get('truck') or sp.get('coach')) else 0.35); yt = y0b + (ybb - y0b) * 0.7
+        for sd, sx in (('L', -1), ('R', 1)):
+            objs.append(part(f'lamp_head_{sd}', mats, lambda b, sx=sx: b.box(sx * hwf * 0.6 - 0.17, sx * hwf * 0.6 + 0.17, yh - 0.06, yh + 0.07, zf - 0.03, zf + 0.025, 1, 'far')))
+            objs.append(part(f'lamp_tail_{sd}', mats, lambda b, sx=sx: b.box(sx * hwb * 0.7 - 0.13, sx * hwb * 0.7 + 0.13, yt - 0.06, yt + 0.06, zb - 0.025, zb + 0.03, 1, 'stop')))
+            objs.append(part(f'migach_F{sd}', mats, lambda b, sx=sx: b.box(sx * hwf * 0.88 - 0.05, sx * hwf * 0.88 + 0.05, yh - 0.04, yh + 0.03, zf - 0.03, zf + 0.022, 1, 'migach')))
+            objs.append(part(f'migach_R{sd}', mats, lambda b, sx=sx: b.box(sx * hwb * 0.88 - 0.04, sx * hwb * 0.88 + 0.04, yt - 0.04, yt + 0.03, zb - 0.022, zb + 0.03, 1, 'migach')))
+            zs = sp['ax'][0] + sp['r'] * 1.6; hs = next((s[1] for s in sorted(st, key=lambda s: abs(s[0] - zs))), hwf)
+            objs.append(part(f'migach_S{sd}', mats, lambda b, sx=sx, zs=zs, hs=hs: b.box(min(sx * hs, sx * (hs + 0.02)), max(sx * hs, sx * (hs + 0.02)), ybf - 0.2, ybf - 0.15, zs - 0.06, zs + 0.06, 1, 'migach')))
+    r = sp['r']; wd = 0.22 if sp['L'] < 6 else 0.32; xw = sp['W'] / 2 - wd / 2 + 0.01; n = 6 if lod else 10
+    axes = [('F', sp['ax'][0]), ('R', sp['ax'][1])] + ([('M', sp['ax'][1] - 1.35)] if sp['L'] > 8 else [])
+    for a, z in axes:
+        for sd, sx in (('L', -1), ('R', 1)): objs.append(wheel(f'wheel_{a}{sd}', sx * xw, z, r, wd, sp['rim'], mats, n))
+    tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs); wt = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs if o.name.startswith('wheel_'))
+    for o in objs: o.select_set(True)
+    fn = os.path.join(OUT, f'np_kola2_{kind}_{color}{"_lod1" if lod else ""}.glb')
+    bpy.ops.export_scene.gltf(filepath=fn, export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_materials='EXPORT', export_image_format='NONE')
+    return [tris - wt, wt]
+info = {f'{k}_{c}': dict(lod0=build(k, c), lod1=build(k, c, True)) for k, c in PLAN}
+json.dump(info, open(os.path.join(OUT, 'koli2.json'), 'w'), indent=0); print('OK', {k: v['lod0'] + v['lod1'] for k, v in info.items()})

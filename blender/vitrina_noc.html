@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><title>Нощ A/B</title>
+<style>html,body{margin:0;background:#0b0f18}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+// Нощен A/B: една и съща кола, място и камера; ?b=1 — боята от v8 (лак + отблясък по горните ръбове). ?m=kombi_zelen ?ver=8 ?d=12 ?den=1
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { koliBoya } from '../koliboya.js';
+const Q = new URLSearchParams(location.search), M = Q.get('m') || 'kombi_zelen', VER = Q.get('ver') || '8', B = Q.get('b') === '1', D = +(Q.get('d') || 12), DEN = Q.get('den') === '1', SKRIJ = Q.get('skrij'), FAR = Q.get('far') === '1', W = 1280, H = 800;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(DEN ? 0xbfd0e0 : 0x121a2a);
+sc.add(new THREE.HemisphereLight(DEN ? 0xdfe8ff : 0x3a4a6a, DEN ? 0x6a6050 : 0x0c0c10, DEN ? 1.2 : 0.55));
+if (DEN) { const s = new THREE.DirectionalLight(0xfff2dd, 2.4); s.position.set(20, 30, 25); sc.add(s); }
+else { const l = new THREE.SpotLight(0xffd29a, 260, 40, 0.9, 0.5, 2); l.position.set(-4.5, 7.5, 2.5); l.target.position.set(-1, 0, 0); l.castShadow = true; sc.add(l, l.target); }   // уличната лампа
+const asf = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.95 })); asf.rotation.x = -Math.PI / 2; asf.receiveShadow = true; sc.add(asf);
+const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 7.5, 8), new THREE.MeshStandardMaterial({ color: 0x2a2a2e })); pole.position.set(-5.2, 3.75, 2.5); sc.add(pole);
+for (let i = -4; i <= 4; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.14), new THREE.MeshStandardMaterial({ color: 0xbfbfbf })); m.rotation.x = -Math.PI / 2; m.position.set(1.6, 0.005, i * 5); sc.add(m); }
+const tl = new THREE.TextureLoader(), t = await tl.loadAsync(`../assets/nashi/atlas_koli${VER}.webp`), NM = await tl.loadAsync(`../assets/nashi/atlas_koli${VER}_n.webp`); t.flipY = false; NM.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+const det = new THREE.MeshStandardMaterial({ name: 'detajli', map: t, normalMap: NM, roughness: 0.5 }), gl = new THREE.MeshStandardMaterial({ name: 'steklo', map: t, transparent: true, depthWrite: false, roughness: Q.get('gl0') === '1' ? 0.06 : 0.1, metalness: Q.get('gl0') === '1' ? 0.35 : 0.0 }), sj = new THREE.MeshBasicMaterial({ color: 0, map: t, transparent: true, depthWrite: false });
+const g = await new GLTFLoader().loadAsync(`../assets/nashi/koli${VER}/np_kola${VER}_${M}.glb`);
+g.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = true; const n = o.material.name;
+  if (n === 'detajli') o.material = det; else if (n === 'steklo') o.material = gl; else if (n === 'sjanka') o.material = sj;
+  else if (n === 'boya') o.material = B ? koliBoya(THREE, o.material, t, NM, Q.get('stara') === '1') : Object.assign(o.material.clone(), { map: t, normalMap: NM }); });
+g.scene.traverse(o => { if (SKRIJ && o.isMesh && (new RegExp(SKRIJ).test(o.name) || new RegExp(SKRIJ).test(o.material.name || ''))) o.visible = false; });
+g.scene.rotation.y = 0.25; sc.add(g.scene);
+if (FAR) {   // включени фарове: светят лещите (lamp_head_*/lamp_tail_*) + сноп върху асфалта (евтин декал, като в играта)
+  g.scene.traverse(o => { if (!o.isMesh) return; let p = o; while (p && !/^lamp_(head|tail)/.test(p.name)) p = p.parent; if (!p) return; const h = /head/.test(p.name); o.material = new THREE.MeshBasicMaterial({ color: h ? 0xfff3dc : 0xff2a14, toneMapped: false }); });
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 256; const c = cv.getContext('2d'); const gr = c.createRadialGradient(64, 0, 4, 64, 60, 200); gr.addColorStop(0, 'rgba(255,236,200,0.9)'); gr.addColorStop(1, 'rgba(255,236,200,0)'); c.fillStyle = gr; c.beginPath(); c.moveTo(48, 0); c.lineTo(80, 0); c.lineTo(128, 256); c.lineTo(0, 256); c.fill();
+  const bm = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }));
+  bm.rotation.x = -Math.PI / 2; bm.rotation.z = Math.PI; bm.position.set(0, 0.03, 2.35 + 4.5); const gb = new THREE.Group(); gb.add(bm); gb.rotation.y = 0.25; sc.add(gb); }
+const cam = new THREE.PerspectiveCamera(40, W / H, 0.1, 400); const fr = Q.get('front') === '1'; if (Q.get('side') === '1') { cam.position.set(D * 0.93, D * 0.42, -D * 0.05); cam.lookAt(0, 0.5, 0); } else if (fr) { cam.position.set(D * 0.42, D * 0.42, D * 0.8); cam.lookAt(0, 0.6, 0.6); } else { cam.position.set(D * 0.55, D * 0.55, D * 0.65); cam.lookAt(0, 0.6, 0); }
+window.__frame = t => { cam.position.set(5.6, 3.0, -9 + 18 * t); cam.lookAt(0, 0.7, -2.5 + 5 * t); r.render(sc, cam); return r.domElement.toDataURL('image/jpeg', 0.85); };   // клип: изпреварване
+r.compile(sc, cam); r.render(sc, cam); await new Promise(q => requestAnimationFrame(q)); r.render(sc, cam); window.__done = { b: B };
+</script>

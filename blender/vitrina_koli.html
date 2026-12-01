@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Витрина коли</title>
+<style>html,body{margin:0;background:#cfd6dc}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+// Витрина: нашите коли (nash_koli.py) — ?v=ygyl | blizo
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const Q = new URLSearchParams(location.search), V = Q.get('v') || 'ygyl', V6 = Q.get('v6') === '1', V5 = Q.get('v5') === '1' || V6, V4 = Q.get('v4') === '1' || V5, V2 = Q.get('v2') === '1' || Q.get('v3') === '1' || V4, V3 = Q.get('v3') === '1' || V4, VD = V6 ? '6' : V5 ? '5' : V4 ? '4' : '3', W = 1600, H = 900;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0xcfd6dc); sc.add(new THREE.HemisphereLight(0xdfe8ff, 0x6a6050, 1.2)); const sun = new THREE.DirectionalLight(0xfff2dd, 2.4); sun.position.set(20, 30, 25); sc.add(sun);
+const g = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x8d9188 })); g.rotation.x = -Math.PI / 2; sc.add(g);
+const t = new THREE.TextureLoader().load(V3 ? `../assets/nashi/atlas_koli${VD}.webp` : V2 ? '../assets/nashi/atlas_koli2.webp' : '../assets/nashi/atlas_koli.webp'); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+const NM = V4 ? new THREE.TextureLoader().load(`../assets/nashi/atlas_koli${VD}_n.webp`) : null; if (NM) NM.flipY = false;
+const det = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, normalMap: NM }); const L = await (await fetch(V3 ? `../assets/nashi/koli${VD}/koli${VD}.json` : V2 ? '../assets/nashi/koli2/koli2.json' : '../assets/nashi/koli/koli.json')).json(); let x = -18, z = 0, n = 0, tris = 0, row = 0;
+for (const k of Object.keys(L)) { const gl = await new GLTFLoader().loadAsync(V3 ? `../assets/nashi/koli${VD}/np_kola${VD}_` + k + (Q.get('lod') ? '_lod1' : '') + '.glb' : V2 ? '../assets/nashi/koli2/np_kola2_' + k + (Q.get('lod') ? '_lod1' : '') + '.glb' : '../assets/nashi/koli/np_kola_' + k + '.glb'); gl.scene.traverse(m => { if (Q.get('skrij') && new RegExp(Q.get('skrij')).test(m.name)) m.visible = false; if (m.isMesh) { if (m.material.name === 'detajli') m.material = det; else if (V2 && m.material.name === 'boya') { m.material = m.material.clone(); m.material.map = t; if (NM) m.material.normalMap = NM; } tris += m.geometry.index.count / 3; } });
+  const len = /avtobus/.test(k) ? 12 : /kamion/.test(k) ? 7.6 : 5;
+  if (V === 'pred' || V === 'zad') { if (/_(sin|srebro|siv|cheren|zhalt)$/.test(k) && !/kamion|avtobus/.test(k)) { continue; } gl.scene.position.set(x, 0, 0); gl.scene.rotation.y = V === 'pred' ? 0.35 : Math.PI - 0.35; sc.add(gl.scene); x += 3.3; n++; continue; }
+  if (x + 2.6 > 20) { x = -18; z -= 9; } gl.scene.position.set(x, 0, z); gl.scene.rotation.y = Math.PI * 0.62; sc.add(gl.scene); x += /avtobus|kamion/.test(k) ? 9 : 4.4; n++; }
+const cam = new THREE.PerspectiveCamera(36, W / H, 0.1, 500); if (V === 'pred' || V === 'zad') { const cx = Q.get('cx') != null ? +Q.get('cx') : -18 + (x + 18) / 2 - 1.6, cz = Q.get('cz') != null ? +Q.get('cz') : 17; cam.position.set(cx, Q.get('cz') ? 1.9 : 2.8, cz); cam.lookAt(cx, 0.9, 0); } else if (V === 'blizo') { cam.position.set(-10, 3.2, 8); cam.lookAt(-8, 0.8, 0); } else { cam.position.set(4, 18, 22); cam.lookAt(2, 0, -7); }
+r.render(sc, cam); window.__done = { n, tris };
+</script>
