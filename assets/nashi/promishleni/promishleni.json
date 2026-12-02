@@ -1,0 +1,341 @@
+[
+ {
+  "rol": "завод с комини (цехове, котелно)",
+  "floors": 3,
+  "zamenya": [
+   "ind/factory",
+   "industry/sf-indset"
+  ],
+  "name": "zavod_komini",
+  "seed": 1,
+  "stil": "pa",
+  "w": 62.0,
+  "d": 56.0,
+  "h": 52.2,
+  "dim": [
+   {
+    "name": "Smoke_0",
+    "pos": [
+     13.0,
+     52.4,
+     22.0
+    ]
+   },
+   {
+    "name": "Smoke_1",
+    "pos": [
+     25.0,
+     52.4,
+     22.0
+    ]
+   }
+  ],
+  "tris": 990,
+  "lod1": 200,
+  "avia": 4,
+  "kb": 27.2,
+  "kb_lod1": 11.5
+ },
+ {
+  "rol": "стар тухлен завод (наследство, шахтова кула)",
+  "floors": 3,
+  "zamenya": [
+   "ind/ind-heritage",
+   "industry/sf-indbuilding"
+  ],
+  "name": "zavod_tuhlen",
+  "seed": 2,
+  "stil": "tu",
+  "w": 62.6,
+  "d": 26.6,
+  "h": 36.61,
+  "tris": 598,
+  "lod1": 180,
+  "avia": 2,
+  "kb": 17.3,
+  "kb_lod1": 9.2
+ },
+ {
+  "rol": "изоставен завод (рушащ се)",
+  "floors": 2,
+  "zamenya": [
+   "ind/ind-decay"
+  ],
+  "name": "zavod_ruina",
+  "seed": 3,
+  "stil": "dz",
+  "w": 42.0,
+  "d": 34.3,
+  "h": 26.96,
+  "tris": 190,
+  "lod1": 56,
+  "avia": 0,
+  "kb": 7.1,
+  "kb_lod1": 3.5
+ },
+ {
+  "rol": "промишлен комплекс (няколко халета, силози)",
+  "floors": 2,
+  "zamenya": [
+   "industry/sf-indset"
+  ],
+  "name": "kompleks",
+  "seed": 4,
+  "stil": "pa",
+  "w": 69.9,
+  "d": 56.3,
+  "h": 30.8,
+  "tris": 826,
+  "lod1": 218,
+  "avia": 1,
+  "kb": 22.3,
+  "kb_lod1": 8.6
+ },
+ {
+  "rol": "стара складова сграда (тухлена, 6 етажа)",
+  "floors": 6,
+  "zamenya": [
+   "industry/sf-oldwarehouse"
+  ],
+  "name": "sklad_star",
+  "seed": 5,
+  "stil": "tu",
+  "w": 25.2,
+  "d": 38.8,
+  "h": 32.9,
+  "tris": 534,
+  "lod1": 93,
+  "avia": 0,
+  "kb": 12.5,
+  "kb_lod1": 4.2
+ },
+ {
+  "rol": "логистичен склад (рампи, камионни врати)",
+  "floors": 2,
+  "zamenya": [
+   "industry/sf-warehouses"
+  ],
+  "name": "logistichen",
+  "seed": 6,
+  "stil": "sk",
+  "w": 96.0,
+  "d": 50.0,
+  "h": 16.5,
+  "tris": 570,
+  "lod1": 90,
+  "avia": 0,
+  "kb": 12.9,
+  "kb_lod1": 3.8
+ },
+ {
+  "rol": "склад ниво 1 (контейнер)",
+  "floors": 1,
+  "nivo": [
+   1
+  ],
+  "zamenya": [
+   "wh2/wh-l1"
+  ],
+  "name": "sklad_1",
+  "seed": 21,
+  "stil": "sk",
+  "w": 6.1,
+  "d": 5.64,
+  "h": 2.68,
+  "tris": 34,
+  "lod1": 12,
+  "avia": 0,
+  "kb": 3.0,
+  "kb_lod1": 2.5
+ },
+ {
+  "rol": "склад ниво 2–3 (малък)",
+  "floors": 1,
+  "nivo": [
+   2,
+   3
+  ],
+  "zamenya": [
+   "wh2/wh-l2",
+   "wh2/wh-l3"
+  ],
+  "name": "sklad_2",
+  "seed": 22,
+  "stil": "sk",
+  "w": 14.6,
+  "d": 11.05,
+  "h": 7.0,
+  "tris": 46,
+  "lod1": 24,
+  "avia": 0,
+  "kb": 3.2,
+  "kb_lod1": 2.7
+ },
+ {
+  "rol": "склад ниво 4 (среден)",
+  "floors": 1,
+  "nivo": [
+   4
+  ],
+  "zamenya": [
+   "wh2/wh-l4"
+  ],
+  "name": "sklad_3",
+  "seed": 23,
+  "stil": "sk",
+  "w": 22.6,
+  "d": 17.05,
+  "h": 9.92,
+  "tris": 104,
+  "lod1": 26,
+  "avia": 0,
+  "kb": 4.3,
+  "kb_lod1": 2.7
+ },
+ {
+  "rol": "склад ниво 5–7 (голям, рампи)",
+  "floors": 1,
+  "nivo": [
+   5,
+   6,
+   7
+  ],
+  "zamenya": [
+   "wh2/wh-l5",
+   "wh2/wh-l6",
+   "wh2/wh-l7"
+  ],
+  "name": "sklad_4",
+  "seed": 24,
+  "stil": "sk",
+  "w": 41.0,
+  "d": 23.25,
+  "h": 10.9,
+  "tris": 236,
+  "lod1": 70,
+  "avia": 0,
+  "kb": 6.9,
+  "kb_lod1": 3.6
+ },
+ {
+  "rol": "склад ниво 8–10 (разпределителен център)",
+  "floors": 1,
+  "nivo": [
+   8,
+   9,
+   10
+  ],
+  "zamenya": [
+   "wh2/wh-l8",
+   "wh2/wh-l9",
+   "wh2/wh-l10"
+  ],
+  "name": "sklad_5",
+  "seed": 25,
+  "stil": "sk",
+  "w": 57.0,
+  "d": 28.0,
+  "h": 12.9,
+  "tris": 316,
+  "lod1": 70,
+  "avia": 0,
+  "kb": 8.2,
+  "kb_lod1": 3.5
+ },
+ {
+  "rol": "соларна маса (модули на стойки)",
+  "floors": 0,
+  "zamenya": [
+   "industry/sf-solar"
+  ],
+  "name": "solaren_panel",
+  "seed": 31,
+  "stil": "sk",
+  "w": 10.0,
+  "d": 3.81,
+  "h": 2.57,
+  "tris": 38,
+  "lod1": 2,
+  "avia": 0,
+  "kb": 3.0,
+  "kb_lod1": 2.2
+ },
+ {
+  "rol": "соларен парк (5 реда маси, ограда)",
+  "floors": 0,
+  "zamenya": [],
+  "name": "solaren_park",
+  "seed": 32,
+  "stil": "sk",
+  "w": 41.5,
+  "d": 38.5,
+  "h": 6.35,
+  "tris": 624,
+  "lod1": 40,
+  "avia": 0,
+  "kb": 16.5,
+  "kb_lod1": 2.9
+ },
+ {
+  "rol": "вятърна турбина (перки — обект perki)",
+  "floors": 0,
+  "zamenya": [
+   "industry/sf-windturbine"
+  ],
+  "name": "vyatarna_turbina",
+  "seed": 33,
+  "stil": "sk",
+  "w": 50.78,
+  "d": 12.9,
+  "h": 99.2,
+  "perki": {
+   "pivot": [
+    0.0,
+    70.0,
+    4.95
+   ],
+   "os": "z"
+  },
+  "tris": 234,
+  "lod1": 154,
+  "avia": 2,
+  "kb": 12.3,
+  "kb_lod1": 10.2
+ },
+ {
+  "rol": "водна кула (стоманена, на крака)",
+  "floors": 0,
+  "zamenya": [
+   "industry/sf-watertower"
+  ],
+  "name": "vodna_kula_metal",
+  "seed": 34,
+  "stil": "sk",
+  "w": 13.0,
+  "d": 13.0,
+  "h": 32.69,
+  "tris": 440,
+  "lod1": 68,
+  "avia": 1,
+  "kb": 15.5,
+  "kb_lod1": 5.6
+ },
+ {
+  "rol": "водна кула (бетонна „гъба“)",
+  "floors": 0,
+  "zamenya": [
+   "industry/sf-watertower"
+  ],
+  "name": "vodna_kula_beton",
+  "seed": 35,
+  "stil": "bt",
+  "w": 14.8,
+  "d": 14.8,
+  "h": 38.6,
+  "tris": 198,
+  "lod1": 78,
+  "avia": 1,
+  "kb": 8.4,
+  "kb_lod1": 5.4
+ }
+]

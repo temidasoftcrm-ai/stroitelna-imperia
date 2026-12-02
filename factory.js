@@ -327,6 +327,7 @@ function yard(THREE, o, M, c, ry, route) {
 }
 // нощем: тъмносиньото стъкло на прозорците (синьото преобладава, тъмно) по стените — топла светлина; addWin — dayNight.winMats
 export function factoryNight(root, THREE, addWin) {
+  if (root && root.userData && root.userData.nashiGrad) return;   // 🏭 nashi-t4: нашият завод свети от нощната карта на атласа
   root.traverse(o => { if (!o.isMesh || /^Beacon/.test(o.name) || !o.material || !o.material.map) return; const mt = o.material = o.material.clone();
     mt.emissive = new THREE.Color(0xffffff); mt.emissiveMap = mt.map; mt.emissiveIntensity = 0; mt.userData.winK = 1.5; mt.flatShading = true;   /* flat — нормалата от геометрията (олекотеният Meshy има обърнати стени — денем бяха тъмни) */
     mt.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>

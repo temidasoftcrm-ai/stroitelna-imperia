@@ -5,6 +5,7 @@
 //   sf-windturbine — турбина (перките се въртят), sf-solar — соларен панел (нарежда се на редици).
 // Всяка истинска застава в кутията на детския модел при мащаб 1 (KID) — game.js ги слага като досега: model('ind-…', мащаб).
 import * as THREE from 'three';
+import { NG_T4, ngLoadNamed } from './nashigrad.js';
 import { prepNightFloors } from './nightfloors.js';
 
 const BASE = 'assets/heavy/industry/';
@@ -38,7 +39,21 @@ function fitTo(obj, kid, byHeight = false) {
 function partOf(meshes) { const g = new THREE.Group(); for (const m of meshes) { const c = m.clone(); c.matrixAutoUpdate = false; c.matrix.copy(m.matrixWorld); g.add(c); } return g; }
 
 // load(url) → Promise<gltf>; A — моделите на играта (детските заводи са изтрити — тези са единствените)
+// 🏭 nashi-t4 (2.12, зад ?nashi_t4=1): нашите промишлени сгради (nash_promishleni.py) — цели модели вместо парчетата от комплекта
+const FACT2 = { 'building-a': 'zavod_komini', 'building-b': 'kompleks', 'building-c': 'zavod_tuhlen', 'building-d': 'sklad_star', 'building-e': 'kompleks',
+  'building-f': 'sklad_star', 'building-g': 'logistichen', 'building-h': 'logistichen', 'building-i': 'logistichen', 'building-j': 'zavod_tuhlen', 'building-k': 'sklad_star', 'building-l': 'logistichen' };
+function loadIndustryNashi(A) {
+  const P = name => ngLoadNamed('promishleni', name).catch(e => { console.warn('nashi-t4', name, e); return null; });
+  const jobs = Object.entries(FACT2).map(([kid, n]) => P(n).then(o => { if (o) A['ind-' + kid] = { scene: fitTo(o, kid) }; }));
+  jobs.push(Promise.all(['vodna_kula_metal', 'vodna_kula_beton'].map(P)).then(L => { const V = L.filter(Boolean).map(o => fitTo(o, 'water-tower', true)); if (V.length) A['ind-water-tower'] = { scene: V[0], variants: V }; }));
+  jobs.push(P('vyatarna_turbina').then(o => { if (!o) return; const t = fitTo(o, 'windmill', true); t.traverse(p => { if (p.name === 'perki') p.traverse(m => { if (m.isMesh) m.onBeforeRender = () => { p.rotation.z = performance.now() * 0.0011; }; }); }); A['ind-windmill'] = { scene: t }; }));   // перките — около главината (ос z)
+  jobs.push(P('solaren_panel').then(o => { if (!o) return; for (const [kid, nx, nz] of [['solar-panel-landscape-group', 3, 2], ['solar-panel-portrait-group', 2, 3]]) { const [kx, , kz] = KID[kid], row = new THREE.Group();
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const p = fitTo(o.clone(true), kid); p.scale.setScalar(Math.min(1 / nx, 1 / nz) * 0.94); p.position.set((i - (nx - 1) / 2) * kx / nx, 0, (j - (nz - 1) / 2) * kz / nz); row.add(p); }
+    A['ind-' + kid] = { scene: row }; } }));
+  return Promise.all(jobs);
+}
 export function loadIndustry(load, A) {
+  if (NG_T4) return loadIndustryNashi(A);
   const F = ['sf-indset', 'sf-warehouses', 'sf-oldwarehouse', 'sf-indbuilding', 'sf-watertower', 'sf-windturbine', 'sf-solar'], G = {};
   return Promise.all(F.map(f => load(BASE + f + '.glb').then(g => { g.scene.updateMatrixWorld(true); G[f] = g.scene; }).catch(e => console.warn('industry', f, e)))).then(() => {
     // комплектът — по сгради

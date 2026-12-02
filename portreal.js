@@ -5,10 +5,12 @@
 // Процедурните остават, докато моделите се заредят (и ако не се заредят) — тук само се скриват кутиите им.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { ngHas, ngLoad, ngOld } from './nashigrad.js';
 
 const BASE = 'assets/heavy/port/';
 const cache = {};
-const load = f => cache[f] || (cache[f] = new Promise(res => new GLTFLoader().load(f, gl => { gl.scene.updateMatrixWorld(true); res(gl.scene); }, undefined, e => { console.warn('portreal', f, e); res(null); })));
+const load = f => cache[f] || (cache[f] = ngHas(f) ? ngLoad(f).then(gl => { gl.scene.updateMatrixWorld(true); return gl.scene; }, e => { console.warn('portreal', f, e); return null; })   // 🏙️ nashi-grad: пристанището — наше
+  : new Promise(res => new GLTFLoader().load(ngOld(f), gl => { gl.scene.updateMatrixWorld(true); res(gl.scene); }, undefined, e => { console.warn('portreal', f, e); res(null); })));
 const box = o => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o); };
 const isBox = m => m.isMesh && m.geometry?.type === 'BoxGeometry';
 const isCyl = m => m.isMesh && m.geometry?.type === 'CylinderGeometry';
