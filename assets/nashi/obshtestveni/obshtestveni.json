@@ -1,0 +1,335 @@
+[
+ {
+  "rol": "кметство",
+  "floors": 3,
+  "zamenya": [
+   "civic/cityhall"
+  ],
+  "name": "kmetstvo",
+  "seed": 1,
+  "stil": "ko",
+  "w": 41.0,
+  "d": 26.6,
+  "h": 44.1,
+  "tris": 488,
+  "lod1": 132,
+  "avia": 0,
+  "kb": 11.9,
+  "kb_lod1": 5.1
+ },
+ {
+  "rol": "съд (колони)",
+  "floors": 3,
+  "zamenya": [
+   "civic/court"
+  ],
+  "name": "sad",
+  "seed": 2,
+  "stil": "kl",
+  "w": 57.2,
+  "d": 50.45,
+  "h": 19.33,
+  "tris": 602,
+  "lod1": 102,
+  "avia": 0,
+  "kb": 14.6,
+  "kb_lod1": 4.4
+ },
+ {
+  "rol": "музей",
+  "floors": 2,
+  "zamenya": [
+   "civic/museum"
+  ],
+  "name": "muzei",
+  "seed": 3,
+  "stil": "kl",
+  "w": 61.4,
+  "d": 65.05,
+  "h": 29.0,
+  "tris": 658,
+  "lod1": 132,
+  "avia": 0,
+  "kb": 16.8,
+  "kb_lod1": 5.4
+ },
+ {
+  "rol": "опера",
+  "floors": 3,
+  "zamenya": [
+   "civic/opera"
+  ],
+  "name": "opera",
+  "seed": 4,
+  "stil": "kl",
+  "w": 84.0,
+  "d": 88.7,
+  "h": 32.8,
+  "tris": 1192,
+  "lod1": 220,
+  "avia": 0,
+  "kb": 22.5,
+  "kb_lod1": 6.9
+ },
+ {
+  "rol": "театър (европейски)",
+  "floors": 3,
+  "zamenya": [
+   "civic/theatre-eu"
+  ],
+  "name": "teatar_eu",
+  "seed": 5,
+  "stil": "ko",
+  "w": 61.2,
+  "d": 36.95,
+  "h": 22.64,
+  "tris": 516,
+  "lod1": 102,
+  "avia": 0,
+  "kb": 11.9,
+  "kb_lod1": 4.4
+ },
+ {
+  "rol": "театър (американски)",
+  "floors": 8,
+  "zamenya": [
+   "civic/theatre-us"
+  ],
+  "name": "teatar_us",
+  "seed": 6,
+  "stil": "tu",
+  "w": 45.4,
+  "d": 39.4,
+  "h": 34.2,
+  "tris": 918,
+  "lod1": 122,
+  "avia": 0,
+  "kb": 19.7,
+  "kb_lod1": 4.6
+ },
+ {
+  "rol": "концертна зала (позлатена)",
+  "floors": 2,
+  "zamenya": [
+   "civic/hall-gilded"
+  ],
+  "name": "zala_zlatna",
+  "seed": 7,
+  "stil": "kl",
+  "w": 81.0,
+  "d": 70.35,
+  "h": 41.2,
+  "tris": 1164,
+  "lod1": 258,
+  "avia": 0,
+  "kb": 28.8,
+  "kb_lod1": 8.1
+ },
+ {
+  "rol": "училище",
+  "floors": 3,
+  "zamenya": [
+   "civic/school"
+  ],
+  "name": "uchilishte",
+  "seed": 8,
+  "stil": "mb",
+  "w": 60.3,
+  "d": 53.5,
+  "h": 14.2,
+  "tris": 634,
+  "lod1": 120,
+  "avia": 0,
+  "kb": 14.0,
+  "kb_lod1": 4.7
+ },
+ {
+  "rol": "пречиствателна станция + водна кула",
+  "floors": 2,
+  "zamenya": [
+   "civic/water"
+  ],
+  "name": "vodna_stancia",
+  "seed": 9,
+  "stil": "ko",
+  "w": 42.8,
+  "d": 105.4,
+  "h": 19.1,
+  "tris": 372,
+  "lod1": 140,
+  "avia": 1,
+  "kb": 12.1,
+  "kb_lod1": 6.8
+ },
+ {
+  "rol": "пожарна малка",
+  "floors": 2,
+  "zamenya": [
+   "civic2/fire-s1",
+   "civic2/fire-s2"
+  ],
+  "name": "pozharna_malka",
+  "seed": 10,
+  "stil": "tu",
+  "w": 24.65,
+  "d": 16.75,
+  "h": 17.23,
+  "tris": 166,
+  "lod1": 54,
+  "avia": 0,
+  "kb": 5.8,
+  "kb_lod1": 3.6
+ },
+ {
+  "rol": "пожарна средна",
+  "floors": 3,
+  "zamenya": [
+   "civic2/fire-m1",
+   "civic/fire"
+  ],
+  "name": "pozharna_sredna",
+  "seed": 11,
+  "stil": "mp",
+  "w": 32.0,
+  "d": 25.6,
+  "h": 17.6,
+  "tris": 274,
+  "lod1": 78,
+  "avia": 0,
+  "kb": 7.6,
+  "kb_lod1": 3.7
+ },
+ {
+  "rol": "пожарна голяма",
+  "floors": 3,
+  "zamenya": [
+   "civic2/fire-l1b"
+  ],
+  "name": "pozharna_golyama",
+  "seed": 12,
+  "stil": "tu",
+  "w": 40.9,
+  "d": 29.85,
+  "h": 23.98,
+  "tris": 382,
+  "lod1": 72,
+  "avia": 0,
+  "kb": 9.7,
+  "kb_lod1": 3.9
+ },
+ {
+  "rol": "болница малка",
+  "floors": 3,
+  "zamenya": [
+   "civic2/hosp-s1",
+   "civic2/hosp-s2"
+  ],
+  "name": "bolnica_malka",
+  "seed": 13,
+  "stil": "mb",
+  "w": 28.0,
+  "d": 21.0,
+  "h": 14.6,
+  "tris": 266,
+  "lod1": 62,
+  "avia": 0,
+  "kb": 7.0,
+  "kb_lod1": 3.3
+ },
+ {
+  "rol": "болница средна",
+  "floors": 5,
+  "zamenya": [
+   "civic2/hosp-m1",
+   "civic2/hosp-m2"
+  ],
+  "name": "bolnica_sredna",
+  "seed": 14,
+  "stil": "mb",
+  "w": 40.0,
+  "d": 45.0,
+  "h": 21.6,
+  "tris": 608,
+  "lod1": 100,
+  "avia": 0,
+  "kb": 13.5,
+  "kb_lod1": 4.2
+ },
+ {
+  "rol": "болница голяма",
+  "floors": 10,
+  "zamenya": [
+   "civic2/hosp-l1",
+   "civic2/hosp-l2",
+   "hospital/hospital"
+  ],
+  "name": "bolnica_golyama",
+  "seed": 15,
+  "stil": "mb",
+  "w": 48.0,
+  "d": 45.0,
+  "h": 41.0,
+  "tris": 836,
+  "lod1": 156,
+  "avia": 2,
+  "kb": 21.1,
+  "kb_lod1": 8.1
+ },
+ {
+  "rol": "полиция малка",
+  "floors": 2,
+  "zamenya": [
+   "civic2/police-s1",
+   "civic2/police-s2"
+  ],
+  "name": "policia_malka",
+  "seed": 16,
+  "stil": "mp",
+  "w": 22.2,
+  "d": 18.5,
+  "h": 15.5,
+  "tris": 186,
+  "lod1": 56,
+  "avia": 1,
+  "kb": 7.5,
+  "kb_lod1": 4.8
+ },
+ {
+  "rol": "полиция средна",
+  "floors": 3,
+  "zamenya": [
+   "civic2/police-m1",
+   "civic/police"
+  ],
+  "name": "policia_sredna",
+  "seed": 17,
+  "stil": "kl",
+  "w": 43.1,
+  "d": 27.35,
+  "h": 21.65,
+  "tris": 384,
+  "lod1": 82,
+  "avia": 0,
+  "kb": 9.2,
+  "kb_lod1": 4.1
+ },
+ {
+  "rol": "полиция голяма",
+  "floors": 9,
+  "zamenya": [
+   "civic2/police-l1b",
+   "civic2/police-l2"
+  ],
+  "name": "policia_golyama",
+  "seed": 18,
+  "stil": "mp",
+  "w": 46.0,
+  "d": 38.0,
+  "h": 43.1,
+  "tris": 714,
+  "lod1": 134,
+  "avia": 1,
+  "kb": 17.8,
+  "kb_lod1": 6.3
+ }
+]

@@ -1,0 +1,104 @@
+[
+ {
+  "name": "pravoslavna_bg",
+  "rol": "православна църква (български кръстокуполен храм)",
+  "region": "bg",
+  "w": 11.2,
+  "d": 18.6,
+  "h": 18.6,
+  "tris": 435,
+  "lod1": 142,
+  "zamenya": [
+   "churches/boyana"
+  ],
+  "oblik": "o",
+  "seed": 0,
+  "obratni_pct": 0.0,
+  "kb": 13.5,
+  "kb_lod1": 5.9
+ },
+ {
+  "name": "pravoslavna_malka",
+  "rol": "малка стара православна църква (ломен камък)",
+  "region": "bg",
+  "w": 8.0,
+  "d": 13.7,
+  "h": 12.2,
+  "tris": 239,
+  "lod1": 93,
+  "zamenya": [
+   "churches/bojidarkn"
+  ],
+  "oblik": "m",
+  "seed": 0,
+  "obratni_pct": 0.0,
+  "kb": 7.9,
+  "kb_lod1": 4.5
+ },
+ {
+  "name": "pravoslavna_ru",
+  "rol": "православна църква (руска: бял куб, пет луковици, шатрова камбанария)",
+  "region": "bg",
+  "w": 10.4,
+  "d": 19.7,
+  "h": 18.5,
+  "tris": 1003,
+  "lod1": 253,
+  "zamenya": [
+   "churches/karelian"
+  ],
+  "oblik": "r",
+  "seed": 0,
+  "obratni_pct": 1.0,
+  "kb": 29.0,
+  "kb_lod1": 9.1
+ },
+ {
+  "name": "katolicheska",
+  "rol": "католическа църква (готическа базилика с кула и шпил)",
+  "region": "eu",
+  "w": 19.2,
+  "d": 37.5,
+  "h": 52.6,
+  "tris": 517,
+  "lod1": 69,
+  "zamenya": [],
+  "oblik": "k",
+  "seed": 0,
+  "obratni_pct": 0.5,
+  "kb": 14.1,
+  "kb_lod1": 3.9
+ },
+ {
+  "name": "protestantska",
+  "rol": "протестантска бяла дървена църква (САЩ) с кула и шпил",
+  "region": "us",
+  "w": 11.9,
+  "d": 23.8,
+  "h": 31.3,
+  "tris": 176,
+  "lod1": 42,
+  "zamenya": [],
+  "oblik": "p",
+  "seed": 0,
+  "obratni_pct": 0.0,
+  "kb": 6.5,
+  "kb_lod1": 3.2
+ },
+ {
+  "name": "dzhamiya",
+  "rol": "джамия (купол на барабан, минаре с балкон, портик с арки)",
+  "region": "mid-east",
+  "w": 22.6,
+  "d": 26.0,
+  "h": 40.0,
+  "tris": 1306,
+  "lod1": 234,
+  "zamenya": [],
+  "oblik": "d",
+  "seed": 0,
+  "obratni_pct": 0.0,
+  "kb": 35.3,
+  "kb_lod1": 8.0
+ }
+]

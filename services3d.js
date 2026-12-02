@@ -97,7 +97,7 @@ export function buildService(k, lvl, lot, opt = {}) {
     for (let i = 0; i < 5; i++) flat(0.12, d * pk * 0.8, white, -w * 0.3 + i * w * 0.15, front - d * pk / 2, 0.04);
     cars('police', lvl === 's' ? 2 : 3, front - d * pk / 2);
   } else if (k === 'school' || k === 'voc') {   // училище, двор с игрище и ограда
-    const mp = modelOf(k, lvl, seed), gy = feature('school-fit') && (!mp || /civic\/school\.glb$/.test(mp)), cw = gy ? 0.34 : 0.5, cx = gy ? -0.32 : -0.15;   // school-fit (55): от school.glb — само корпусът (вдясно), игрището — вляво
+    const mp = modelOf(k, lvl, seed), gy = feature('school-fit') && (!mp || (/civic\/school\.glb$/.test(mp) && !ngHas(mp))), cw = gy ? 0.34 : 0.5, cx = gy ? -0.32 : -0.15;   // school-fit (55): от school.glb — само корпусът (вдясно), игрището — вляво
     glb(mp || 'assets/heavy/civic/school.glb', 0.55, 0.85, undefined, gy);
     const court = M(k === 'voc' ? 0x4a7a9a : 0xb5523a); flat(w * cw, d * 0.28, court, w * cx, front - d * 0.2, 0.03);
     flat(w * cw * 0.8, 0.1, white, w * cx, front - d * 0.2, 0.05); for (const x of [w * (cx - cw * 0.46), w * (cx + cw * 0.46)]) box(0.1, 3, 1.6, white, x, 0, front - d * 0.2);

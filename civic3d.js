@@ -49,15 +49,15 @@ function crane(g, h, x, z) {
 function placeGlb(url, parent, side, alive, glass, lit, rect, flood) {
   loadGlb(url).then(src => {
     if (!src || !alive()) return;
-    const o = src.clone(true);
-    o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true;
+    const o = src.clone(true), ours = !!src.userData.nashiGrad;   // 🏙️ nashi-grad: нашата сграда — без пипане на материала (нощта е в шейдъра)
+    o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; if (ours) return;
       const ms = Array.isArray(m.material) ? m.material : [m.material];
       for (const x of ms) { x.metalness = 0; x.metalnessMap = null; if (x.transparent && x.opacity > 0.9) { x.transparent = false; x.alphaTest = 0.5; x.depthWrite = true; } if (lit) x.color.multiplyScalar(1.8); x.needsUpdate = true; if (/glass|window|vetro|okno/i.test(x.name || '')) { const c = x.clone(); c.emissive = new THREE.Color(0xffd890); c.emissiveIntensity = 0; glass.push(c); m.material = c; } } });
     const bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
     const w = new THREE.Group(); w.add(o); o.position.set(-c.x, -bb.min.y, -c.z);
     if (rect) { const [RW, RD] = rect, a = Math.min(RW / sz.x, RD / sz.z), b = Math.min(RW / sz.z, RD / sz.x); if (b > a * 1.02) w.rotation.y = Math.PI / 2; w.scale.setScalar(Math.max(a, b)); }   // civic-size: целият правоъгълник
     else w.scale.setScalar(side / Math.max(sz.x, sz.z));
-    if (flood) o.traverse(m => { if (!m.isMesh) return; m.material = [].concat(m.material).map(x => { const y = x.clone(); y.emissive = new THREE.Color(0xffc68a); if (y.map) y.emissiveMap = y.map; y.emissiveIntensity = 0; flood.push(y); return y; }); if (m.material.length === 1) m.material = m.material[0]; });   // топлите прожектори по фасадата
+    if (flood && !ours) o.traverse(m => { if (!m.isMesh) return; m.material = [].concat(m.material).map(x => { const y = x.clone(); y.emissive = new THREE.Color(0xffc68a); if (y.map) y.emissiveMap = y.map; y.emissiveIntensity = 0; flood.push(y); return y; }); if (m.material.length === 1) m.material = m.material[0]; });   // топлите прожектори по фасадата
     parent.add(w);
   });
 }
