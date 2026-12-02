@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>Витрина коли v17</title>
+<style>html,body{margin:0;background:#cfd6dc}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+// Витрина: една кола от nash_koli17.py с материалите от играта (атлас koli15, боята koliboya.js) — ?f=sedan_bql_80 ?v=p34|z34|bok ?dir=koli17
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { koliBoya } from '../koliboya.js';
+const Q = new URLSearchParams(location.search), F = Q.get('f') || 'sedan_bql_80', V = Q.get('v') || 'p34', DIR = Q.get('dir') || 'koli17', W = 1200, H = 800;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0xc4d2de); sc.add(new THREE.HemisphereLight(0xdfe8ff, 0x6a6050, 1.15));
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.5); sun.position.set(12, 18, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); sc.add(sun);
+const g0 = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 0.95 })); g0.rotation.x = -Math.PI / 2; g0.receiveShadow = true; sc.add(g0);
+const tl = new THREE.TextureLoader(), T = await tl.loadAsync('../assets/nashi/atlas_koli' + (Q.get('at') || '17') + '.webp'), N = await tl.loadAsync('../assets/nashi/atlas_koli' + (Q.get('at') || '17') + '_n.webp'); T.flipY = N.flipY = false; T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = 8;
+const D = new THREE.MeshStandardMaterial({ map: T, normalMap: N, roughness: 0.5 }), G = new THREE.MeshStandardMaterial({ map: T, transparent: true, depthWrite: false, roughness: 0.1, metalness: 0 }), Sj = new THREE.MeshBasicMaterial({ color: 0, map: T, transparent: true, depthWrite: false });
+const g = await new GLTFLoader().loadAsync(`../assets/nashi/${DIR}/${Q.get('pre') || 'np_kola17_'}${F}.glb`); let tris = 0;
+g.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const n = o.material.name; if (n === 'detajli') o.material = D; else if (n === 'steklo') { o.material = G; o.castShadow = false; } else if (n === 'sjanka') { o.material = Sj; o.castShadow = false; } else if (n === 'boya') o.material = koliBoya(THREE, o.material, T, N); tris += o.geometry.index ? o.geometry.index.count / 3 : 0; });
+sc.add(g.scene); const bb = new THREE.Box3().setFromObject(g.scene), sz = bb.getSize(new THREE.Vector3()), Lh = sz.z / 2;
+const cam = new THREE.PerspectiveCamera(30, W / H, 0.05, 500), k = Math.max(1, sz.z / 4.5);
+if (V === 'p34') { cam.position.set(4.4 * k, 1.5 * k, Lh + 4.6 * k); cam.lookAt(0, sz.y * 0.42, Lh * 0.25); }
+else if (V === 'z34') { cam.position.set(4.4 * k, 1.7 * k, -Lh - 4.6 * k); cam.lookAt(0, sz.y * 0.42, -Lh * 0.25); }
+else if (V === 'gore') { cam.position.set(0.01, 11 * k, 0.6); cam.lookAt(0, 0, 0.6); }
+else if (V === 'pred') { cam.position.set(0, 1.2 * k, Lh + 7 * k); cam.lookAt(0, sz.y * 0.5, 0); }
+else if (V === 'v54') { cam.position.set(-3.4, 3.1, Lh * 0.25 + 2.6); cam.lookAt(0.1, 0.95, Lh * 0.05); }
+else if (V === 'v53') { cam.position.set(-1.9, 1.5, Lh * 0.2 + 2.3); cam.lookAt(-0.1, 1.08, Lh * 0.12); }
+else if (V === 'blizo') { cam.position.set(2.2, 1.75, Lh * 0.15 + 2.0); cam.lookAt(0.6, 1.1, Lh * 0.12); }
+else { cam.position.set(9 * k, 1.4 * k, 0); cam.lookAt(0, sz.y * 0.42, 0); }
+r.compile(sc, cam); r.render(sc, cam); await new Promise(q => requestAnimationFrame(q)); r.render(sc, cam); window.__done = { tris, sz: sz.toArray().map(v => +v.toFixed(2)) };
+</script>

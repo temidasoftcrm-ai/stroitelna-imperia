@@ -680,7 +680,17 @@ const NASHI_KOLI = params.get('nashi_koli') === '1', KOLI_MAP = Object.fromEntri
 }).map(([k, v]) => [`assets/heavy/${k}.glb`, v]));
 let KOLI_DET = null; const KOLI_BOYA = params.get('nashi_boya') !== '0';
 let KOLI_TEX = null, KOLI_MIG = null, KOLI_NM = null, KOLI_GL = null, KOLI_SJ = null;
+const KOLI17 = params.get('koli_v') !== '7';   // 🚗 v17 (2.12): всички коли от nash_koli17.py — колоните в боята; леките в два стила (80-те / модерен), в града смес 30 / 70 (?koli_v=7 — старите v7 + комбито v15)
+const KOLI_STIL = new Set(['sedan', 'hatch', 'kombi', 'suv', 'pikap']);
+let K17 = null; const k17Mats = () => K17 || (K17 = (() => { const tl = new THREE.TextureLoader(), T = tl.load('assets/nashi/atlas_koli17.webp'), N = tl.load('assets/nashi/atlas_koli17_n.webp'); T.flipY = N.flipY = false; T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = 4;
+  return { T, N, D: new THREE.MeshStandardMaterial({ name: 'nash_koli_det', map: T, normalMap: N, roughness: 0.5 }), G: new THREE.MeshStandardMaterial({ name: 'nash_koli_steklo', map: T, transparent: true, depthWrite: false, roughness: 0.1, metalness: 0 }), Sj: new THREE.MeshBasicMaterial({ name: 'nash_koli_sjanka', color: 0, map: T, transparent: true, depthWrite: false }), M: new THREE.MeshBasicMaterial({ name: 'nash_koli_migach', color: 0xffa020 }) }; })());
+const k17Prep = g => { const m = k17Mats(), mig = []; g.scene.traverse(o => { if (!o.isMesh) return; const n = o.material.name; if (n === 'detajli') o.material = m.D; else if (n === 'steklo') { o.material = m.G; o.castShadow = false; } else if (n === 'sjanka') { o.material = m.Sj; o.castShadow = false; o.receiveShadow = false; o.renderOrder = -1; } else if (n === 'boya') o.material = KOLI_BOYA ? koliBoya(THREE, o.material, m.T, m.N) : Object.assign(o.material, { map: m.T, normalMap: m.N }); if (/^migach_/.test(o.name)) mig.push(o); });
+  for (const o of mig) { const b = o.clone(); b.material = m.M; b.name = 'lamp_blink_' + o.name.slice(7); b.userData.lamp = 'blink'; b.userData.side = o.name.endsWith('L') ? 'L' : 'R'; b.visible = false; o.parent.add(b); }   // мигачът: светещо копие (traffic.js / hwtraffic.js го палят)
+  return g; };
 const koliLoad = url => { const k = NASHI_KOLI && KOLI_MAP[url]; if (!k) return load(url);
+  if (KOLI17) { const kind = k.split('_')[0], f = s => load(`assets/nashi/koli17/np_kola17_${k}${s}.glb`).then(k17Prep);
+    if (!KOLI_STIL.has(kind)) return f('');
+    return Promise.all([f('_mod'), f('_80')]).then(([gm, g8]) => { g8.scene.traverse(o => { o.userData.stil = '80'; }); gm.stil80 = g8.scene; return gm; }); }   // модерният — основният; 80-те — вариант (vehmodels: смес 3 от 10)
   const KV = '15'; if (k === 'kombi_zelen') return load(`assets/nashi/koli${KV}/np_kola${KV}_${k}.glb`).then(g => {   // зеленото комби — еталонът (v15: нос от края на 80-те, стъкла, тапицерия), със собствен атлас
     const tl = new THREE.TextureLoader(), T = tl.load(`assets/nashi/atlas_koli${KV}.webp`), N = tl.load(`assets/nashi/atlas_koli${KV}_n.webp`); T.flipY = N.flipY = false; T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = 4;
     const D = new THREE.MeshStandardMaterial({ map: T, normalMap: N, roughness: 0.5 }), G = new THREE.MeshStandardMaterial({ map: T, transparent: true, depthWrite: false, roughness: 0.1, metalness: 0 }), Sj = new THREE.MeshBasicMaterial({ color: 0, map: T, transparent: true, depthWrite: false });
