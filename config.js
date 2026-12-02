@@ -10,7 +10,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export const ASSET_BASE = 'assets/heavy/';
-const LOCAL = ASSET_BASE === 'assets/heavy/', KEY = 'assets/heavy/';
+const LOCAL = ASSET_BASE === 'assets/heavy/', KEY = 'assets/heavy/', KEY_SV = 'assets/_svaleni/';
 export const heavyUrl = p => { const i = p.indexOf(KEY); return ASSET_BASE + (i >= 0 ? p.slice(i + KEY.length) : p.replace(/^\/+/, '')); };
 
 // подменените модели (същото име, ново съдържание) — версия в адреса, иначе браузърът, Cloudflare (max-age 7 дни) и service worker-ът дават стария.
@@ -24,8 +24,9 @@ const HV = { 'sky/twin.glb': 416, 'shops/cafe-prosa.glb': 431, 'lm/whitehall.glb
   'trains/m-elloco.glb': 410, 'trains/m-steam.glb': 401, 'trains/m-steam2.glb': 401, 'trains/m-up.glb': 410, 'trains/m-gp.glb': 410, 'trains/chs200.glb': 410, 'trains/vl82.glb': 410, 'trains/loco040.glb': 401 };
 const hv = p => { const k = p.split('?')[0]; return HV[k] && !p.includes('?') ? `${p}?v=${HV[k]}` : p; };
 if (!LOCAL) THREE.DefaultLoadingManager.setURLModifier(url => {
-  const i = url.indexOf(KEY); if (i < 0) return url;
+  const j = url.indexOf(KEY_SV), i = url.indexOf(KEY); if (i < 0 && j < 0) return url;
   if (/^[a-z]+:/i.test(url) && !url.startsWith(location.origin + '/')) return url;   // чужд адрес (CDN, blob:, data:) — не се пипа
+  if (j >= 0) return ASSET_BASE + '_svaleni/' + url.slice(j + KEY_SV.length);   // 🗄️ свалените (флаговете ?nashi_*=0) — на сървъра за модели, не в сайта
   return ASSET_BASE + hv(url.slice(i + KEY.length));
 });
 

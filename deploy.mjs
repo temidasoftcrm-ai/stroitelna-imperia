@@ -16,7 +16,7 @@ const ROOT = new URL('.', import.meta.url).pathname, DIST = join(ROOT, process.a
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const BASE = arg('--base', 'https://assets.imperia.temidasoft.com/');
 const PAGES = ['index.html', 'online.html', 'privacy.html', 'terms.html'], DEV = process.argv.includes('--dev');
-const SKIP_ASSETS = new Set(['heavy', 'local']);
+const SKIP_ASSETS = new Set(['heavy', 'local', '_svaleni']);   // _svaleni — на сървъра за модели (imperia-assets /_svaleni/, tools/assets-host/sync.sh); config.js пренасочва assets/_svaleni/ натам
 
 // 1) графът на скриптовете
 const strip = u => u.split('?')[0].split('#')[0];
