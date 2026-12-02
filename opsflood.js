@@ -6,7 +6,7 @@
 import { openOpsScene, THREE } from './opskit.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 
-const H2 = ['h2-blue', 'h2-greyporch', 'h2-pink', 'h2-porch', 'h2-swedish', 'h2-townhouse', 'h2-brickcabin', 'h2-lodge'].map(k => `assets/heavy/houses2/${k}.glb`);
+const H2 = ['h2-blue', 'h2-greyporch', 'h2-pink', 'h2-porch', 'h2-swedish', 'h2-townhouse', 'h2-brickcabin', 'h2-lodge'].map(k => `assets/_svaleni/houses2/${k}.glb`);
 const OPS = 'assets/heavy/ops/', CARS = 'assets/heavy/cars/';
 const NB = 2.6, DOCK = [8, -12.5], EVAC = [12, -24], SUB = [32, 18];
 const wy = lv => -0.8 + lv * 0.031;   // височината на водата

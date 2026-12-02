@@ -58,7 +58,7 @@ const BUILD = { house: [HOUSES, 9], low: [['brickshop', 'office1', 'office5', 'b
   mid: [['midwest', 'office2', 'office3', 'office4', 'office6', 'pp-apart', 'b-panel12', 'b-soviet', 'b-richmond', 'b-dbrick'], 32], tower: [['hirise', 'nyhirise', 'usbank', 'montgomery', 's-sing', 's-rand', 's-blue'], 1e9] };
 const OFFICE = [...BUILD.low[0], ...BUILD.mid[0].filter(k => !/^[bs]-/.test(k))], TOWER = BUILD.tower[0].filter(k => !/^s-/.test(k));
 const CARS = ['car-polo', 'car-p206', 'car-renegade', 'car-accord', 'car-corolla', 'car-taxi', 'car-hilux', 'bus-citaro'];
-await Promise.all([...HOUSES.map(k => load(k, `../assets/heavy/houses2/${k}.glb`)), ...[...new Set([...OFFICE, ...TOWER, 'brooklyn'])].map(k => load(k, `../assets/${['office2', 'office5', 'office6', 'pp-office'].includes(k) ? '_svaleni' : 'heavy'}/blocks2/${k}.glb`)),
+await Promise.all([...HOUSES.map(k => load(k, `../assets/_svaleni/houses2/${k}.glb`)), ...[...new Set([...OFFICE, ...TOWER, 'brooklyn'])].map(k => load(k, `../assets/${['office2', 'office5', 'office6', 'pp-office'].includes(k) ? '_svaleni' : 'heavy'}/blocks2/${k}.glb`)),
   ...['panel12', 'soviet', 'richmond', 'dbrick', 'oldbld', 'stalin', 'asian'].map(k => load('b-' + k, `../assets/heavy/blocks/${k}.glb`)), ...['sing', 'rand', 'blue'].map(k => load('s-' + k, `../assets/heavy/sky/${k}.glb`)),
   load('hospital', '../assets/heavy/hospital/hospital.glb'),
   ...['townhouse-terracotta', 'palazzo-small', 'palazzo-big', 'corner-shop'].map(k => load('it-' + k, `../assets/heavy/rome/it-${k}.glb`).then(() => itTints('it-' + k))),

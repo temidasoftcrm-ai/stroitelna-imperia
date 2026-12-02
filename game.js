@@ -161,7 +161,8 @@ import { loadVehModels, carsFor, darkParked, busesFor, ARTIC, schoolBusFor, polV
 import { openGlobe } from './globe.js';
 import { clientName } from './names.js';
 import { createConquest } from './conquest.js';
-import { siteNet } from './sitenet.js';   // 🏗️ site-net: опънатата мрежа по скелето и банерът с логото на фирмата
+import { siteNet } from './sitenet.js';
+import { skele3d } from './skele3d.js';   // 🏗️ skele-3d (2.12): истинско 3D скеле (тръби, платформи, перила, стълба, кофи) вместо жълтите линии — по кутията на всяка сграда   // 🏗️ site-net: опънатата мрежа по скелето и банерът с логото на фирмата
 import { addVanLogo, vanDoors, VAN_CLIPS } from './vanlogo.js';
 import { mergeVeh } from './vehmerge.js';   // ⚡ veh-merge: неподвижните части на колите — слети по материал   // 🚐 бусът на бригадата: логото отстрани и вратите на Спринтера (флаг crew-van)
 import { createMapLayers } from './maplayers.js';
@@ -241,6 +242,7 @@ import { t, t as tr, fmtNum } from './i18n.js';   // 🌐 lang-en (f6): t() за
 import { initErrTelemetry, errPayload, sendErrors } from './errtelem.js';   // 🐞 err-telemetry (f9): грешките в буфер за изпращане (само със съгласие за анализи)
 import { pcGate, perfCheck } from './perfmeter.js';   // 🖥️ perf-meter (f9): играта е за компютър — екран за телефон/таблет и „Проверка на компютъра“
 import { NASHI_ON, loadNashi, nashiPick } from './nashisgradi.js';   // 🏢 nashi-sgradi (одобрено 1.12): нашите панелни блокове (blender/nash_panelki.py) в българските градове; ?nashi_sgradi=0 — старите
+import { NK_ON, loadKashti, kashtaPick, kashtaStil, kashtiMat } from './nashikashti.js';   // 🏡 nashi-kashti (2.12): нашите къщи (3 стила по региона) вместо houses2/houses3
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -799,7 +801,8 @@ let europe = null;
   // истински храсти, цветя и фонтан (assets/heavy/plants, нормализирани: най-широката страна 1, основа 0) — зад feature('plants-real')
   if (feature('tokyo-look') || feature('dubai-look') || feature('sg-look')) for (const n of ['jp-narrow', 'jp-trad', 'jp-modern', 'jp-home1', 'jp-home2', 'jp-home3', 'jp-neon']) jobs.push(load(`assets/heavy/asia/${n}.glb`).then(g => { g.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); A[n] = g; prepNightFloors(g.scene, n); }).catch(() => {}));   // 🇯🇵 tokyo-look
   if (VILLA) jobs.push(load('assets/heavy/houses/dream-villa.glb').then(g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; for (const m of [].concat(o.material)) if (m) { m.metalness = 0; m.roughness = Math.max(m.roughness ?? 1, 0.8); } } }); A['dream-villa'] = g; const reg = () => { try { sizeOf('dream-villa'); g.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.emissiveMap && !m.userData.vlNight) { m.emissive.setRGB(1, 0.62, 0.3); m.emissiveIntensity = 0; m.userData.winK = 3.5; m.userData.vlNight = 1; villaWinWide(m); dayNight.winMats.add(m); } }); villaGlow(g.scene); } catch { setTimeout(reg, 400); } }; reg(); })   /* зарежда се преди dayNight (TDZ) — прозорците и лампите се записват, щом той е готов */.catch(e => console.warn('luxury-villa', e)));   /* размерът — само на къщата (без лампите в градината) */   /* нощем — изпечените прозорци (като тухлените на Ню Йорк) */   // 🏡 luxury-villa: вилата на собственика (Meshy, Темидасофт)
-  for (const n of H2) jobs.push(load(`assets/heavy/${MH.has(n) ? 'houses3' : 'houses2'}/${n}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); A[n] = g; if (MH.has(n)) { g.scene.userData.mhName = n; if (MH_READY) mhNight(g.scene); else MH_PENDING.push(g.scene); } else prepNightFloors(g.scene, n); }).catch(() => { const i = H2.indexOf(n); if (i >= 0) H2.splice(i, 1); }));   // не се зареди → не се строи
+  if (NK_ON) jobs.push(loadKashti(load, A).then(() => { atNight(() => dayNight.winMats.add(kashtiMat())); for (const n of H2) if (!A[n]) { const P = kashtaPick(n, 14, 'iztochnoevr'); if (P) A[n] = A[P[0]]; } }));   // 🏡 nashi-kashti: старите имена (маршрути, курорти) → наши къщи
+  for (const n of (NK_ON ? [] : H2)) jobs.push(load(`assets/_svaleni/${MH.has(n) ? 'houses3' : 'houses2'}/${n}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); A[n] = g; if (MH.has(n)) { g.scene.userData.mhName = n; if (MH_READY) mhNight(g.scene); else MH_PENDING.push(g.scene); } else prepNightFloors(g.scene, n); }).catch(() => { const i = H2.indexOf(n); if (i >= 0) H2.splice(i, 1); }));   // не се зареди → не се строи
   if (feature('hw-gantry')) jobs.push((NASHI_ULICA ? loadSigns().then(() => { const p = nashiZnak('hw_portal'); if (!p) throw 0; const sc = new THREE.Group(), c = p.clone(true), am = nashiUlicaAtlas(); c.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(m => /^Mat_/.test(m.name) ? m : am) : /^Mat_/.test(o.material.name) ? o.material : am; }); sc.add(c); A['hw-gantry'] = { scene: sc }; }) : Promise.reject()).catch(() => load('assets/_svaleni/highway/hw-gantry.glb').then(g => { A['hw-gantry'] = g; })).catch(() => {}));   // 🛣️ порталът с табелите (nashi-ulica: нашият; ?nashi_ulica=0 — сваленият от assets/_svaleni)   // 🛣️ порталът с табелите
   if (feature('office-levels2')) for (const L of OFFICE2) jobs.push(load(L.url).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); A[`office2-l${L.lv}`] = g; prepNightFloors(g.scene, `office2-l${L.lv}`); if (!L.tower) blkSections(`office2-l${L.lv}`); }).catch(() => {}));   // 🆕 новите нива на офиса
   if (NASHI_SGR2) for (const n of GAS_KINDS) { GAS_W[n] = BENZ_SZ[BENZ_VAR[n]][0]; GAS_YAW[n] = 0; }   // ⛽ nashi-sgradi2: нашите бензиностанции (предницата към улицата)
@@ -1317,6 +1320,8 @@ const B2_US = new Set(['brooklyn', 'montgomery']), b2Us = () => ['🇺🇸', '�
 const blockOf = (n, seed) => { if (!BLK2_PICK[n]) return n; let L = BLK2_PICK[n].filter(k => A['b2-' + k]); if (B2_US.size && L.some(k => B2_US.has(k))) L = b2Us() ? L.flatMap(k => B2_US.has(k) ? [k, k] : [k]) : L.filter(k => !B2_US.has(k)); if (!L.length) L = blk2Loaded(); return L.length ? 'b2-' + L[hashStr(n + ':' + seed) % L.length] : 'building-a'; };   // не се зареди нищо → обикновен магазин
 // истинските къщи (house-a тухлената с веранда, house-b каменната) — с 40% по-големи от Kenney къщите
 // (истинските не минават през tintRoof — копията на материалите губят нощното светене)
+function isNkHouse(n) { return NK_ON && (HOUSES.includes(n) || MH.has(n)); }
+function nkStil() { const cc = S && cityById(S.cityId)?.cc; return kashtaStil(cc, { us: new Set([...US_CC, ...OCEANIA_CC]), med: new Set([...MH_MED, ...LATAM_CC, ...ARAB_CC, ...AFRICA_CC, ...ASIA_CC]) }); }   // 🏡 nashi-kashti: стилът на къщите в града
 function houseFit(n) { if (MH.has(n)) return MH.get(n).w; return n === 'building-type-a' || n === 'building-type-b' ? 15 : n === 'h2-blue' || n === 'h2-porch' ? 10.5 : n.startsWith('h2-') ? 14 : 11; }   // синята и бялата с верандата — тесни и високи, при 14 излизаха огромни
 const SHOPS = ['building-a', 'building-b', 'building-c', 'building-d', 'building-e', 'building-f', 'building-g', 'building-h'];
 const SKY = ['building-skyscraper-a', 'building-skyscraper-b', 'building-skyscraper-c'];
@@ -2233,6 +2238,7 @@ function placeBuilding(lot, n, rot = 0) {
   if (MH_RETIRED.has(n)) n = 'building-type-a';   // старите записи с изваден модел (mh-modern1) → текуща къща за региона (houseOf по парцела)
   n = blockOf(houseOf(n, lot.id), lot.id); const n0 = n; n = jpLook(n, lot); n = tyrgSwap(A, lot, n); n = ofisSwap(A, lot, n, mallFits(lot));   /* 🏢 nashi-ofis: офисите и молът */ /* 🏪 nashi-tyrg: свалените магазини → нашите само при рисуването (записът пази n0) */   // tokyo-look: японските къщи (записът пази n0)
   const NP = NASHI_ON ? nashiPick(n, lot.id, lot.plan ? Math.min(lot.w, lot.d) - 1.5 : 15 * lotK(lot), S && panelTilt(S.cityId) >= 1) : null; if (NP) n = NP[0];   // 🏢 nashi-sgradi: панелен блок, който се побира (записът пази n0)
+  const NKP = !NP && isNkHouse(n) ? kashtaPick(lot.id, lot.plan ? Math.min(lot.w, lot.d) - 0.6 : 15 * lotK(lot), nkStil()) : null; if (NKP) n = NKP[0];   // 🏡 nashi-kashti: наша къща по стила на региона (записът пази n0)
   if (n === 'shop-mall' && !mallFits(lot)) n = 'building-c';   // 🏪 shops-meshy: молът от поръчката не се побира на тесния парцел — обикновен магазин
   if (n === 'shop-petrol' && !petrolFits(lot)) n = 'building-c';   // ⛽ houses-sf: бензиностанцията — само на дълъг парцел
   if (n === 'shop-super' && !superFits(lot)) n = 'building-c';   // 🛒 супермаркетът — само на голям парцел
@@ -2247,6 +2253,7 @@ function placeBuilding(lot, n, rot = 0) {
   if (!realHeight(o, n, lot.plan ? Math.min(lot.w, lot.d) - 1.5 : 15 * lotK(lot))) { blkHeight(o, n, s, lotK(lot)); if (SHOPS.includes(n)) o.scale.y *= shopTall(n); }
   if (n === 'shop-petrol' && lot.plan) o.scale.setScalar(Math.min(1, (lot.w - 1.5) / 24.7, (lot.d - 1.5) / 35));   // ⛽ в метри: истински размер, смален само ако парцелът е по-малък
   if (NP) o.scale.setScalar(NP[1]);   // 🏢 в метри (етаж 2,8 м), смален само ако не се побира
+  if (NKP) o.scale.setScalar(NKP[1]);   // 🏡 в метри — цял парцел (къща, двор, ограда)
   if (NP) o.traverse(m => { if (m.isMesh) dayNight.winMats.add(m.material); });   // нощем — прозорците от нощната карта на атласа
   if (HOUSES.includes(n) && houseFit(n) === 11) tintRoof(o, lot.id);
   dayNight.registerWindows(o);
@@ -4024,6 +4031,8 @@ const dirtMat = new THREE.MeshStandardMaterial({ color: 0x7a5a3a, roughness: 1 }
 const concreteMat = new THREE.MeshStandardMaterial({ color: 0xb0b0aa, roughness: 0.9 });
 const scaffoldMat = new THREE.LineBasicMaterial({ color: 0xd9a53a });
 // 🏗️ site-net (собственикът, 02.11: „скелето предлагам да го направим като в градовете — опънати чаршафи с логото на играча; и след като свърши строежа се махат“) — sitenet.js
+const SKELE3D = params.get('skele') === '1' || feature('skele-3d');   // 🏗️ skele-3d — зад флаг (Лабораторията / ?skele=1); ?skele=0 — старите линии
+const skeleOn = () => SKELE3D && params.get('skele') !== '0';
 const SITE_NET = feature('site-net'), siteBrand = () => brandOf(S) || { nm: 'Империя', col: '#ffb300', ico: '🏗️' };
 
 const SRF = feature('sky-real-first');   // 🏙️ sky-real-first (одитът, T2): истинските кули и блокове преди детските Kenney
@@ -4086,6 +4095,7 @@ function makeOwnSite(p) {
   v.scaffold = new THREE.LineSegments(sg, scaffoldMat);
   v.scaffold.visible = !fresh;
   g.add(v.scaffold);
+  if (skeleOn()) { v.scaffold.material = new THREE.LineBasicMaterial({ visible: false }); v.scaffold.add(skele3d({ x: ax, z: az, w: 2 * W - 2.3, d: 2 * D - 2.3, y0: 0, h: ah, seed: p.id || 1 })); }   // 🏗️ skele-3d: дете на старото скеле (видимостта — както досега)
   if (SITE_NET) v.scaffold.add(siteNet({ x: ax, z: az, w: 2 * W, d: 2 * D, y0: 0, h: ah, brand: siteBrand() }));   // 🏗️ site-net: дете на скелето — появява се и се маха с него
   if (fresh) {
     v.dirt = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), dirtMat); v.dirt.rotation.x = -Math.PI / 2; v.dirt.position.y = 0.04; v.dirt.receiveShadow = true; g.add(v.dirt);
@@ -4159,12 +4169,13 @@ function makeSite(p) {
   // сградата се „издига“ чрез клипинг равнина
   v.clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
   const tmpLot = { x: 0, z: 0 };
+  const NKS = isNkHouse(p.model) ? kashtaPick(lot.id, lot.plan ? Math.min(lot.w, lot.d) - 0.6 : 15 * lotK(lot), nkStil()) : null;   // 🏡 nashi-kashti: строи се същата къща, която ще стои на парцела
   const isQ = p.model.startsWith('Building_');
-  const s = isQ ? fitScale(p.model, 14) : HOUSES.includes(p.model) ? fitScale(p.model, houseFit(p.model)) : fitScale(p.model, SHOPS.includes(p.model) ? SHOP_FIT : 12.5);
-  const b = model(p.model, s);
-  { const sl = city.lots[p.lot], k = lotK(sl); if (realHeight(b, p.model, (sl.plan ? Math.min(sl.w, sl.d) - 1.5 : 15 * k) / k)) { if (feature('real-scale')) b.scale.multiplyScalar(1 / k); else b.scale.y /= k; } }   /* real-scale: и трите оси (групата на обекта е ×k еднакво) */   // площадката е мащабирана с lotK — височината в метри
-  if (!feature('real-heights')) { blkHeight(b, p.model, s); if (SHOPS.includes(p.model)) b.scale.y *= shopTall(p.model); }
-  if (HOUSES.includes(p.model) && houseFit(p.model) === 11) tintRoof(b, p.lot);
+  const s = NKS ? NKS[1] / lotK(lot) : isQ ? fitScale(p.model, 14) : HOUSES.includes(p.model) ? fitScale(p.model, houseFit(p.model)) : fitScale(p.model, SHOPS.includes(p.model) ? SHOP_FIT : 12.5);
+  const b = model(NKS ? NKS[0] : p.model, s);
+  if (!NKS) { const sl = city.lots[p.lot], k = lotK(sl); if (realHeight(b, p.model, (sl.plan ? Math.min(sl.w, sl.d) - 1.5 : 15 * k) / k)) { if (feature('real-scale')) b.scale.multiplyScalar(1 / k); else b.scale.y /= k; } }   /* real-scale: и трите оси (групата на обекта е ×k еднакво) */   // площадката е мащабирана с lotK — височината в метри
+  if (!NKS && !feature('real-heights')) { blkHeight(b, p.model, s); if (SHOPS.includes(p.model)) b.scale.y *= shopTall(p.model); }
+  if (!NKS && HOUSES.includes(p.model) && houseFit(p.model) === 11) tintRoof(b, p.lot);
   const bb = new THREE.Box3().setFromObject(b);
   b.position.set(tmpLot.x - (bb.min.x + bb.max.x) / 2, 0.6, tmpLot.z - (bb.min.z + bb.max.z) / 2);
   b.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.clippingPlanes = [v.clip]; o.material.clipShadows = true; } });
@@ -4181,6 +4192,7 @@ function makeSite(p) {
   v.scaffold = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: 0xd9a53a, clippingPlanes: [v.scaffClip] }));
   v.scaffold.visible = false;
   g.add(v.scaffold);
+  if (skeleOn()) { v.scaffold.material = new THREE.LineBasicMaterial({ visible: false, clippingPlanes: [v.scaffClip] }); v.scaffold.add(skele3d({ w: bb.max.x - bb.min.x, d: bb.max.z - bb.min.z, y0: 0.6, h: H, clip: v.scaffClip, seed: p.id || 1 })); }   // 🏗️ skele-3d: расте и се маха със същата равнина
   if (SITE_NET && v.H > 6) v.scaffold.add(siteNet({ w: 2 * W, d: 2 * W, y0: 0.6, h: H, brand: siteBrand(), clip: v.scaffClip }));   // 🏗️ site-net: расте и се маха със скелето (същата равнина); ниските къщи — без мрежа
   // кран-кула (вижда се, докато кран работи на обекта): за по-големите сгради истински модел, за къщите — простият
   if (p.type !== 'house' && A['crane-tower']) {
@@ -12035,7 +12047,8 @@ function makeRenoSite(p) {
   for (let a = -W; a <= W + 0.01; a += 2.5) for (const [x, z] of [[a, -W], [a, W], [-W, a], [W, a]]) pts.push(x, 0, z, x, H, z);
   for (let y = 2.5; y <= H; y += 2.5) for (const [x1, z1, x2, z2] of [[-W, -W, W, -W], [W, -W, W, W], [W, W, -W, W], [-W, W, -W, -W]]) pts.push(x1, y, z1, x2, y, z2);
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  g.add(new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: 0xd9a53a })));
+  if (skeleOn()) g.add(skele3d({ w: 2 * W - 2.3, d: 2 * W - 2.3, y0: 0, h: H, seed: p.id || 1 }));   // 🏗️ skele-3d (ремонт)
+  else g.add(new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: 0xd9a53a })));
   const sign = label('🔨 Ремонт', '#ffd54a', 8); sign.position.y = H + 3; g.add(sign);
   p.vis = { g, reno: true };
 }

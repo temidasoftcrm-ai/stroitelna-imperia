@@ -1,0 +1,1032 @@
+[
+ {
+  "name": "kashta_iztochnoevr_01",
+  "tip": "edin_etazh",
+  "seed": 1,
+  "lot": [
+   13.0,
+   13.0
+  ],
+  "w": 9.8,
+  "d": 7.8,
+  "h": 7.01,
+  "kashta_x": [
+   -4.9,
+   4.9
+  ],
+  "kashta_z": [
+   -4.9,
+   2.9
+  ],
+  "vrata": [
+   -2.7,
+   2.9
+  ],
+  "floors": 1,
+  "pokriv": "keremiden",
+  "fasada": "maz_1",
+  "keremidi": "ker_2",
+  "ramki": "grafit",
+  "garaj": false,
+  "balkon": false,
+  "veranda": true,
+  "ograda": true,
+  "oblicovka": "obl_drvo",
+  "stil": "iztochnoevr",
+  "tris": 730,
+  "lod1": 118
+ },
+ {
+  "name": "kashta_iztochnoevr_02",
+  "tip": "dva_etazha",
+  "seed": 2,
+  "lot": [
+   13.0,
+   13.5
+  ],
+  "w": 8.4,
+  "d": 8.4,
+  "h": 10.14,
+  "kashta_x": [
+   -4.2,
+   4.2
+  ],
+  "kashta_z": [
+   -5.15,
+   3.25
+  ],
+  "vrata": [
+   -2.54,
+   3.25
+  ],
+  "floors": 2,
+  "pokriv": "keremiden",
+  "fasada": "maz_4",
+  "keremidi": "ker_1",
+  "ramki": "bqli",
+  "garaj": false,
+  "balkon": true,
+  "veranda": false,
+  "ograda": true,
+  "oblicovka": "obl_kamak",
+  "stil": "iztochnoevr",
+  "tris": 922,
+  "lod1": 146
+ },
+ {
+  "name": "kashta_iztochnoevr_03",
+  "tip": "dva_tavan_garaj",
+  "seed": 3,
+  "lot": [
+   14.0,
+   14.0
+  ],
+  "w": 11.8,
+  "d": 9.2,
+  "h": 11.87,
+  "kashta_x": [
+   -5.9,
+   5.9
+  ],
+  "kashta_z": [
+   -5.4,
+   3.4
+  ],
+  "vrata": [
+   -0.37,
+   3.4
+  ],
+  "floors": 2,
+  "pokriv": "dvuskaten+tavan",
+  "fasada": "maz_0",
+  "keremidi": "ker_3",
+  "ramki": "bqli",
+  "garaj": "lqvo",
+  "balkon": false,
+  "veranda": false,
+  "ograda": true,
+  "oblicovka": "obl_drvo",
+  "stil": "iztochnoevr",
+  "tris": 910,
+  "lod1": 192
+ },
+ {
+  "name": "kashta_iztochnoevr_04",
+  "tip": "edin_etazh",
+  "seed": 4,
+  "lot": [
+   13.0,
+   13.0
+  ],
+  "w": 9.2,
+  "d": 7.8,
+  "h": 7.05,
+  "kashta_x": [
+   -4.6,
+   4.6
+  ],
+  "kashta_z": [
+   -4.9,
+   2.9
+  ],
+  "vrata": [
+   -2.75,
+   2.9
+  ],
+  "floors": 1,
+  "pokriv": "keremiden",
+  "fasada": "maz_1",
+  "keremidi": "ker_2",
+  "ramki": "bqli",
+  "garaj": false,
+  "balkon": false,
+  "veranda": true,
+  "ograda": true,
+  "oblicovka": null,
+  "stil": "iztochnoevr",
+  "tris": 722,
+  "lod1": 122
+ },
+ {
+  "name": "kashta_iztochnoevr_05",
+  "tip": "selo",
+  "seed": 5,
+  "lot": [
+   13.0,
+   13.0
+  ],
+  "w": 9.2,
+  "d": 7.2,
+  "h": 7.51,
+  "kashta_x": [
+   -4.6,
+   4.6
+  ],
+  "kashta_z": [
+   -4.9,
+   2.3
+  ],
+  "vrata": [
+   2.71,
+   2.3
+  ],
+  "floors": 1,
+  "pokriv": "dvuskaten",
+  "fasada": "maz_1",
+  "keremidi": "ker_0",
+  "ramki": "bqli",
+  "garaj": false,
+  "balkon": false,
+  "veranda": false,
+  "ograda": true,
+  "oblicovka": null,
+  "stil": "iztochnoevr",
+  "tris": 692,
+  "lod1": 110
+ },
+ {
+  "name": "kashta_iztochnoevr_06",
+  "tip": "dva_etazha",
+  "seed": 6,
+  "lot": [
+   13.0,
+   13.5
+  ],
+  "w": 9.8,
+  "d": 8.6,
+  "h": 8.8,
+  "kashta_x": [
+   -4.9,
+   4.9
+  ],
+  "kashta_z": [
+   -5.15,
+   3.45
+  ],
+  "vrata": [
+   1.98,
+   3.45
+  ],
+  "floors": 2,
+  "pokriv": "plosak",
+  "fasada": "maz_4",
+  "keremidi": null,
+  "ramki": "bqli",
+  "garaj": false,
+  "balkon": true,
+  "veranda": false,
+  "ograda": true,
+  "oblicovka": null,
+  "stil": "iztochnoevr",
+  "tris": 820,
+  "lod1": 178
+ },
+ {
+  "name": "kashta_iztochnoevr_07",
+  "tip": "dva_tavan_garaj",
+  "seed": 7,
+  "lot": [
+   14.0,
+   14.0
+  ],
+  "w": 12.0,
+  "d": 9.2,
+  "h": 11.73,
+  "kashta_x": [
+   -6.0,
+   6.0
+  ],
+  "kashta_z": [
+   -5.4,
+   3.4
+  ],
+  "vrata": [
+   0.61,
+   3.4
+  ],
+  "floors": 2,
+  "pokriv": "dvuskaten+tavan",
+  "fasada": "maz_3",
+  "keremidi": "ker_2",
+  "ramki": "bqli",
+  "garaj": "dyasno",
+  "balkon": false,
+  "veranda": false,
+  "ograda": true,
+  "oblicovka": "obl_drvo",
+  "stil": "iztochnoevr",
+  "tris": 930,
+  "lod1": 192
+ },
+ {
+  "name": "kashta_iztochnoevr_08",
+  "tip": "dva_etazha",
+  "seed": 4,
+  "lot": [
+   13.0,
+   13.5
+  ],
+  "w": 8.6,
+  "d": 8.0,
+  "h": 9.82,
+  "kashta_x": [
+   -4.3,
+   4.3
+  ],
+  "kashta_z": [
+   -5.15,
+   2.85
+  ],
+  "vrata": [
+   -2.64,
+   2.85
+  ],
+  "floors": 2,
+  "pokriv": "keremiden",
+  "fasada": "maz_0",
+  "keremidi": "ker_0",
+  "ramki": "bqli",
+  "garaj": false,
+  "balkon": true,
+  "veranda": false,
+  "ograda": true,
+  "oblicovka": "obl_kamak",
+  "stil": "iztochnoevr",
+  "tris": 890,
+  "lod1": 138
+ },
+ {
+  "name": "kashta_iztochnoevr_09",
+  "tip": "selo",
+  "seed": 9,
+  "lot": [
+   13.0,
+   13.0
+  ],
+  "w": 8.2,
+  "d": 7.4,
+  "h": 7.76,
+  "kashta_x": [
+   -4.1,
+   4.1
+  ],
+  "kashta_z": [
+   -4.9,
+   2.5
+  ],
+  "vrata": [
+   -2.3,
+   2.5
+  ],
+  "floors": 1,
+  "pokriv": "dvuskaten",
+  "fasada": "maz_2",
+  "keremidi": "ker_0",
+  "ramki": "bqli",
+  "garaj": false,
+  "balkon": false,
+  "veranda": false,
+  "ograda": true,
+  "oblicovka": null,
+  "stil": "iztochnoevr",
+  "tris": 682,
+  "lod1": 108
+ },
+ {
+  "name": "kashta_iztochnoevr_10",
+  "tip": "edin_etazh",
+  "seed": 10,
+  "lot": [
+   13.0,
+   13.0
+  ],
+  "w": 9.0,
+  "d": 7.8,
+  "h": 6.82,
+  "kashta_x": [
+   -4.5,
+   4.5
+  ],
+  "kashta_z": [
+   -4.9,
+   2.9
+  ],
+  "vrata": [
+   -2.79,
+   2.9
+  ],
+  "floors": 1,
+  "pokriv": "keremiden",
+  "fasada": "maz_5",
+  "keremidi": "ker_1",
+  "ramki": "bqli",
+  "garaj": false,
+  "balkon": false,
+  "veranda": true,
+  "ograda": true,
+  "oblicovka": "obl_kamak",
+  "stil": "iztochnoevr",
+  "tris": 740,
+  "lod1": 120
+ },
+ {
+  "name": "kashta_amerikanski_01",
+  "stil": "amerikanski",
+  "tip": "ranch",
+  "seed": 1,
+  "lot": [
+   16.0,
+   16.0
+  ],
+  "w": 14.4,
+  "d": 8.6,
+  "h": 6.23,
+  "kashta_x": [
+   -7.2,
+   7.2
+  ],
+  "kashta_z": [
+   -5.4,
+   3.2
+  ],
+  "vrata": [
+   4.27,
+   3.2
+  ],
+  "floors": 1,
+  "fasada": "siding_3",
+  "pokriv": "shindi_1",
+  "kapaci": "zeleni",
+  "garaj": 2,
+  "ograda": "plet",
+  "tris": 500,
+  "lod1": 82
+ },
+ {
+  "name": "kashta_amerikanski_02",
+  "stil": "amerikanski",
+  "tip": "dvuetazhna",
+  "seed": 2,
+  "lot": [
+   16.0,
+   16.0
+  ],
+  "w": 14.0,
+  "d": 9.0,
+  "h": 10.36,
+  "kashta_x": [
+   -7.0,
+   7.0
+  ],
+  "kashta_z": [
+   -5.4,
+   3.6
+  ],
+  "vrata": [
+   4.37,
+   3.6
+  ],
+  "floors": 2,
+  "fasada": "siding_4",
+  "pokriv": "shindi_1",
+  "kapaci": "bordo",
+  "garaj": 2,
+  "ograda": "nyama",
+  "tris": 674,
+  "lod1": 120
+ },
+ {
+  "name": "kashta_amerikanski_03",
+  "stil": "amerikanski",
+  "tip": "kolonialna",
+  "seed": 3,
+  "lot": [
+   16.0,
+   16.0
+  ],
+  "w": 14.6,
+  "d": 8.6,
+  "h": 10.07,
+  "kashta_x": [
+   -7.3,
+   7.3
+  ],
+  "kashta_z": [
+   -5.4,
+   3.2
+  ],
+  "vrata": [
+   -1.8,
+   2.6
+  ],
+  "floors": 2,
+  "fasada": "siding_4",
+  "pokriv": "shindi_2",
+  "kapaci": "bordo",
+  "garaj": 1,
+  "ograda": "nyama",
+  "tris": 750,
+  "lod1": 118
+ },
+ {
+  "name": "kashta_amerikanski_04",
+  "stil": "amerikanski",
+  "tip": "ranch",
+  "seed": 4,
+  "lot": [
+   16.0,
+   16.0
+  ],
+  "w": 14.6,
+  "d": 8.2,
+  "h": 6.42,
+  "kashta_x": [
+   -7.3,
+   7.3
+  ],
+  "kashta_z": [
+   -5.4,
+   2.8
+  ],
+  "vrata": [
+   -3.99,
+   2.8
+  ],
+  "floors": 1,
+  "fasada": "siding_5",
+  "pokriv": "shindi_0",
+  "kapaci": "bordo",
+  "garaj": 2,
+  "ograda": "picket",
+  "tris": 790,
+  "lod1": 142
+ },
+ {
+  "name": "kashta_amerikanski_05",
+  "stil": "amerikanski",
+  "tip": "dvuetazhna",
+  "seed": 5,
+  "lot": [
+   16.0,
+   16.0
+  ],
+  "w": 14.4,
+  "d": 8.4,
+  "h": 9.92,
+  "kashta_x": [
+   -7.2,
+   7.2
+  ],
+  "kashta_z": [
+   -5.4,
+   3.0
+  ],
+  "vrata": [
+   3.68,
+   3.0
+  ],
+  "floors": 2,
+  "fasada": "siding_2",
+  "pokriv": "shindi_2",
+  "kapaci": "bordo",
+  "garaj": 2,
+  "ograda": "plet",
+  "tris": 714,
+  "lod1": 120
+ },
+ {
+  "name": "kashta_amerikanski_06",
+  "stil": "amerikanski",
+  "tip": "kolonialna",
+  "seed": 6,
+  "lot": [
+   16.0,
+   16.0
+  ],
+  "w": 11.0,
+  "d": 8.4,
+  "h": 10.33,
+  "kashta_x": [
+   -5.5,
+   5.5
+  ],
+  "kashta_z": [
+   -5.4,
+   3.0
+  ],
+  "vrata": [
+   0.0,
+   3.0
+  ],
+  "floors": 2,
+  "fasada": "siding_0",
+  "pokriv": "shindi_0",
+  "kapaci": "sini",
+  "garaj": 0,
+  "ograda": "picket",
+  "tris": 950,
+  "lod1": 146
+ },
+ {
+  "name": "kashta_amerikanski_07",
+  "stil": "amerikanski",
+  "tip": "ranch",
+  "seed": 7,
+  "lot": [
+   16.0,
+   16.0
+  ],
+  "w": 14.2,
+  "d": 8.6,
+  "h": 6.42,
+  "kashta_x": [
+   -7.1,
+   7.1
+  ],
+  "kashta_z": [
+   -5.4,
+   3.2
+  ],
+  "vrata": [
+   -3.82,
+   2.6
+  ],
+  "floors": 1,
+  "fasada": "siding_5",
+  "pokriv": "shindi_2",
+  "kapaci": "zeleni",
+  "garaj": 1,
+  "ograda": "picket",
+  "tris": 796,
+  "lod1": 134
+ },
+ {
+  "name": "kashta_amerikanski_08",
+  "stil": "amerikanski",
+  "tip": "dvuetazhna",
+  "seed": 8,
+  "lot": [
+   16.0,
+   16.0
+  ],
+  "w": 14.8,
+  "d": 8.8,
+  "h": 10.05,
+  "kashta_x": [
+   -7.4,
+   7.4
+  ],
+  "kashta_z": [
+   -5.4,
+   3.4
+  ],
+  "vrata": [
+   -4.35,
+   2.8
+  ],
+  "floors": 2,
+  "fasada": "siding_2",
+  "pokriv": "shindi_1",
+  "kapaci": "zeleni",
+  "garaj": 2,
+  "ograda": "nyama",
+  "tris": 664,
+  "lod1": 120
+ },
+ {
+  "name": "kashta_amerikanski_09",
+  "stil": "amerikanski",
+  "tip": "kolonialna",
+  "seed": 9,
+  "lot": [
+   16.0,
+   16.0
+  ],
+  "w": 14.6,
+  "d": 9.0,
+  "h": 10.18,
+  "kashta_x": [
+   -7.3,
+   7.3
+  ],
+  "kashta_z": [
+   -5.4,
+   3.6
+  ],
+  "vrata": [
+   -1.8,
+   3.0
+  ],
+  "floors": 2,
+  "fasada": "siding_0",
+  "pokriv": "shindi_0",
+  "kapaci": "cherni",
+  "garaj": 1,
+  "ograda": "nyama",
+  "tris": 714,
+  "lod1": 112
+ },
+ {
+  "name": "kashta_amerikanski_10",
+  "stil": "amerikanski",
+  "tip": "ranch",
+  "seed": 10,
+  "lot": [
+   16.0,
+   16.0
+  ],
+  "w": 14.2,
+  "d": 8.4,
+  "h": 6.39,
+  "kashta_x": [
+   -7.1,
+   7.1
+  ],
+  "kashta_z": [
+   -5.4,
+   3.0
+  ],
+  "vrata": [
+   3.11,
+   3.0
+  ],
+  "floors": 1,
+  "fasada": "siding_1",
+  "pokriv": "shindi_1",
+  "kapaci": "cherni",
+  "garaj": 1,
+  "ograda": "nyama",
+  "tris": 536,
+  "lod1": 100
+ },
+ {
+  "name": "kashta_sredizemnomorski_01",
+  "stil": "sredizemnomorski",
+  "tip": "kub",
+  "seed": 1,
+  "lot": [
+   14.0,
+   14.0
+  ],
+  "w": 13.4,
+  "d": 8.9,
+  "h": 9.7,
+  "kashta_x": [
+   -6.7,
+   6.7
+  ],
+  "kashta_z": [
+   -5.2,
+   3.7
+  ],
+  "vrata": [
+   3.08,
+   3.4
+  ],
+  "floors": 2,
+  "fasada": "mzm_3",
+  "pokriv": "plosak",
+  "kapaci": "zeleni",
+  "garaj": 1,
+  "ograda": "visoka",
+  "tris": 786,
+  "lod1": 222
+ },
+ {
+  "name": "kashta_sredizemnomorski_02",
+  "stil": "sredizemnomorski",
+  "tip": "vila",
+  "seed": 2,
+  "lot": [
+   14.0,
+   14.0
+  ],
+  "w": 10.0,
+  "d": 9.0,
+  "h": 5.91,
+  "kashta_x": [
+   -5.0,
+   5.0
+  ],
+  "kashta_z": [
+   -5.2,
+   3.8
+  ],
+  "vrata": [
+   -1.3,
+   3.8
+  ],
+  "floors": 1,
+  "fasada": "mzm_3",
+  "pokriv": "kanal_1",
+  "kapaci": "sini",
+  "garaj": 0,
+  "ograda": "visoka",
+  "tris": 534,
+  "lod1": 154
+ },
+ {
+  "name": "kashta_sredizemnomorski_03",
+  "stil": "sredizemnomorski",
+  "tip": "terasa",
+  "seed": 3,
+  "lot": [
+   14.0,
+   14.0
+  ],
+  "w": 10.0,
+  "d": 8.6,
+  "h": 9.2,
+  "kashta_x": [
+   -5.0,
+   5.0
+  ],
+  "kashta_z": [
+   -5.2,
+   3.4
+  ],
+  "vrata": [
+   -0.57,
+   3.4
+  ],
+  "floors": 2,
+  "fasada": "mzm_0",
+  "pokriv": "plosak",
+  "kapaci": "kafyavi",
+  "garaj": 0,
+  "ograda": "visoka",
+  "tris": 674,
+  "lod1": 170
+ },
+ {
+  "name": "kashta_sredizemnomorski_04",
+  "stil": "sredizemnomorski",
+  "tip": "lodzhia",
+  "seed": 4,
+  "lot": [
+   14.0,
+   14.0
+  ],
+  "w": 9.0,
+  "d": 8.4,
+  "h": 8.86,
+  "kashta_x": [
+   -4.5,
+   4.5
+  ],
+  "kashta_z": [
+   -5.2,
+   3.2
+  ],
+  "vrata": [
+   0.35,
+   3.2
+  ],
+  "floors": 2,
+  "fasada": "mzm_0",
+  "pokriv": "kanal_1",
+  "kapaci": "sini",
+  "garaj": 0,
+  "ograda": "visoka",
+  "tris": 610,
+  "lod1": 148
+ },
+ {
+  "name": "kashta_sredizemnomorski_05",
+  "stil": "sredizemnomorski",
+  "tip": "kub",
+  "seed": 5,
+  "lot": [
+   14.0,
+   14.0
+  ],
+  "w": 9.8,
+  "d": 8.2,
+  "h": 9.7,
+  "kashta_x": [
+   -4.9,
+   4.9
+  ],
+  "kashta_z": [
+   -5.2,
+   3.0
+  ],
+  "vrata": [
+   -1.41,
+   3.0
+  ],
+  "floors": 2,
+  "fasada": "mzm_1",
+  "pokriv": "plosak",
+  "kapaci": "kafyavi",
+  "garaj": 0,
+  "ograda": "visoka",
+  "tris": 724,
+  "lod1": 156
+ },
+ {
+  "name": "kashta_sredizemnomorski_06",
+  "stil": "sredizemnomorski",
+  "tip": "vila",
+  "seed": 6,
+  "lot": [
+   14.0,
+   14.0
+  ],
+  "w": 10.4,
+  "d": 8.8,
+  "h": 5.8,
+  "kashta_x": [
+   -5.2,
+   5.2
+  ],
+  "kashta_z": [
+   -5.2,
+   3.6
+  ],
+  "vrata": [
+   -0.68,
+   3.6
+  ],
+  "floors": 1,
+  "fasada": "mzm_0",
+  "pokriv": "kanal_0",
+  "kapaci": "sini",
+  "garaj": 0,
+  "ograda": "visoka",
+  "tris": 572,
+  "lod1": 160
+ },
+ {
+  "name": "kashta_sredizemnomorski_07",
+  "stil": "sredizemnomorski",
+  "tip": "terasa",
+  "seed": 7,
+  "lot": [
+   14.0,
+   14.0
+  ],
+  "w": 12.6,
+  "d": 8.9,
+  "h": 7.7,
+  "kashta_x": [
+   -6.3,
+   6.3
+  ],
+  "kashta_z": [
+   -5.2,
+   3.7
+  ],
+  "vrata": [
+   2.29,
+   3.4
+  ],
+  "floors": 2,
+  "fasada": "mzm_1",
+  "pokriv": "plosak",
+  "kapaci": "sini",
+  "garaj": 1,
+  "ograda": "niska",
+  "tris": 704,
+  "lod1": 292
+ },
+ {
+  "name": "kashta_sredizemnomorski_08",
+  "stil": "sredizemnomorski",
+  "tip": "lodzhia",
+  "seed": 8,
+  "lot": [
+   14.0,
+   14.0
+  ],
+  "w": 9.4,
+  "d": 8.4,
+  "h": 8.74,
+  "kashta_x": [
+   -4.7,
+   4.7
+  ],
+  "kashta_z": [
+   -5.2,
+   3.2
+  ],
+  "vrata": [
+   0.84,
+   3.2
+  ],
+  "floors": 2,
+  "fasada": "mzm_0",
+  "pokriv": "kanal_0",
+  "kapaci": "zeleni",
+  "garaj": 0,
+  "ograda": "visoka",
+  "tris": 632,
+  "lod1": 146
+ },
+ {
+  "name": "kashta_sredizemnomorski_09",
+  "stil": "sredizemnomorski",
+  "tip": "kub",
+  "seed": 9,
+  "lot": [
+   14.0,
+   14.0
+  ],
+  "w": 9.8,
+  "d": 9.0,
+  "h": 9.7,
+  "kashta_x": [
+   -4.9,
+   4.9
+  ],
+  "kashta_z": [
+   -5.2,
+   3.8
+  ],
+  "vrata": [
+   1.35,
+   3.8
+  ],
+  "floors": 2,
+  "fasada": "mzm_0",
+  "pokriv": "plosak",
+  "kapaci": "kafyavi",
+  "garaj": 0,
+  "ograda": "visoka",
+  "tris": 792,
+  "lod1": 200
+ },
+ {
+  "name": "kashta_sredizemnomorski_10",
+  "stil": "sredizemnomorski",
+  "tip": "vila",
+  "seed": 10,
+  "lot": [
+   14.0,
+   14.0
+  ],
+  "w": 10.8,
+  "d": 8.4,
+  "h": 5.71,
+  "kashta_x": [
+   -5.4,
+   5.4
+  ],
+  "kashta_z": [
+   -5.2,
+   3.2
+  ],
+  "vrata": [
+   0.68,
+   3.2
+  ],
+  "floors": 1,
+  "fasada": "mzm_0",
+  "pokriv": "kanal_1",
+  "kapaci": "sini",
+  "garaj": 0,
+  "ograda": "niska",
+  "tris": 590,
+  "lod1": 158
+ }
+]

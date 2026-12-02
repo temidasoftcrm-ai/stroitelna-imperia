@@ -36,7 +36,7 @@ const walk = new THREE.Mesh(new THREE.PlaneGeometry(200, 2.4).rotateX(-Math.PI /
 const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.5, 1000); cam.position.set(0, 34, 62); const ctl = new OrbitControls(cam, R.domElement); ctl.target.set(0, 4, 0); ctl.update();
 const L = new GLTFLoader(), A = {}, load = u => L.loadAsync('../' + u);
 await Promise.all([loadVehModels(load, A, 'assets/heavy/gear/'), loadConstruct(load, A), loadSiteRigs(load, A)]);
-const house = await L.loadAsync('../assets/heavy/houses2/h2-greyporch.glb').then(g => g.scene);
+const house = await L.loadAsync('../assets/_svaleni/houses2/h2-greyporch.glb').then(g => g.scene);
 const mdl = (n) => { const o = (A[n].scene || A[n]).clone(true); o.scale.setScalar(siteK(A, n)); o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
 // ---- парцел 1 (x = −20): къща 12 × 8 м, събаряне
 const LOT1 = { x: -20, z: 0, rot: 0, w: 16, d: 16 };

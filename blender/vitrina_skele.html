@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><title>Витрина скеле</title>
+<style>html,body{margin:0;background:#cfd6dc}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+// Витрина на скелето (skele3d.js) по етапите на строежа: основи → стени + скеле → покрив + скеле → готово. ?o=kashta|blok ?net=1 ?v=34|blizo
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { skele3d } from '../skele3d.js'; import { siteNet } from '../sitenet.js';
+const Q = new URLSearchParams(location.search), O = Q.get('o') || 'kashta', W = 1600, H = 900;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.localClippingEnabled = true; document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0xc4d2de); sc.add(new THREE.HemisphereLight(0xdfe8ff, 0x6a6050, 1.1));
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.4); sun.position.set(40, 60, 50); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 60, bottom: -60, far: 300 }); sc.add(sun);
+const g0 = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0x6e8a5a, roughness: 0.95 })); g0.rotation.x = -Math.PI / 2; g0.receiveShadow = true; sc.add(g0);
+const tl = new THREE.TextureLoader(), at = O === 'blok' ? ['../assets/nashi/atlas_imperia.webp', '../assets/nashi/atlas_imperia_nosht.webp'] : ['../assets/nashi/kashti/atlas_kashti.webp', '../assets/nashi/kashti/atlas_kashti_nosht.webp'];
+const map = await tl.loadAsync(at[0]); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+const M = new THREE.MeshStandardMaterial({ map, roughness: 0.88 });
+const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(O === 'blok' ? '../assets/nashi/panelki/panelka_dalag_s1.glb' : '../assets/nashi/kashti/kashta_dva_etazha_s2.glb');
+g.scene.traverse(o => { if (o.name === 'LOD1') o.visible = false; if (o.isMesh) { o.material = M; o.castShadow = o.receiveShadow = true; } });
+let info = null; if (O !== 'blok') info = (await (await fetch('../assets/nashi/kashti/kashti.json')).json())[1];
+const bb = new THREE.Box3(); g.scene.traverse(o => { if (o.isMesh && o.visible && o.parent.visible !== false) bb.expandByObject(o); }); const sz = bb.getSize(new THREE.Vector3());
+const bw = info ? info.w : sz.x, bd = info ? info.d : sz.z, Hh = info ? info.h : sz.y, cx = info ? (info.kashta_x[0] + info.kashta_x[1]) / 2 : 0, cz = info ? (info.kashta_z[0] + info.kashta_z[1]) / 2 : 0;
+const eave = info ? info.floors * 3.0 + 0.5 : Hh, step = (info ? 16 : Math.max(sz.x, sz.z) + 12);
+const brand = { nm: 'Империя', col: '#ffb300', ico: '🏗️' };
+const ET = ['1 · основи', '2 · стени + скеле', '3 · покрив + скеле', '4 · готово'];
+for (let st = 0; st < 4; st++) {
+  const grp = new THREE.Group(); grp.position.x = (st - 1.5) * step; sc.add(grp);
+  const o = g.scene.clone(true), m = M.clone(), clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4); m.clippingPlanes = [clip]; m.clipShadows = true; o.traverse(c => { if (c.isMesh) c.material = m; }); grp.add(o);
+  const dirt = new THREE.Mesh(new THREE.PlaneGeometry(bw + 4, bd + 4), new THREE.MeshStandardMaterial({ color: 0x7a6248, roughness: 1 })); dirt.rotation.x = -Math.PI / 2; dirt.position.set(cx, 0.02, cz); dirt.receiveShadow = true; if (st < 3) grp.add(dirt);
+  if (st === 0) { o.visible = false; const slab = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.4, 0.5, bd + 0.4), new THREE.MeshStandardMaterial({ color: 0x9c9c98, roughness: 0.95 })); slab.position.set(cx, 0.25, cz); slab.castShadow = slab.receiveShadow = true; grp.add(slab);
+    for (let i = 0; i < 6; i++) { const rb = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 5), new THREE.MeshStandardMaterial({ color: 0x5a3a2a })); rb.position.set(cx - bw / 2 + 0.3 + i * (bw - 0.6) / 5, 1.2, cz - bd / 2 + 0.2); grp.add(rb); } }
+  if (st === 1 || st === 2) {
+    const sk = skele3d({ x: cx, z: cz, w: bw, d: bd, y0: 0, h: Math.min(eave + 1, Hh + 0.5), seed: 7 + st }); grp.add(sk);
+    if (Q.get('net') === '1' && Hh > 6) sk.add(siteNet({ x: cx, z: cz, w: bw + 2 * (0.35 + 0.8), d: bd + 2 * (0.35 + 0.8), y0: 0, h: Math.min(eave + 1, Hh + 0.5), brand }));
+    clip.constant = Hh * (st === 1 ? 0.5 : (info ? 0.93 : 0.97));
+  }
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const c2 = cv.getContext('2d'); c2.fillStyle = 'rgba(20,24,30,0.85)'; c2.fillRect(0, 0, 512, 96); c2.fillStyle = '#ffe07a'; c2.font = 'bold 54px sans-serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText(ET[st], 256, 50);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false })); sp.scale.set(step * 0.55, step * 0.1, 1); sp.position.set(cx, Hh + step * 0.15, cz); grp.add(sp);
+}
+const cam = new THREE.PerspectiveCamera(36, W / H, 0.1, 2000); const span = step * 4;
+if (Q.get('v') === 'blizo') { cam.position.set(-step * 0.5 + 6, eave * 0.8 + 3, step * 0.55); cam.lookAt(-step * 0.5, eave * 0.5, 0); }
+else { cam.position.set(span * 0.12, span * 0.38, span * 0.78); cam.lookAt(0, Hh * 0.35, 0); }
+r.render(sc, cam); window.__done = { bw, bd, Hh, eave };
+</script>

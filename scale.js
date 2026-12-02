@@ -19,8 +19,8 @@ export const SCALE = {
   'bus-citaro': { cat: 'bus', by: 'len', m: 12, f: 'assets/heavy/cars/bus-citaro.glb' },
   'trk-scania': { cat: 'tractor-unit', by: 'len', m: 6, f: 'assets/heavy/trucks/scania-r.glb', note: 'влекач 6 м + ремарке 13,6 м − 3,1 м застъпване = 16,5 м' },
   // сгради: eave — етажи × 3 м (+ цокъл 0,3 м)
-  'h2-lodge': { cat: 'house', by: 'eave', m: 1 * STOREY + 0.3, floors: 1, f: 'assets/heavy/houses2/h2-lodge.glb' },
-  'h2-townhouse': { cat: 'house', by: 'eave', m: 3 * STOREY + 0.3, floors: 3, f: 'assets/heavy/houses2/h2-townhouse.glb' },
+  'h2-lodge': { cat: 'house', by: 'eave', m: 1 * STOREY + 0.3, floors: 1, f: 'assets/_svaleni/houses2/h2-lodge.glb' },
+  'h2-townhouse': { cat: 'house', by: 'eave', m: 3 * STOREY + 0.3, floors: 3, f: 'assets/_svaleni/houses2/h2-townhouse.glb' },
 };
 export const TRAILER = 13.6, SEMI = 16.5;
 

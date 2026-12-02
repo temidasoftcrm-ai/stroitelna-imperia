@@ -1,0 +1,110 @@
+[
+ {
+  "name": "kashta_edin_etazh_s1",
+  "tip": "edin_etazh",
+  "seed": 1,
+  "lot": [
+   13.0,
+   13.0
+  ],
+  "w": 9.8,
+  "d": 7.8,
+  "h": 7.01,
+  "kashta_x": [
+   -4.9,
+   4.9
+  ],
+  "kashta_z": [
+   -4.9,
+   2.9
+  ],
+  "vrata": [
+   -2.7,
+   2.9
+  ],
+  "floors": 1,
+  "pokriv": "keremiden",
+  "fasada": "maz_1",
+  "keremidi": "ker_2",
+  "ramki": "grafit",
+  "garaj": false,
+  "balkon": false,
+  "veranda": true,
+  "ograda": true,
+  "oblicovka": "obl_drvo",
+  "tris": 730,
+  "lod1": 118
+ },
+ {
+  "name": "kashta_dva_etazha_s2",
+  "tip": "dva_etazha",
+  "seed": 2,
+  "lot": [
+   13.0,
+   13.5
+  ],
+  "w": 8.4,
+  "d": 8.4,
+  "h": 10.14,
+  "kashta_x": [
+   -4.2,
+   4.2
+  ],
+  "kashta_z": [
+   -5.15,
+   3.25
+  ],
+  "vrata": [
+   -2.54,
+   3.25
+  ],
+  "floors": 2,
+  "pokriv": "keremiden",
+  "fasada": "maz_4",
+  "keremidi": "ker_1",
+  "ramki": "bqli",
+  "garaj": false,
+  "balkon": true,
+  "veranda": false,
+  "ograda": true,
+  "oblicovka": "obl_kamak",
+  "tris": 922,
+  "lod1": 146
+ },
+ {
+  "name": "kashta_dva_tavan_garaj_s3",
+  "tip": "dva_tavan_garaj",
+  "seed": 3,
+  "lot": [
+   14.0,
+   14.0
+  ],
+  "w": 11.8,
+  "d": 9.2,
+  "h": 11.87,
+  "kashta_x": [
+   -5.9,
+   5.9
+  ],
+  "kashta_z": [
+   -5.4,
+   3.4
+  ],
+  "vrata": [
+   -0.37,
+   3.4
+  ],
+  "floors": 2,
+  "pokriv": "dvuskaten+tavan",
+  "fasada": "maz_0",
+  "keremidi": "ker_3",
+  "ramki": "bqli",
+  "garaj": "lqvo",
+  "balkon": false,
+  "veranda": false,
+  "ograda": true,
+  "oblicovka": "obl_drvo",
+  "tris": 910,
+  "lod1": 192
+ }
+]
