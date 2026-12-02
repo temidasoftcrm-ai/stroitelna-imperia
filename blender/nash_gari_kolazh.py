@@ -5,6 +5,7 @@
 import sys, os, json, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 HEAVY = os.path.join(HERE, '../assets/heavy')
+def OLDP(nm): p = os.path.join(HEAVY, nm + '.glb'); return p if os.path.exists(p) else os.path.join(HERE, '../assets/_svaleni', nm + '.glb')   # след интеграцията свалените са в _svaleni
 ROWS = [   # (заглавие, клетки): клетка = (име, ден/нощ/anim, изглед) — свалените са с „/“ в името; изглед B — откъм пероните (−Z)
     ('Ниво 1 — спирка (station/lv1 → gara_spirka)', [('station/lv1', 'den', ''), None, ('gara_spirka', 'den', ''), ('gara_spirka', 'nosht', ''), ('gara_spirka', 'den', 'B')]),
     ('Ниво 2 — малка гара (station/lv4 и station/small → gara_malka)', [('station/lv4', 'den', ''), ('station/small', 'den', ''), None, ('gara_malka', 'den', ''), ('gara_malka', 'nosht', ''), ('gara_malka', 'den', 'B')]),
@@ -25,7 +26,7 @@ if len(sys.argv) > 1 and sys.argv[1] == 'sastavi':
             if c and '/' in c[0]:
                 o = c[0]; pth = os.path.join(KD, 's_' + key(o) + '.json')
                 OLD[o] = json.load(open(pth)) if os.path.exists(pth) else {'tris': 0}
-                OLD[o]['kb'] = round(os.path.getsize(os.path.join(HEAVY, o + '.glb')) / 1024)
+                OLD[o]['kb'] = round(os.path.getsize(OLDP(o)) / 1024)
     F = lambda s, b=True: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed' + ('-Bold' if b else '') + '.ttf', s)
     TW, TH, LH, HDR = 300, 300, 46, 34
     W = 7 * TW + 60; H = 110 + len(ROWS) * (HDR + TH + LH + 8)
@@ -129,5 +130,5 @@ for _, cells in ROWS:
         if k in done or (only is not None and nm not in only and not (not isnew and 'stari' in only)): continue
         done.add(k)
         if not isnew:
-            if not os.path.exists(os.path.join(KD, fname(nm, 'den', ''))): shot(os.path.join(HEAVY, nm + '.glb'), False, nm)
+            if not os.path.exists(os.path.join(KD, fname(nm, 'den', ''))): shot(OLDP(nm), False, nm)
         elif os.path.exists(os.path.join(RAW, nm + '.glb')): shot(os.path.join(RAW, nm + '.glb'), True, nm, anim=(tod == 'anim'), view=view)

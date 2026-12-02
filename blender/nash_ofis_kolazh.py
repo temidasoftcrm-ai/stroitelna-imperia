@@ -5,7 +5,7 @@
 #   python3 nash_ofis_kolazh.py sastavi <папка с кадрите> <assets/nashi/ofis/ofis.json> <изход.jpg>
 import sys, os, json, math
 HERE = os.path.dirname(os.path.abspath(__file__))
-HEAVY = os.path.join(HERE, '../assets/heavy/office')
+HEAVY = next((p for p in (os.path.join(HERE, '../assets/heavy/office'), os.path.join(HERE, '../assets/_svaleni/office')) if os.path.exists(os.path.join(p, 'office-l1.glb'))), os.path.join(HERE, '../assets/_svaleni/office'))   # свалените са преместени в assets/_svaleni/office
 FILE_OF_LV = {1: 1, 2: 2, 3: 3, 4: 5, 5: 4, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10}
 H_LV = [2.9, 7.5, 11, 15, 20, 27, 37, 50, 68, 92]   # OFFICE2 (свалените); нашите 6–10 са за hq-levels3: 60/90/130/170/220 м
 
@@ -15,7 +15,8 @@ if len(sys.argv) > 1 and sys.argv[1] == 'sastavi':
     F = lambda s, b=True: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed' + ('-Bold' if b else '') + '.ttf', s)
     TW, TH, LH, HDR = 250, 250, 50, 34
     W = 10 * TW + 30; LINE = Image.open(os.path.join(KD, 'redica_den.png')); lw = W - 20; lh = int(LINE.size[1] * lw / LINE.size[0])
-    H = 110 + 3 * (HDR + TH + LH + 6) + 2 * (HDR + lh + 6) + 10
+    KU = [Image.open(os.path.join(KD, f'kuli_{t}.png')).convert('RGB') for t in ('den', 'nosht')]; kw = (W - 30) // 2; kh_ = int(KU[0].size[1] * kw / KU[0].size[0])
+    H = 110 + 3 * (HDR + TH + LH + 6) + 2 * (HDR + lh + 6) + HDR + kh_ + 16
     im = Image.new('RGB', (W, H), (246, 245, 242)); d = ImageDraw.Draw(im)
     OLD = {lv: json.load(open(os.path.join(KD, f's_{lv}.json'))) for lv in range(1, 11)}
     for lv in OLD: OLD[lv]['kb'] = round(os.path.getsize(os.path.join(HEAVY, f'office-l{FILE_OF_LV[lv]}.glb')) / 1024)
@@ -37,6 +38,8 @@ if len(sys.argv) > 1 and sys.argv[1] == 'sastavi':
     for title, f in (('Наши в един мащаб (истинските височини) — ден', 'redica_den.png'), ('— нощ', 'redica_nosht.png')):
         d.text((14, y + 6), title, font=F(21), fill=(30, 30, 34)); y += HDR
         im.paste(Image.open(os.path.join(KD, f)).convert('RGB').resize((lw, lh), Image.LANCZOS), (10, y)); y += lh + 6
+    d.text((14, y + 6), 'Кулите 6–10 отблизо (един мащаб): ден | нощ', font=F(21), fill=(30, 30, 34)); y += HDR
+    for i, k_ in enumerate(KU): im.paste(k_.resize((kw, kh_), Image.LANCZOS), (10 + i * (kw + 10), y))
     im.save(OUTJ, quality=88); print('колаж', OUTJ, im.size); sys.exit(0)
 
 # ================================================================== режим render (Blender)
@@ -102,23 +105,24 @@ def shot(path, isnew, lv):
     for tod in (['den', 'nosht'] if isnew else ['den']):
         light(sc, bg, sun, bss, tod); sc.render.filepath = os.path.join(KD, f"{'n' if isnew else 's'}_{lv}_{tod}.png"); bpy.ops.render.render(write_still=True); print('KADAR', lv, tod)
 
-def redica():   # нашите 10 в един мащаб, един до друг
-    sc, bg, sun, cam = scene(2400, 900); x = 0.0; ms = []
-    for lv in range(1, 11):
+def redica(lvs=range(1, 11), nm='redica', rx=2400, ry=900, dv=(0.25, -1.0, 0.32), gap=6.0):   # нашите в един мащаб, един до друг
+    sc, bg, sun, cam = scene(rx, ry); x = 0.0; ms = []
+    for lv in lvs:
         before = set(sc.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(RAW, f'ofis_l{lv}.glb')); new = [o for o in sc.objects if o not in before]
         roots = [o for o in new if o.parent is None]; pts, _ = mesh_pts([o for o in new if o.type == 'MESH'])
         w = max(p.x for p in pts) - min(p.x for p in pts)
         for o in roots: o.location.x += x + w / 2
-        x += w + 6.0; ms += [o for o in new if o.type == 'MESH']
+        x += w + gap; ms += [o for o in new if o.type == 'MESH']
     bss = [mat_atlas(m) for m in {m for o in ms for m in o.data.materials}]
     pl = bpy.data.objects.new('pod', bpy.data.meshes.new('pod')); sc.collection.objects.link(pl)
     pl.data.from_pydata([(-10, -40, 0), (x + 4, -40, 0), (x + 4, 40, 0), (-10, 40, 0)], [], [(0, 1, 2, 3)]); pm = bpy.data.materials.new('pod'); pm.diffuse_color = (0.5, 0.5, 0.5, 1); pl.data.materials.append(pm)
     pm.use_nodes = True; next(n for n in pm.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (0.42, 0.42, 0.4, 1)
-    bpy.context.view_layer.update(); pts, _ = mesh_pts(ms); frame(cam, pts, Vector((0.25, -1.0, 0.32)), pad=1.04)
+    bpy.context.view_layer.update(); pts, _ = mesh_pts(ms); frame(cam, pts, Vector(dv), pad=1.04)
     for tod in ('den', 'nosht'):
-        light(sc, bg, sun, bss, tod); sc.render.filepath = os.path.join(KD, f'redica_{tod}.png'); bpy.ops.render.render(write_still=True); print('KADAR redica', tod)
+        light(sc, bg, sun, bss, tod); sc.render.filepath = os.path.join(KD, f'{nm}_{tod}.png'); bpy.ops.render.render(write_still=True); print('KADAR', nm, tod)
 
 for lv in range(1, 11):
     if not os.path.exists(os.path.join(KD, f's_{lv}_den.png')): shot(os.path.join(HEAVY, f'office-l{FILE_OF_LV[lv]}.glb'), False, lv)
     shot(os.path.join(RAW, f'ofis_l{lv}.glb'), True, lv)
 redica()
+redica(range(6, 11), 'kuli', 1500, 1500, (0.55, -1.0, 0.18), 14.0)   # 6–10 — кулите отблизо

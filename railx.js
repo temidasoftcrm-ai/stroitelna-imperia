@@ -12,7 +12,7 @@ import { Sound } from './sound.js';
 // вместо процедурния стълб — същото място и същата логика (спускане/вдигане, мигане, спиране на колите); рамото bariera_ramo (pivot в оста),
 // лампите svetlina_L/R — свой материал за мигане; звънът — генериран (WebAudio „дин-дин“ ~2 Hz) само при спусната бариера и камера наблизо;
 // записаният звън на играта (deps.bell → mp3) тогава не се пуска.
-const NASHI_PX = typeof location !== 'undefined' && new URLSearchParams(location.search).get('nashi_prelez') === '1';
+const NASHI_PX = typeof location !== 'undefined' && new URLSearchParams(location.search).get('nashi_prelez') !== '0';   // одобрено 2.12, по подразбиране; ?nashi_prelez=0 — старият процедурен стълб и записаният звън
 let pxLoad = null, pxMat = null;
 const loadPrelez = () => pxLoad || (pxLoad = new Promise(res => new GLTFLoader().load('assets/nashi/gari/prelez.glb', g => res(g.scene), undefined, () => res(null))));
 function prelezMat() {

@@ -10,8 +10,8 @@ export const NG_ON = P.get('nashi_grad') !== '0';
 export const NG_T3 = NG_ON && P.get('nashi_t3') !== '0';
 export const NG_T4 = NG_ON && P.get('nashi_t4') !== '0';
 export const NG_T5 = NG_ON && P.get('nashi_t5') !== '0';   // т.5 (хотели/курорти, стадиони, летища) — одобрено 2.12, по подразбиране; ?nashi_t5=0 — свалените
-export const NG_FIRMA = NG_ON && P.get('nashi_firma') === '1';   // офисът на фирмата по нива (ofis_l1…l10) — зад флаг до одобрението
-export const NG_GARI = NG_ON && P.get('nashi_gari') === '1';   // гарите (5 етапа) — зад флаг до одобрението
+export const NG_FIRMA = NG_ON && P.get('nashi_firma') !== '0';   // офисът на фирмата по нива (ofis_l1…l10) — одобрено 2.12, по подразбиране; ?nashi_firma=0 — свалените
+export const NG_GARI = NG_ON && P.get('nashi_gari') !== '0';   // гарите (5 етапа) — одобрено 2.12, по подразбиране; ?nashi_gari=0 — свалените
 const NG_TF = { 3: NG_T3, 4: NG_T4, 5: NG_T5, f: NG_FIRMA, g: NG_GARI };
 const BASE = 'assets/nashi/';
 const GROUPS = {

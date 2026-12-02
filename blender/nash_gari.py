@@ -285,7 +285,10 @@ def tower(b, x0, x1, z0, z1, y0, yc, cw, rh, wall='kula_jaluzi', roofc='lamarina
         for pts, out in (([(x0, y0, z1), (x1, y0, z1), (x1, yc, z1), (x0, yc, z1)], (0, 0, 1)), ([(x1, y0, z0), (x0, y0, z0), (x0, yc, z0), (x1, yc, z0)], (0, 0, -1)),
                          ([(x1, y0, z1), (x1, y0, z0), (x1, yc, z0), (x1, yc, z1)], (1, 0, 0)), ([(x0, y0, z0), (x0, y0, z1), (x0, yc, z1), (x0, yc, z0)], (-1, 0, 0))):
             ptile(mm, pts, wall, out, 3.0 * t, 4.0 * t)
-        mm.box(x0 - 0.15, x1 + 0.15, yc, yc + cw, z0 - 0.15, z1 + 0.15, 'chasovnik', skip='nypy')
+        mm.box(x0 - 0.15, x1 + 0.15, yc, yc + cw, z0 - 0.15, z1 + 0.15, 'mazilka', skip='nypy')   # часовниковият пояс
+        cs = min(x1 - x0, z1 - z0, cw) * 0.92; xm, zm, ym = (x0 + x1) / 2, (z0 + z1) / 2, yc + cw / 2   # циферблатът — КВАДРАТ cs × cs (кръгъл часовник; клетката е квадратна)
+        wrect(mm, xm - cs / 2, xm + cs / 2, ym - cs / 2, ym + cs / 2, z1 + 0.18, 'chasovnik', 1); wrect(mm, xm - cs / 2, xm + cs / 2, ym - cs / 2, ym + cs / 2, z0 - 0.18, 'chasovnik', -1)
+        wrectx(mm, zm - cs / 2, zm + cs / 2, ym - cs / 2, ym + cs / 2, x1 + 0.18, 'chasovnik', 1); wrectx(mm, zm - cs / 2, zm + cs / 2, ym - cs / 2, ym + cs / 2, x0 - 0.18, 'chasovnik', -1)
         mm.box(x0 - 0.4, x1 + 0.4, yc + cw, yc + cw + 0.4, z0 - 0.4, z1 + 0.4, 'kornizh', skip='nypy')
         hip(mm, x0 - 0.4, x1 + 0.4, z0 - 0.4, z1 + 0.4, yc + cw + 0.4, rh, roofc, 1e9)
     return yc + cw + 0.4 + rh
@@ -399,12 +402,12 @@ def gara_centralna():
         ptile(mm, [(BX1, 0, BZ0), (BX0, 0, BZ0), (BX0, BH, BZ0), (BX1, BH, BZ0)], 'fz_stena', (0, 0, -1), t, 4.0 if t < 1e8 else t)
         for x, sg in ((BX0, -1), (BX1, 1)): ptile(mm, [(x, 13.2, BZ0), (x, 13.2, BZ1), (x, BH, BZ1), (x, BH, BZ0)] if sg > 0 else [(x, 13.2, BZ1), (x, 13.2, BZ0), (x, BH, BZ0), (x, BH, BZ1)], 'fz_stena', (sg, 0, 0), t, 4.0 if t < 1e8 else t)
         for x, sg in ((BX0, -1), (BX1, 1)): ptile(mm, [(x, 0, 18.0), (x, 0, BZ1), (x, 13.2, BZ1), (x, 13.2, 18.0)] if sg > 0 else [(x, 0, BZ1), (x, 0, 18.0), (x, 13.2, 18.0), (x, 13.2, BZ1)], 'fz_stena', (sg, 0, 0), t, 4.0 if t < 1e8 else t)
-        wrect(mm, -6.0, 6.0, 0.0, 13.5, BZ1 + 0.05, 'fz_portal', 1)
+        wrect(mm, -6.0, 6.0, 0.0, 13.0, BZ1 + 0.05, 'fz_portal', 1)   # 12 × 13 м = 192 × 208 px → еднакъв мащаб (часовникът в тимпана — кръгъл)
         for x in (-12.0, 7.0): wrect(mm, x, x + 5.0, 0.0, 11.0, BZ1 + 0.05, 'fz_arka', 1)
         mm.box(-12.0, 12.0, 14.6, 18.2, BZ1 + 0.05, BZ1 + 0.3, 'metal_tamen', pz='n_zvezdograd', skip='ny')
         mm.box(BX0 - 0.4, BX1 + 0.4, BH, BH + 0.8, BZ0 - 0.4, BZ1 + 0.4, 'kornizh', py='pokriv_ploski', skip='ny')
         mm.box(-6.0, 6.0, BH + 0.8, BH + 3.0, 9.0, 17.0, 'hale_staklo', py='hale_staklo', skip='ny')
-    for x in (-13.0, -1.0, 6.0, 13.0): m.box(x - 0.6, x + 0.6, 0, 13.0, BZ1, BZ1 + 0.6, 'kornizh', skip='ny')   # пиластрите
+    for x in (-13.0, -6.5, 6.5, 13.0): m.box(x - 0.6, x + 0.6, 0, 13.0, BZ1, BZ1 + 0.6, 'kornizh', skip='ny')   # пиластрите (между арките — не пред часовника на портала)
     tower(b, 32.0, 38.0, 11.0, 17.0, 13.7, 30.0, 6.0, 7.0)   # часовниковата кула (до 44 м — Юниън Стейшън: maxH 44)
     for mm in (m, l): mm.planar([(-60.0, 0.03, 20.0), (60.0, 0.03, 20.0), (60.0, 0.03, 22.0), (-60.0, 0.03, 22.0)], 'trotoar', (0, 1, 0))
     for x in (-40.0, -25.0, 25.0, 40.0): lamp(m, x, 21.2, 0.0, 5.0)

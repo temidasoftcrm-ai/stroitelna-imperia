@@ -217,6 +217,12 @@ for n_, c in (('svet_topl', (255, 214, 150)), ('svet_bql', (240, 246, 255)), ('s
 x, y, w, h = cell('klima', 64, 64); noise(x, y, w, h, (196, 198, 200), 6, 1580); dr.ellipse([x + 10, y + 10, x + 54, y + 54], fill=(80, 84, 88)); [dr.line([(x + 12, y + k), (x + 52, y + k)], fill=(150, 152, 156), width=1) for k in range(14, 52, 5)]
 x, y, w, h = cell('reshetka', 64, 64); noise(x, y, w, h, (150, 154, 158), 6, 1581); [dr.line([(x, y + k), (x + w, y + k)], fill=(96, 100, 106), width=2) for k in range(0, h, 6)]   # техническият етаж (жалузи)
 
+# синьо-златната корона (l8, l10): синьо стъкло със златна решетка; нощем свети синьо (alpha 255)
+x, y, w, h = cell('koruna_sin', 128, 128); grad(x, y, x + w, y + h, (90, 140, 200), 30, -20)
+a_ = np.zeros((h, w, 3), np.float32); a_[:] = (110, 175, 255); a_ *= np.linspace(1.0, 0.6, h)[:, None, None]; nig.paste(Image.fromarray(a_.astype('uint8')), (x, y))
+for k in range(0, w, 16): dr.rectangle([x + k, y, x + k + 3, y + h], fill=GOLD); dn.rectangle([x + k, y, x + k + 3, y + h], fill=(255, 200, 90))
+for k in range(0, h, 32): dr.rectangle([x, y + k, x + w, y + k + 3], fill=GOLD); dn.rectangle([x, y + k, x + w, y + k + 3], fill=(255, 200, 90))
+x, y, w, h = cell('svet_sin', 32, 32); dr.rectangle([x, y, x + w, y + h], fill=(120, 170, 230)); dn.rectangle([x, y, x + w, y + h], fill=(80, 160, 255))
 # нощем стените — слабо (тъмно копие на дневния цвят ~12 %)
 nig = Image.fromarray(np.maximum(np.asarray(nig), (np.asarray(img).astype(np.float32) * 0.12).astype('uint8')))
 for n_, (x, y, w, h) in rects.items():

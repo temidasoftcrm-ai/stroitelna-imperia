@@ -302,68 +302,111 @@ def ofis_l6():   # 60 м, 17 етажа: синьо стъклено лоби, �
     for (x, z) in inset(P, 0.4): b.avia_light(x, yt + att, z)
     return b.done(dict(lv=6, rol='тънка кула 60 м', floors=16))
 
-def ofis_l7():   # 90 м, 23 етажа: кула с отстъп на 2/3, осветена горна лента, атика с табелата, мачта с авиационна светлина
-    H = 90.0; b = B('ofis_l7', 7, H, bay=3.6); W, D, gh, att, ms = 13.0, 15.0, 6.5, 1.5, 3.5
-    P = rect(-W / 2, W / 2, -D / 2, D / 2); P2 = inset(P, 1.0); fh = fhs(H - 0.5 - ms - att - gh, 22, 3.3, 3.7)
-    lobby(b, P, gh, D, 3.6); y1 = tsec(b, P, gh, 15, fh); stepr(b, P, y1)
-    yt = tsec(b, P2, y1, 7, fh, kv=2); b.flat(P2, yt); b.parapet(P2, yt, att, 'ks_stena', t=0.35); b.ring(P2, yt - 0.3, yt, 0.25, 'korniz_zlato')
-    for k in (0, 1, 3): b.csign(*segs(P2)[k], yt + 0.1, att - 0.2, 'n_firma', off=0.06)
-    brand(b, P2, yt, 2 * fh, fh)
-    b.m.planar([(-3.0, yt + 0.02, -2.0), (3.0, yt + 0.02, -2.0), (3.0, yt + 0.02, 4.0), (-3.0, yt + 0.02, 4.0)], 'logo_pokriv', (0, 1, 0))
-    for mm in (b.m, b.l): mm.box(-0.2, 0.2, yt, yt + att + ms, -4.6, -4.2, 'metal_svetal', skip='ny')   # мачтата
-    b.avia_light(0, yt + att + ms, -4.4)
-    for (x, z) in inset(P2, 0.4): b.avia_light(x, yt + att, z)
-    return b.done(dict(lv=7, rol='кула 90 м с отстъп', floors=23))
+def octp(W, D, c, zc=0.0):   # правоъгълник със скосени ъгли (c); първата страна — лицето (+Z)
+    x0, x1, z0, z1 = -W / 2, W / 2, zc - D / 2, zc + D / 2
+    return [(x0 + c, z1), (x1 - c, z1), (x1, z1 - c), (x1, z0 + c), (x1 - c, z0), (x0 + c, z0), (x0, z0 + c), (x0, z1 - c)]
+def fins_on(b, P, y0, y1, every=2, dep=0.5, wid=0.22, cell='metal_svetal', lod=False):   # вертикални перки/пиластри по правите страни (през every оси)
+    for p0, p1 in segs(P):
+        o = sout(p0, p1)
+        if abs(o[0]) > 0.99 or abs(o[1]) > 0.99:
+            L = slen(p0, p1); n = b.nb(L); bw = L / n
+            for i in range(every, n, every):
+                px, pz = spt(p0, p1, i * bw)
+                if abs(o[0]) > 0.99: xa, xb, za, zb = sorted((px, px + o[0] * dep)) + [pz - wid / 2, pz + wid / 2]
+                else: xa, xb, za, zb = [px - wid / 2, px + wid / 2] + sorted((pz, pz + o[1] * dep))
+                for mm in ((b.m, b.l) if lod else (b.m,)): mm.box(xa, xb, y0, y1, za, zb, cell, skip='ny')
+def ribs(b, P, y0, y1, r=0.25, cell='metal_svetal'):   # стъклени ребра по върховете на многоъгълника
+    for (x, z) in P: b.m.box(x - r, x + r, y0, y1, z - r, z + r, cell, skip='ny')
+def bands(b, P, y0, y1, cell='svet_zlato'):   # светещи ленти по скосените страни
+    for p0, p1 in segs(P):
+        o = sout(p0, p1)
+        if abs(o[0]) < 0.99 and abs(o[1]) < 0.99: L = slen(p0, p1); wrect(b.m, p0, p1, L * 0.3, L * 0.7, y0, y1, cell, off=0.05)
 
-def ofis_l8():   # 130 м, 34 етажа: три стъпала, горните етажи — осветен камък със светещи ъгли, стъклен фенер (koruna) с пирамида
+def ofis_l7():   # 90 м, 23 етажа: КАМЕННА кула със скосени ъгли и вертикални каменни пиластри, отстъп горе, осветена горна лента, мачта
+    H = 90.0; b = B('ofis_l7', 7, H, bay=3.6); W, D, gh, att, ms = 13.0, 15.0, 6.5, 1.5, 3.5
+    P = octp(W, D, 2.0); P2 = octp(W - 2.0, D - 2.0, 1.6); fh = fhs(H - 0.5 - ms - att - gh, 22, 3.3, 3.7)
+    lobby(b, P, gh, D, 3.0); y1 = tsec(b, P, gh, 16, fh, st='ks'); fins_on(b, P, gh, y1, every=1, dep=0.35, wid=0.55, cell='kamak_svetal'); stepr(b, P, y1)
+    yt = tsec(b, P2, y1, 6, fh, kv=2, st='ks'); fins_on(b, P2, y1, yt, every=1, dep=0.3, wid=0.5, cell='kamak_svetal')
+    b.flat(P2, yt); b.parapet(P2, yt, att, 'ks_stena', t=0.35); b.ring(P2, yt - 0.3, yt, 0.25, 'korniz_zlato')
+    for k in (0, 2, 6): b.csign(*segs(P2)[k], yt + 0.1, att - 0.2, 'n_firma', off=0.06)
+    b.csign(*segs(P2)[0], yt - 2 * fh + 0.4, 2 * fh - 0.8, 'logo', off=0.4)
+    b.m.planar([(-3.0, yt + 0.02, -2.0), (3.0, yt + 0.02, -2.0), (3.0, yt + 0.02, 4.0), (-3.0, yt + 0.02, 4.0)], 'logo_pokriv', (0, 1, 0))
+    for mm in (b.m, b.l): mm.box(-0.2, 0.2, yt, yt + att + ms, -4.6, -4.2, 'metal_svetal', skip='ny')
+    b.avia_light(0, yt + att + ms, -4.4)
+    for (x, z) in inset(P2, 0.4)[::2]: b.avia_light(x, yt + att, z)
+    return b.done(dict(lv=7, rol='каменна кула 90 м, скосени ъгли и пиластри', floors=23))
+
+def ofis_l8():   # 130 м, 34 етажа: ИЗЦЯЛО СИНЬО СТЪКЛО с вертикални перки, 2 отстъпа, синьо-златна осветена корона (koruna)
     H = 130.0; b = B('ofis_l8', 8, H, bay=3.6); W, D, gh = 16.0, 18.0, 7.0
-    P = rect(-W / 2, W / 2, -D / 2, D / 2); P2, P3 = inset(P, 1.0), inset(P, 2.0); kh, ph = 4.5, 2.5; fh = fhs(H - 0.5 - ph - kh - gh, 33, 3.3, 3.7)
-    lobby(b, P, gh, D); y1 = tsec(b, P, gh, 20, fh, kv=1); stepr(b, P, y1); y2 = tsec(b, P2, y1, 8, fh, kv=1); stepr(b, P2, y2)
-    yt = tsec(b, P3, y2, 5, fh, kv=3); b.fins(P3, y2, yt); stepr(b, P3, yt)
-    brand(b, P3, yt, 3 * fh, fh)
-    k = b.koruna(); kx, kz = 4.0, 5.0
-    k.box(-kx, kx, yt, yt + kh, -kz, kz, 'koruna', skip='ny', py='koruna_ram'); k.cone(0, 0, yt + kh, yt + kh + ph, kx * 1.414, kz * 1.414, 4, 'koruna', rot=math.pi / 4)
-    b.l.box(-kx, kx, yt, yt + kh, -kz, kz, 'koruna', skip='ny')
-    b.csign((-kx, kz), (kx, kz), yt + 0.4, kh - 0.8, 'n_firma2', off=0.05)   # табелата на фенера
+    P = rect(-W / 2, W / 2, -D / 2 + 1.2, D / 2 - 1.2); D_ = D - 2.4   # козирката влиза в 18 м
+    P2, P3 = inset(P, 1.2), inset(P, 2.4); kh, ph = 6.0, 2.5; fh = fhs(H - 0.5 - ph - kh - gh, 33, 3.3, 3.7)
+    b.ground(P, gh, 'sg', lobby=True); b.ring(P, gh - 0.25, gh + 0.1, 0.3, 'korniz_zlato'); b.canopy(-4.0, 4.0, D_ / 2, 1.9, 4.6, t=0.55)
+    y1 = tsec(b, P, gh, 22, fh, st='sg'); fins_on(b, P, gh, y1); stepr(b, P, y1)
+    y2 = tsec(b, P2, y1, 7, fh, st='sg'); fins_on(b, P2, y1, y2); stepr(b, P2, y2)
+    yt = tsec(b, P3, y2, 4, fh, kv=2, st='sg'); fins_on(b, P3, y2, yt, cell='svet_sin'); stepr(b, P3, yt)
+    brand(b, P2, y2, 3 * fh, fh)
+    k = b.koruna(); kx, kz = 4.4, 5.2
+    k.box(-kx, kx, yt, yt + kh, -kz, kz, 'koruna_sin', skip='ny', py='koruna_ram'); k.cone(0, 0, yt + kh, yt + kh + ph, kx * 1.414, kz * 1.414, 4, 'koruna', rot=math.pi / 4)
+    for (x, z) in ((-kx, -kz), (kx, -kz), (kx, kz), (-kx, kz)): k.box(x - 0.25, x + 0.25, yt, yt + kh + 0.2, z - 0.25, z + 0.25, 'koruna_ram', skip='ny')
+    b.l.box(-kx, kx, yt, yt + kh, -kz, kz, 'koruna_sin', skip='ny')
+    b.csign((-kx, kz), (kx, kz), yt + 0.8, kh - 1.6, 'logo', off=0.05)
     b.avia_light(0, yt + kh + ph, 0)
     for (x, z) in inset(P3, 0.4): b.avia_light(x, yt, z)
-    return b.done(dict(lv=8, rol='кула 130 м с фенер', floors=34))
+    return b.done(dict(lv=8, rol='стъклена кула 130 м с перки и синьо-златна корона', floors=34))
 
-def ofis_l9():   # 170 м, 46 етажа: три стъпала, светещи ъгли, отворена стъклена корона, вътре — хеликоптерна площадка
-    H = 170.0; b = B('ofis_l9', 9, H, bay=3.6); W, D, gh = 17.0, 19.0, 7.5
-    P = rect(-W / 2, W / 2, -D / 2, D / 2); P2, P3 = inset(P, 1.0), inset(P, 2.0); kh = 4.5; fh = fhs(H - 0.5 - kh - gh, 45, 3.3, 3.7)
-    lobby(b, P, gh, D); y1 = tsec(b, P, gh, 28, fh, kv=1); stepr(b, P, y1); y2 = tsec(b, P2, y1, 11, fh, kv=1); stepr(b, P2, y2)
-    yt = tsec(b, P3, y2, 6, fh, kv=3); b.fins(P3, y2, yt + kh); b.flat(P3, yt)
-    brand(b, P3, yt, 3 * fh, fh)
-    for mm in (b.m, b.l): mm.box(-5.2, 5.2, yt, yt + 0.6, -5.2, 5.2, 'metal_tamen', skip='ny', py='heli')   # хеликоптерната площадка
-    k = b.koruna(); PI = inset(P3, 0.2)
-    for p0, p1 in segs(PI):
-        for a0, a1 in ((p0, p1), (p1, p0)): wrect(k, a0, a1, 0, slen(p0, p1), yt, yt + kh - 0.5, 'koruna'); wrect(k, a0, a1, 0, slen(p0, p1), yt + kh - 0.5, yt + kh, 'koruna_ram')
-        wrect(b.l, p0, p1, 0, slen(p0, p1), yt, yt + kh, 'koruna'); wrect(b.l, p1, p0, 0, slen(p0, p1), yt, yt + kh, 'koruna')
-    for (x, z) in PI: b.avia_light(x, yt + kh, z)
-    return b.done(dict(lv=9, rol='кула 170 м с корона и хеликоптерна площадка', floors=46))
+def ofis_l9():   # 170 м, 42 етажа: каменен подиум (3 етажа), 3 стъпаловидни отстъпа, СКОСЕН (изрязан) стъклен връх — синьо-златна корона
+    H = 170.0; b = B('ofis_l9', 9, H, bay=3.6); PW, PD, gh, pf = 17.4, 19.6, 6.0, 4.0
+    PP = rect(-PW / 2, PW / 2, -PD / 2, PD / 2); zc = -1.0
+    b.ground(PP, gh, 'sg', lobby=True); yp = tsec(b, PP, gh, 2, pf, st='ks'); b.ring(PP, gh - 0.2, gh + 0.1, 0.25, 'korniz_zlato')
+    b.flat(PP, yp, 'terasa', ref=6.0); b.parapet(PP, yp, 1.0, 'parapet_staklo', t=0.1, capc='metal_svetal'); b.ring(PP, yp - 0.35, yp, 0.25, 'korniz_zlato')
+    b.csign(*segs(PP)[0], yp - 1.5, 1.3, 'n_firma', off=0.1); b.canopy(-4.5, 4.5, PD / 2, 2.0, 4.4, t=0.5)
+    P = rect(-7.5, 7.5, zc - 8.5, zc + 8.5); P2, P3 = inset(P, 1.0), inset(P, 2.0)
+    yt = 152.0; fh = fhs(yt - yp, 39, 3.3, 3.7)
+    y1 = tsec(b, P, yp, 22, fh); stepr(b, P, y1); y2 = tsec(b, P2, y1, 10, fh); stepr(b, P2, y2)
+    yt = tsec(b, P3, y2, 7, fh, kv=2); b.fins(P3, y2, yt)
+    brand(b, P2, y2, 2 * fh, fh)
+    x0, x1, z0, z1 = P3[0][0], P3[1][0], P3[2][1], P3[0][1]; hf, hb = 4.0, H - 0.5 - yt   # скосеният връх: отпред ниско, отзад високо
+    k = b.koruna(); A0, A1, B0, B1 = (x0, yt + hf, z1), (x1, yt + hf, z1), (x0, yt + hb, z0), (x1, yt + hb, z0)
+    k.planar([(x0, yt, z1), (x1, yt, z1), A1, A0], 'koruna', (0, 0, 1)); k.planar([(x1, yt, z0), (x0, yt, z0), B0, B1], 'koruna', (0, 0, -1))
+    k.planar([(x1, yt, z1), (x1, yt, z0), B1, A1], 'koruna', (1, 0, 0)); k.planar([(x0, yt, z0), (x0, yt, z1), A0, B0], 'koruna', (-1, 0, 0))
+    sl = math.atan2(hb - hf, z1 - z0); k.planar([A0, A1, B1, B0], 'koruna_sin', (0, math.cos(sl), math.sin(sl)))
+    for (x, y_, z) in ((x0, hf, z1), (x1, hf, z1), (x0, hb, z0), (x1, hb, z0)): k.box(x - 0.25, x + 0.25, yt, yt + y_, z - 0.25, z + 0.25, 'koruna_ram', skip='ny')
+    for mm in (b.l,):
+        mm.planar([(x0, yt, z1), (x1, yt, z1), A1, A0], 'koruna', (0, 0, 1)); mm.planar([(x1, yt, z1), (x1, yt, z0), B1, A1], 'koruna', (1, 0, 0)); mm.planar([(x0, yt, z0), (x0, yt, z1), A0, B0], 'koruna', (-1, 0, 0)); mm.planar([A0, A1, B1, B0], 'koruna_sin', (0, math.cos(sl), math.sin(sl)))
+    for (x, z) in ((x0, z0), (x1, z0)): b.avia_light(x, yt + hb, z)
+    for (x, z) in ((x0, z1), (x1, z1)): b.avia_light(x, yt + hf, z)
+    return b.done(dict(lv=9, rol='кула 170 м с подиум и скосен стъклен връх', floors=42))
 
-def ofis_l10():   # 220 м, 54 етажа: три стъпала с осветени ленти, светещи ъгли, стъпаловидна стъклена корона (3 нива, koruna) с логото, пирамида и шпил
-    H = 220.0; b = B('ofis_l10', 10, H, bay=3.6); W, D, gh = 18.0, 19.2, 8.0
-    P = rect(-W / 2, W / 2, -D / 2, D / 2); P2, P3 = inset(P, 1.25), inset(P, 2.5)
-    yt0 = 195.0; fh = fhs(yt0 - gh, 53, 3.3, 3.7)
-    lobby(b, P, gh, D, 5.0); y1 = tsec(b, P, gh, 35, fh, kv=2); stepr(b, P, y1); y2 = tsec(b, P2, y1, 11, fh, kv=2); stepr(b, P2, y2)
-    yt = tsec(b, P3, y2, 7, fh, kv=3); b.fins(P3, y2, yt); stepr(b, P3, yt)
-    fr = segs(P)[0]; L = slen(*fr); b.sign(*fr, L - 2.7, L - 0.7, y1 - 2 * fh - 11.0, y1 - 2 * fh - 1.0, 'n_firma_v', off=0.1)
-    k = b.koruna(); y = yt
-    for (hx, hz, hh) in ((5.5, 6.5, 6.0), (4.2, 5.0, 5.0), (3.0, 3.5, 4.0)):   # стъпаловидната корона
-        k.box(-hx, hx, y, y + hh, -hz, hz, 'koruna', skip='ny', py='koruna_ram'); b.l.box(-hx, hx, y, y + hh, -hz, hz, 'koruna', skip='ny')
-        for (x, z) in ((-hx, -hz), (hx, -hz), (hx, hz), (-hx, hz)): k.box(x - 0.25, x + 0.25, y, y + hh + 0.3, z - 0.25, z + 0.25, 'koruna_ram', skip='ny')   # позлатените ребра
-        y += hh
-    b.sign((-5.5, 6.5), (5.5, 6.5), 3.0, 8.0, yt + 0.5, yt + 5.5, 'logo', off=0.06)   # логото на първото стъпало на короната (отпред)
-    b.sign((5.5, 6.5), (5.5, -6.5), 4.0, 9.0, yt + 0.5, yt + 5.5, 'logo', off=0.06)   # и отстрани
-    ph = 3.0; k.cone(0, 0, y, y + ph, 3.0 * 1.414, 3.5 * 1.414, 4, 'koruna', rot=math.pi / 4); y += ph
-    sh = H - 0.5 - y
-    for mm in (b.m, b.l): mm.box(-0.22, 0.22, y - 0.5, y + sh, -0.22, 0.22, 'zlato', skip='ny')   # шпилът
-    b.avia_light(0, y + sh, 0)
-    for (x, z) in inset(P3, 0.4): b.avia_light(x, yt, z)
-    for (x, z) in inset(P2, 0.4): b.avia_light(x, y2, z)
-    return b.done(dict(lv=10, rol='небостъргач 220 м със стъпаловидна корона', floors=54))
+def ofis_l10():   # 220 м — ШЕДЬОВЪРЪТ: широк каменен подиум ~24 × 28 (с козирката), кула със скосени ъгли (4 стъпала), стъклени ребра и златни ленти по ъглите,
+    #               голяма стъпаловидна синьо-златна корона-фенер (koruna), голямо лого отстрани, висок златен шпил, avia
+    H = 220.0; b = B('ofis_l10', 10, H, bay=3.6); PW, PD, gh, pf = 23.2, 25.0, 6.5, 4.5
+    PP = rect(-PW / 2, PW / 2, -PD / 2, PD / 2); zc = -2.0
+    b.ground(PP, gh, 'sg', lobby=True); yp = tsec(b, PP, gh, 1, pf, st='ks'); b.ring(PP, gh - 0.25, gh + 0.1, 0.3, 'korniz_zlato')
+    b.flat(PP, yp, 'terasa', ref=6.0); b.parapet(PP, yp, 1.0, 'parapet_staklo', t=0.1, capc='metal_svetal'); b.ring(PP, yp - 0.4, yp, 0.3, 'korniz_zlato', lod=True)
+    b.csign(*segs(PP)[0], yp - 1.6, 1.4, 'n_firma', off=0.12); b.canopy(-6.0, 6.0, PD / 2, 2.0, 4.8, t=0.6)
+    for k_ in (1, 3): b.csign(*segs(PP)[k_], gh + 0.6, 1.6, 'n_firma', off=0.08)
+    S_ = [octp(18.0, 22.0, 3.0, zc), octp(15.8, 19.4, 2.6, zc), octp(13.4, 16.6, 2.2, zc), octp(11.0, 13.6, 1.8, zc)]
+    NF = [24, 13, 8, 5]; yt0 = 188.0; fh = fhs(yt0 - yp, sum(NF), 3.3, 3.7); y = yp; tops = []
+    for i, (P, nf) in enumerate(zip(S_, NF)):
+        y0 = y; y = tsec(b, P, y0, nf, fh, kv=(1 if i < 3 else 3), st='sg' if i < 3 else 'kg')
+        ribs(b, P, y0, y); bands(b, P, y0 + fh, y - fh); stepr(b, P, y); tops.append(y)
+    yt = y; P3 = S_[2]
+    ym = (tops[0] + tops[1]) / 2
+    for k_ in (2, 6): b.csign(*segs(S_[1])[k_], ym - 5.5, 11.0, 'logo', off=0.35)   # голямото лого отстрани (11 × 11 м, по 2 страни)
+    b.csign(*segs(P3)[0], (tops[1] + tops[2]) / 2 - 3.8, 7.6, 'logo', off=0.35)   # и отпред, по-горе
+    fr = segs(S_[0])[0]; L = slen(*fr); b.sign(*fr, L / 2 - 1.2, L / 2 + 1.2, yp + 30.0, yp + 42.0, 'n_firma_v', off=0.1)
+    k = b.koruna(); yk = yt; prev = S_[3]   # короната: 4 стъпаловидни осмоъгълни фенера, синьо и злато
+    for (w, d, c, hh, cl) in ((9.4, 11.4, 1.6, 6.0, 'koruna_sin'), (7.6, 9.2, 1.3, 5.0, 'koruna'), (5.8, 7.0, 1.0, 4.5, 'koruna_sin'), (4.0, 4.8, 0.7, 3.5, 'koruna')):
+        KP = octp(w, d, c, zc); prism(k, KP, yk, yk + hh, cl); k.planar([(p[0], yk + hh, p[1]) for p in KP], 'koruna_ram', (0, 1, 0)); prism(b.l, KP, yk, yk + hh, cl)
+        RP = offset(KP, 0.25); prism(k, RP, yk + hh - 0.4, yk + hh, 'koruna_ram')   # златният пръстен
+        yk += hh
+    ph = 4.0; k.cone(0, zc, yk, yk + ph, 2.0, 2.4, 8, 'koruna', rot=math.pi / 8); yk += ph
+    sh = H - 0.5 - yk
+    for mm in (b.m, b.l): mm.box(-0.25, 0.25, yk - 0.5, yk + sh, zc - 0.25, zc + 0.25, 'zlato', skip='ny')   # шпилът
+    b.avia_light(0, yk + sh, zc)
+    for (x, z) in S_[3][::2]: b.avia_light(x, yt, z)
+    for (x, z) in S_[2][1::2]: b.avia_light(x, tops[2], z)
+    return b.done(dict(lv=10, rol='небостъргач 220 м — шедьовърът: подиум, 4 стъпала, синьо-златна корона, шпил', floors=55))
 
 NIVA = {f.__name__: f for f in (ofis_l1, ofis_l2, ofis_l3, ofis_l4, ofis_l5, ofis_l6, ofis_l7, ofis_l8, ofis_l9, ofis_l10)}
 # OFFICE2 в game.js: ниво → файл (4 и 5 са разменени): ниво 4 ползва office-l5, ниво 5 — office-l4; височината на нашия е по НИВОТО

@@ -280,7 +280,7 @@ def kmetstvo():   # кметство: охра, 3 етажа, ризалит с 
     y += 12.6; b.ring(TP, y - 0.1, y + 0.4, 0.3, 'korniz_bql', lod=True); y += 0.4
     for sg in segs(TP):
         for mm in (b.m, b.l): wrect(mm, *sg, 0, 7.0, y, y + 4.5, 'ko_stena')
-        b.sign(*sg, 1.3, 5.7, y + 0.2, y + 4.2, 'chasovnik', off=0.06)
+        b.sign(*sg, 1.4, 5.6, y + 0.15, y + 4.35, 'chasovnik', off=0.06)   # 4,2 × 4,2 м — квадрат (клетката е 96 × 96 → кръгъл часовник)
     y += 4.5; b.ring(TP, y - 0.1, y + 0.4, 0.4, 'korniz_bql', lod=True); y += 0.4
     b.m.cyl(0, tz, y, y + 2.5, 2.6, 8, 'ko_stena'); b.m.cone(0, tz, y + 2.5, y + 11.0, 3.0, 8, 'med'); b.m.box(-0.08, 0.08, y + 11.0, y + 13.0, tz - 0.08, tz + 0.08, 'zlato', skip='ny')
     b.l.box(-2.6, 2.6, y, y + 2.5, tz - 2.6, tz + 2.6, 'ko_stena', skip='ny'); b.l.cone(0, tz, y + 2.5, y + 11.0, 3.0, 4, 'med')
