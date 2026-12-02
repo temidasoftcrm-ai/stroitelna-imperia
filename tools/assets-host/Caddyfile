@@ -1,0 +1,50 @@
+# imperia-assets — тежките модели на „Строителна империя“ (dist-heavy) от нашия облак (TemidaRun, 02.12.2026).
+# Пред него: Cloudflare (кеш) → тунел → tb-router → Traefik на Coolify → тук.
+# До всеки .glb лежат готови .br и .gz (tools/assets-host/precomp.py) — само ако пестят ≥ 3 %; Caddy дава най-добрия, който клиентът приема.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:80 {
+	log {
+		output stdout
+		format console
+		level WARN
+	}
+
+	@health path /healthz
+	respond @health "ok" 200
+
+	# сгъстените файлове не се искат направо (дава ги само precompressed)
+	@sidecar path *.br *.gz
+	respond @sidecar 404
+
+	# CORS — само домейните на играта (като _source/r2-cors.json)
+	@cors header_regexp Origin ^(https://imperia\.temidasoft\.com|https://imperia-test\.temidasoft\.com|http://localhost:3600)$
+	header @cors {
+		Access-Control-Allow-Origin {http.request.header.Origin}
+		Access-Control-Expose-Headers "Content-Length, ETag"
+		Access-Control-Max-Age 86400
+	}
+	header Vary Origin
+	@preflight method OPTIONS
+	header @preflight Access-Control-Allow-Methods "GET, HEAD"
+	respond @preflight 204
+
+	@glb path *.glb
+	header @glb Content-Type model/gltf-binary
+
+	# С версия в адреса (?v=… от config.js) — година и immutable; без версия — 7 дни (както R2 досега),
+	# защото подмяна на файл без нова версия иначе би останала стара за година.
+	@versioned query v=*
+	header @versioned Cache-Control "public, max-age=31536000, immutable"
+	@plain not query v=*
+	header @plain Cache-Control "public, max-age=604800"
+
+	root * /srv/heavy
+	file_server {
+		precompressed br gzip
+	}
+}

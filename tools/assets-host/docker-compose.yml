@@ -1,0 +1,24 @@
+# imperia-assets — услуга в TemidaRun (Coolify), проект „СТРОИТЕЛНА ИМПЕРИЯ“.
+# Данните: ~/imperia-assets/heavy на станцията (rsync от dist-heavy/ + готовите .br/.gz). Само за четене.
+services:
+  imperia-assets:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    volumes:
+      - /home/dimiter/imperia-assets/heavy:/srv/heavy:ro
+      - /home/dimiter/imperia-assets/Caddyfile:/etc/caddy/Caddyfile:ro
+    expose: ["80"]
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 128
+    read_only: true
+    tmpfs: [/tmp, /data, /config]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
