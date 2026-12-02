@@ -11,6 +11,7 @@ import { createPortLights } from './portlights.js';
 import { loadShipModels, hasShipModel, shipModel } from './shipmodels.js';
 import { STADIUMS, STADIUM_MAX_M } from './stadiums.js';   // известните стадиони на световното
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { ngHas, ngLoad, ngOld } from './nashigrad.js';   // 🏙️ nashi-grad
 import { makePlane, airTowerModel } from './airport.js';
 
 const mat = (c, r = 0.8, m = 0, e) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...(e ? { emissive: e, emissiveIntensity: 0 } : {}) });
@@ -324,7 +325,7 @@ export function buildCanal(group, deps, opts = {}) {
 
 // ---------------------------------------------------------------- национална болница
 const glbs = {};
-const loadGlb = url => glbs[url] || (glbs[url] = new Promise(res => new GLTFLoader().load(url, g => res(g.scene), undefined, () => res(null))));
+const loadGlb = url => glbs[url] || (glbs[url] = ngHas(url) ? ngLoad(url).then(g => g.scene, () => null) : new Promise(res => new GLTFLoader().load(ngOld(url), g => res(g.scene), undefined, () => res(null))));
 const loadHospital = () => loadGlb('assets/heavy/hospital/hospital.glb');
 // opts: { x, z, rot, scale, prog, sign } — същият парцел като университета (около 26×26 преди мащаба)
 export function buildHospital(group, deps, opts = {}) {

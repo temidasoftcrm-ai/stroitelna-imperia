@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { buildLandmark } from './landmarks.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { ngHas, ngLoad, ngOld } from './nashigrad.js';   // 🏙️ nashi-grad
 import { prepNightFloors } from './nightfloors.js';
 import { MESHY_SKY_NEW, meshyOfficePrep } from './meshysky.js';   // sky-cocoon
 import { feature } from './lab/feature.js';
@@ -66,7 +67,7 @@ function office2(kind) { seedN = 11 + kind.length * 7; const o = O2B[kind](); o.
   return { group: o.g, update(t, night = 0) { for (const m of o.glass) m.emissiveIntensity = 0.02 + 1.25 * night; for (const m of o.lit) m.emissiveIntensity = 0.08 + 1.8 * night; for (const m of o.blink) m.emissiveIntensity = (Math.sin(t * 3) > 0.5 ? 2 : 0.2) * (0.3 + night); } }; }
 // истински небостъргачи от Sketchfab (CC-BY, авторите са в CREDITS.txt и „📜 Автори“) — зареждат се при първо ползване
 const SKY = {}, skyLoad = {};
-const loadSky = k => skyLoad[k] || (skyLoad[k] = new Promise(res => new GLTFLoader().load(`assets/heavy/sky/${k}.glb`, g => { prepNightFloors(g.scene, 'sf-sky-' + k); if (MESHY_SKY_NEW[k]) meshyOfficePrep(g.scene); SKY[k] = g.scene; res(g.scene); }, undefined, () => res(null))));   // sky-cocoon: изпечените прозорци + Beacon/Accent   // нощем — като същите небостъргачи в града (nightfloors.js)
+const loadSky = k => skyLoad[k] || (skyLoad[k] = ngHas(`assets/heavy/sky/${k}.glb`) ? ngLoad(`assets/heavy/sky/${k}.glb`).then(g => { SKY[k] = g.scene; return g.scene; }, () => null) : new Promise(res => new GLTFLoader().load(ngOld(`assets/heavy/sky/${k}.glb`), g => { prepNightFloors(g.scene, 'sf-sky-' + k); if (MESHY_SKY_NEW[k]) meshyOfficePrep(g.scene); SKY[k] = g.scene; res(g.scene); }, undefined, () => res(null))));   // sky-cocoon: изпечените прозорци + Beacon/Accent   // нощем — като същите небостъргачи в града (nightfloors.js)
 
 export const STYLE_LV = 7, STYLE_COST = 50000;
 export const OFFICE_STYLES = [
