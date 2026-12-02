@@ -3,7 +3,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 // Витрина: една кола от nash_koli17.py с материалите от играта (атлас koli15, боята koliboya.js) — ?f=sedan_bql_80 ?v=p34|z34|bok ?dir=koli17
-import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { koliBoya } from '../koliboya.js';
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { koliBoya } from '../koliboya.js'; import { setPlates } from '../koliplates.js';
 const Q = new URLSearchParams(location.search), F = Q.get('f') || 'sedan_bql_80', V = Q.get('v') || 'p34', DIR = Q.get('dir') || 'koli17', W = 1200, H = 800;
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; document.body.appendChild(r.domElement);
 const sc = new THREE.Scene(); sc.background = new THREE.Color(0xc4d2de); sc.add(new THREE.HemisphereLight(0xdfe8ff, 0x6a6050, 1.15));
@@ -11,17 +11,37 @@ const sun = new THREE.DirectionalLight(0xfff2dd, 2.5); sun.position.set(12, 18, 
 const g0 = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 0.95 })); g0.rotation.x = -Math.PI / 2; g0.receiveShadow = true; sc.add(g0);
 const tl = new THREE.TextureLoader(), T = await tl.loadAsync('../assets/nashi/atlas_koli' + (Q.get('at') || '17') + '.webp'), N = await tl.loadAsync('../assets/nashi/atlas_koli' + (Q.get('at') || '17') + '_n.webp'); T.flipY = N.flipY = false; T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = 8;
 const D = new THREE.MeshStandardMaterial({ map: T, normalMap: N, roughness: 0.5 }), G = new THREE.MeshStandardMaterial({ map: T, transparent: true, depthWrite: false, roughness: 0.1, metalness: 0 }), Sj = new THREE.MeshBasicMaterial({ color: 0, map: T, transparent: true, depthWrite: false });
-const g = await new GLTFLoader().loadAsync(`../assets/nashi/${DIR}/${Q.get('pre') || 'np_kola17_'}${F}.glb`); let tris = 0;
-g.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const n = o.material.name; if (n === 'detajli') o.material = D; else if (n === 'steklo') { o.material = G; o.castShadow = false; } else if (n === 'sjanka') { o.material = Sj; o.castShadow = false; } else if (n === 'boya') o.material = koliBoya(THREE, o.material, T, N); tris += o.geometry.index ? o.geometry.index.count / 3 : 0; });
+const glT = (THREE, env) => new THREE.MeshPhysicalMaterial({ name: 'nash_koli_steklo_t', color: 0x1c2630, transparent: true, opacity: 0.62, roughness: 0.04, metalness: 0, specularIntensity: 1, ior: 1.5, envMap: env, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide });   // тонирано стъкло: ~60 %, френел (огледално под ъгъл)
+const skyEnv = (THREE, R, night) => { const es = new THREE.Scene(); const g = new THREE.SphereGeometry(50, 32, 16); const col = []; const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 50; const c = y > 0 ? new THREE.Color(0xe8eef3).lerp(new THREE.Color(0x8fb4d8), Math.min(1, y * 1.6)) : new THREE.Color(0xc8ccd0).lerp(new THREE.Color(0x4a4d52), Math.min(1, -y * 3)); if (night) c.multiplyScalar(0.12); col.push(c.r, c.g, c.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); es.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const pm = new THREE.PMREMGenerator(R); const t = pm.fromScene(es, 0.02).texture; pm.dispose(); return t; };   // небесен градиент → отражения (боя, стъкло)
+const g = await new GLTFLoader().loadAsync(Q.get('url') ? '../' + Q.get('url') : `../assets/nashi/${DIR}/${Q.get('pre') || 'np_kola17_'}${F}.glb`); let tris = 0;
+g.scene.traverse(o => { if (!o.isMesh) return; if (Q.get('red') && new RegExp(Q.get('red')).test(o.name + ':' + o.material.name)) o.userData.red = 1; o.castShadow = o.receiveShadow = true; if (/^salon/.test(o.name)) { o.castShadow = o.receiveShadow = false; if (Q.get('sal') === '0') o.visible = false; if (Q.get('sal') === 'r') o.userData.red = 1; } const n = o.material.name; if (n === 'detajli') o.material = D; else if (n === 'steklo_t') { o.userData.glt = 1; o.castShadow = false; if (Q.get('gl') === '0') o.visible = false; } else if (n === 'steklo') { o.material = G; o.castShadow = false; if (Q.get('gl') === '0') o.visible = false; } else if (n === 'sjanka') { o.material = Sj; o.castShadow = false; } else if (n === 'boya') o.material = koliBoya(THREE, o.material, T, N); tris += o.geometry.index ? o.geometry.index.count / 3 : 0; });
+{ const envT = skyEnv(THREE, r, false), mT = glT(THREE, envT); g.scene.traverse(o => { if (o.userData.glt) { o.material = mT; o.renderOrder = 2; } }); }
+g.scene.traverse(o => { if (o.userData.red) o.material = new THREE.MeshBasicMaterial({ color: 0xff0000 }); });
+if (Q.get('env') !== '0') { const env = skyEnv(THREE, r, false); g.scene.traverse(o => { if (!o.isMesh) return; const m = o.material; if (m && (m.isMeshPhysicalMaterial || m === G)) { m.envMap = env; m.envMapIntensity = m === G ? 1.0 : 0.8; m.needsUpdate = true; } }); }
+setPlates(THREE, g.scene, +(Q.get('nr') || [...F].reduce((h, c) => h * 31 + c.charCodeAt(0) >>> 0, 7))); if (Q.get('sil')) { sc.background = new THREE.Color(0xffffff); g0.visible = false; const sm = new THREE.MeshBasicMaterial({ color: new THREE.Color('#' + Q.get('sil')) }); g.scene.traverse(o => { if (o.isMesh) { o.material = o.material === Sj ? new THREE.MeshBasicMaterial({ visible: false }) : sm; } }); }   // силует (за наслагването на профилите)
 sc.add(g.scene); const bb = new THREE.Box3().setFromObject(g.scene), sz = bb.getSize(new THREE.Vector3()), Lh = sz.z / 2;
-const cam = new THREE.PerspectiveCamera(30, W / H, 0.05, 500), k = Math.max(1, sz.z / 4.5);
+const cam = new THREE.PerspectiveCamera(30, W / H, 0.05, 500), k = Q.get('k') ? +Q.get('k') : Math.max(1, sz.z / 4.5);
 if (V === 'p34') { cam.position.set(4.4 * k, 1.5 * k, Lh + 4.6 * k); cam.lookAt(0, sz.y * 0.42, Lh * 0.25); }
 else if (V === 'z34') { cam.position.set(4.4 * k, 1.7 * k, -Lh - 4.6 * k); cam.lookAt(0, sz.y * 0.42, -Lh * 0.25); }
 else if (V === 'gore') { cam.position.set(0.01, 11 * k, 0.6); cam.lookAt(0, 0, 0.6); }
 else if (V === 'pred') { cam.position.set(0, 1.2 * k, Lh + 7 * k); cam.lookAt(0, sz.y * 0.5, 0); }
+else if (V === 'fpk') { cam.position.set(0.9, 0.9, Lh + 1.9); cam.lookAt(0.2, 0.55, Lh - 0.2); }
+else if (V === 'fzk') { cam.position.set(0.9, 0.95, -Lh - 1.9); cam.lookAt(0.2, 0.6, -Lh + 0.2); }
+else if (V === 'fp') { cam.position.set(0, 1.5, Lh + 6.5); cam.lookAt(0, 0.7, 0); }
+else if (V === 'fz') { cam.position.set(0, 1.5, -Lh - 6.5); cam.lookAt(0, 0.7, 0); }
+else if (V === 'fl') { cam.position.set(7.5, 1.5, 0); cam.lookAt(0, 0.7, 0); }
+else if (V === 'fd') { cam.position.set(-7.5, 1.5, 0); cam.lookAt(0, 0.7, 0); }
+else if (V === 'kp') { cam.position.set(3.2, 0.45, Lh * 0.6); cam.lookAt(0, 0.35, Lh * 0.6); }
+else if (V === 'kz') { cam.position.set(3.2, 0.45, -Lh * 0.55); cam.lookAt(0, 0.35, -Lh * 0.55); }
+else if (V === 'zad') { cam.position.set(-1.6, 1.05, -Lh - 2.2); cam.lookAt(-0.2, 0.55, -Lh + 0.4); }
+else if (V === 'vrati') { cam.position.set(4.2, 1.25, 0.6); cam.lookAt(0, 0.6, 0.1); }
+else if (V === 'kolelo') { cam.position.set(2.7, 0.95, Lh * 0.32 + 1.9); cam.lookAt(0.8, 0.4, Lh * 0.32); }
 else if (V === 'v54') { cam.position.set(-3.4, 3.1, Lh * 0.25 + 2.6); cam.lookAt(0.1, 0.95, Lh * 0.05); }
 else if (V === 'v53') { cam.position.set(-1.9, 1.5, Lh * 0.2 + 2.3); cam.lookAt(-0.1, 1.08, Lh * 0.12); }
 else if (V === 'blizo') { cam.position.set(2.2, 1.75, Lh * 0.15 + 2.0); cam.lookAt(0.6, 1.1, Lh * 0.12); }
-else { cam.position.set(9 * k, 1.4 * k, 0); cam.lookAt(0, sz.y * 0.42, 0); }
-r.compile(sc, cam); r.render(sc, cam); await new Promise(q => requestAnimationFrame(q)); r.render(sc, cam); window.__done = { tris, sz: sz.toArray().map(v => +v.toFixed(2)) };
+else { cam.position.set(9 * k, Q.get('k') ? 0.8 : 1.4 * k, 0); cam.lookAt(0, Q.get('k') ? 0.8 : sz.y * 0.42, 0); }
+r.compile(sc, cam); r.render(sc, cam); await new Promise(q => requestAnimationFrame(q)); r.render(sc, cam); cam.updateMatrixWorld(); const pj = v => { const q = v.clone().project(cam); return [+((q.x + 1) / 2 * W).toFixed(1), +((1 - q.y) / 2 * H).toFixed(1)]; }; window.__done = { tris, sz: sz.toArray().map(v => +v.toFixed(2)), p0: pj(new THREE.Vector3(0, 0, 0)), pz: pj(new THREE.Vector3(0, 0, 1)), py: pj(new THREE.Vector3(0, 1, 0)) };
 </script>

@@ -69,6 +69,7 @@ function loadMoreCars(load, A) {
   return Promise.all(Object.entries(CAR_POOL).map(([k, [len]]) => load('assets/heavy/cars/cv-' + k + '.glb').then(g => {
     litMats(g.scene); g.scene.traverse(o => { if (o.isMesh) { o.castShadow = false; if (o.material && o.material.metalness > 0.5) o.material.metalness = 0.3; } });
     const sc = wrap(g.scene, 0, M_PER); addCarLights(sc, null); A['sf-cv-' + k] = { scene: sc };   /* файловете вече са в метри (len — за таблицата) */
+    if (g.varList) { const vs = g.varList.map(v => { litMats(v); v.traverse(o => { if (o.isMesh) o.castShadow = false; }); const w = wrap(v, 0, M_PER); addCarLights(w, null); return w; }); A['sf-cv-' + k].variants = [sc, ...vs]; }   /* 🚗 nashi-sedani: 5-те наши седана — редуват се (model) */
     if (g.stil80) { litMats(g.stil80); g.stil80.traverse(o => { if (o.isMesh) o.castShadow = false; }); const s8 = wrap(g.stil80, 0, M_PER); addCarLights(s8, null); A['sf-cv-' + k].variants = [sc, s8, sc, sc, s8, sc, sc, sc, s8, sc]; }   /* 🚗 nashi-koli v17: смес — 3 от 10 в стил 80-те, 7 модерни (model() ги редува) */
   }).catch(e => console.warn('cars-more', k, e))));
 }

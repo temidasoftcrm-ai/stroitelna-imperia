@@ -1,4 +1,5 @@
 import { koliBoya } from './koliboya.js';
+import { setPlates } from './koliplates.js';   // 🚗 nashi-koli v18: регистрационните номера
 import { NASHI_SGR2, BENZ_VAR, BENZ_SZ, tyrgMat, loadBenz, NASHI_TYRG, TYRG2, tyrg2Mat, loadTyrg2, tyrgSwap, NASHI_OFIS, OFISI, ofisMat, loadOfis, ofisSwap, OF_SVALENI, OF_ZA } from './nashityrg.js';   // ⛽ nashi-sgradi2: нашите бензиностанции   // 🚗 v8: боята на нашите коли (лак + отблясък по горните ръбове; ?nashi_boya=0 — без)
 import * as THREE from 'three';
 import { canvasTex, drawable, texGuard } from './texdata.js';
@@ -680,15 +681,30 @@ const NASHI_KOLI = params.get('nashi_koli') === '1', KOLI_MAP = Object.fromEntri
 }).map(([k, v]) => [`assets/heavy/${k}.glb`, v]));
 let KOLI_DET = null; const KOLI_BOYA = params.get('nashi_boya') !== '0';
 let KOLI_TEX = null, KOLI_MIG = null, KOLI_NM = null, KOLI_GL = null, KOLI_SJ = null;
-const KOLI17 = params.get('koli_v') !== '7';   // 🚗 v17 (2.12): всички коли от nash_koli17.py — колоните в боята; леките в два стила (80-те / модерен), в града смес 30 / 70 (?koli_v=7 — старите v7 + комбито v15)
+const KOLI17 = params.get('koli_v') !== '7', KOLI_V = ['17', '18'].includes(params.get('koli_v')) ? params.get('koli_v') : '19';   // v19 (2.12): два нови набора профили по пропорциите (80-те и модерни); ?koli_v=18/17 — предишните;   // 🚗 v18 (2.12): модерното купе, номерата по сийд, автобусът, без дъгите на калниците (?koli_v=17 — одобреният v17); v17 (2.12): всички коли от nash_koli17.py — колоните в боята; леките в два стила (80-те / модерен), в града смес 30 / 70 (?koli_v=7 — старите v7 + комбито v15)
 const KOLI_STIL = new Set(['sedan', 'hatch', 'kombi', 'suv', 'pikap']);
-let K17 = null; const k17Mats = () => K17 || (K17 = (() => { const tl = new THREE.TextureLoader(), T = tl.load('assets/nashi/atlas_koli17.webp'), N = tl.load('assets/nashi/atlas_koli17_n.webp'); T.flipY = N.flipY = false; T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = 4;
+let K17 = null; const k17Mats = () => K17 || (K17 = (() => { const tl = new THREE.TextureLoader(), T = tl.load(`assets/nashi/atlas_koli${KOLI_V === '19' ? '19' : '17'}.webp`), N = tl.load(`assets/nashi/atlas_koli${KOLI_V === '19' ? '19' : '17'}_n.webp`); T.flipY = N.flipY = false; T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = 4;
   return { T, N, D: new THREE.MeshStandardMaterial({ name: 'nash_koli_det', map: T, normalMap: N, roughness: 0.5 }), G: new THREE.MeshStandardMaterial({ name: 'nash_koli_steklo', map: T, transparent: true, depthWrite: false, roughness: 0.1, metalness: 0 }), Sj: new THREE.MeshBasicMaterial({ name: 'nash_koli_sjanka', color: 0, map: T, transparent: true, depthWrite: false }), M: new THREE.MeshBasicMaterial({ name: 'nash_koli_migach', color: 0xffa020 }) }; })());
 const k17Prep = g => { const m = k17Mats(), mig = []; g.scene.traverse(o => { if (!o.isMesh) return; const n = o.material.name; if (n === 'detajli') o.material = m.D; else if (n === 'steklo') { o.material = m.G; o.castShadow = false; } else if (n === 'sjanka') { o.material = m.Sj; o.castShadow = false; o.receiveShadow = false; o.renderOrder = -1; } else if (n === 'boya') o.material = KOLI_BOYA ? koliBoya(THREE, o.material, m.T, m.N) : Object.assign(o.material, { map: m.T, normalMap: m.N }); if (/^migach_/.test(o.name)) mig.push(o); });
   for (const o of mig) { const b = o.clone(); b.material = m.M; b.name = 'lamp_blink_' + o.name.slice(7); b.userData.lamp = 'blink'; b.userData.side = o.name.endsWith('L') ? 'L' : 'R'; b.visible = false; o.parent.add(b); }   // мигачът: светещо копие (traffic.js / hwtraffic.js го палят)
-  return g; };
-const koliLoad = url => { const k = NASHI_KOLI && KOLI_MAP[url]; if (!k) return load(url);
-  if (KOLI17) { const kind = k.split('_')[0], f = s => load(`assets/nashi/koli17/np_kola17_${k}${s}.glb`).then(k17Prep);
+  setPlates(THREE, g.scene, 0); return g; };
+let koliSeed = 0;   // 🚗 v18: номерата — по реда на появата на колата (сийд)
+// 🚗 nashi-sedani (одобрено 2.12, по подразбиране; ?sedani=staro — свалените от assets/_svaleni/cars): 5-те НАШИ седана (blender/nash_prerisuvka.py v1–v5:
+// „Велес Аура“, „Орбис Стрела“, „Сокол Класик“, „Кария Т4“, „Нова Е“) вместо свалените Logan/Octavia/Лада 2107/Москвич — всеки от тях става 5 варианта,
+// които model() редува (всички 5 се срещат навсякъде); стъклото steklo_t (тонирано, френел), салонът без сенки, боята по вида (koliboya.js: finish)
+const SEDANI = params.get('sedani') !== 'staro', SEDAN_URLS = new Set(['logan', 'octavia', 'lada2107', 'moskvich'].map(k => `assets/heavy/cars/cv-${k}.glb`));
+let SEDANI_P = null, GLT = null;
+const sedanGlass = () => GLT || (GLT = (() => { let env = null; try { const es = new THREE.Scene(), gg = new THREE.SphereGeometry(50, 24, 12), col = [], P = gg.attributes.position;
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i) / 50, c = y > 0 ? new THREE.Color(0xe8eef3).lerp(new THREE.Color(0x8fb4d8), Math.min(1, y * 1.6)) : new THREE.Color(0xc8ccd0).lerp(new THREE.Color(0x4a4d52), Math.min(1, -y * 3)); col.push(c.r, c.g, c.b); }
+  gg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); es.add(new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const pm = new THREE.PMREMGenerator(renderer); env = pm.fromScene(es, 0.02).texture; pm.dispose(); } catch (e) { console.warn('sedani env', e); }
+  return new THREE.MeshPhysicalMaterial({ name: 'nash_koli_steklo_t', color: 0x1c2630, transparent: true, opacity: 0.62, roughness: 0.04, metalness: 0, ior: 1.5, envMap: env, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide }); })());
+const sedanPrep = g => { k17Prep(g); g.scene.traverse(o => { if (!o.isMesh) return; if (o.material && o.material.name === 'steklo_t') { o.material = sedanGlass(); o.castShadow = false; o.renderOrder = 2; } if (/^salon/.test(o.name)) o.castShadow = o.receiveShadow = false; }); g.scene.userData.nashSedan = 1; return g; };
+const sedaniLoad = () => (SEDANI_P || (SEDANI_P = Promise.all([1, 2, 3, 4, 5].map(i => load(`assets/nashi/pre/np_pre_sedanmod_v${i}.glb`).then(sedanPrep)))))
+  .then(L => { const S0 = L.map(g => g.scene.clone(true)); return { scene: S0[0], varList: S0.slice(1) }; });   // всеки свален седан — свое копие на петте
+const koliLoad = url => { if (SEDAN_URLS.has(url)) return SEDANI ? sedaniLoad() : load(url.replace('assets/heavy/cars/', 'assets/_svaleni/cars/'));
+  const k = NASHI_KOLI && KOLI_MAP[url]; if (!k) return load(url);
+  if (KOLI17) { const kind = k.split('_')[0], f = s => load(`assets/nashi/koli${KOLI_V}/np_kola${KOLI_V}_${k}${s}.glb`).then(k17Prep);
     if (!KOLI_STIL.has(kind)) return f('');
     return Promise.all([f('_mod'), f('_80')]).then(([gm, g8]) => { g8.scene.traverse(o => { o.userData.stil = '80'; }); gm.stil80 = g8.scene; return gm; }); }   // модерният — основният; 80-те — вариант (vehmodels: смес 3 от 10)
   const KV = '15'; if (k === 'kombi_zelen') return load(`assets/nashi/koli${KV}/np_kola${KV}_${k}.glb`).then(g => {   // зеленото комби — еталонът (v15: нос от края на 80-те, стъкла, тапицерия), със собствен атлас
@@ -3446,6 +3462,7 @@ function addCar() {
   const o = bus ? model(bus, 1) : cv ? model(cv, 1) : sf ? model('sf-car-' + (L => { const ok = L.filter(n => A['sf-car-' + n]); return pick(ok.length ? ok : ['Sedan']); })(r < 0.04 ? (feature('emerg-home') ? (patrolOn() ? ['Sedan', 'Hatchback', 'SUV'] : ['Police_Sedan']) : ['Ambulance', 'Police_Sedan', 'Police_SUV', 'Firetruck']) : r < 0.1 ? ['Bus', 'Truck', 'Van'] : ['Sedan', 'Hatchback', 'SUV', 'Pickup', 'Taxi', 'Sedan', 'Hatchback', 'SUV', 'Muscle', 'Muscle_2', 'Sports', 'Roadster', 'Taxi', 'Taxi', 'Taxi', 'Limousine']), 1)
     : null;   /* №2 (55): без детски коли — докато истинските не са заредени, кола не тръгва */
   if (!o) return;
+  if (cv && ((NASHI_KOLI && KOLI17) || (SEDANI && /^sf-cv-(logan|octavia|lada2107|moskvich)$/.test(cv)))) setPlates(THREE, o, ++koliSeed);   // 🚗 v18: различен номер на всяка кола
   if (feature('emerg-home') && /Police/.test(o.userData.src || '')) { o.userData.patrol = 1; o.traverse(m => { if (m === o || m.userData.isCar) m.userData.noBeacons = 1; }); }   // #11: патрулката — без буркани
   scene.add(o);
   const rp = roadPoint();
