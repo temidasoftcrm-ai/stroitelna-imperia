@@ -198,6 +198,7 @@ function winIslands(geo) {   // blk-night2: всяко отделно парче
   geo.setAttribute('nfWin', new THREE.BufferAttribute(w, 3));
 }
 export function prepNightFloors(root, name) {
+  if (root && root.userData && root.userData.nashiGrad) return;   // 🏙️ nashi-grad: нашите сгради светят от нощната карта на атласа
   if (!MODE[name] || !feature(FEAT[name] || 'night-floors')) return;
   if (name === 'sf-blk-modoffice' && BLK(name) && feature('blk-night2') && !root.getObjectByName('nfPanes')) {   // кулата: етажите са рамки с отвори (4 на стена) зад тъмно стъкло — в отворите плоскости, които нощем светят
     const PAL = ['#ff9438', '#ffbd6b', '#f2d9b3', '#b3ccff', '#ffa94d', '#ffd08a', '#000', '#000', '#000', '#000', '#000', '#5d75ff'], cv = document.createElement('canvas'); cv.width = PAL.length; cv.height = 1;   // като blk-night: кехлибарено, жълто, топло/хладно бяло, телевизор; ~40% тъмни

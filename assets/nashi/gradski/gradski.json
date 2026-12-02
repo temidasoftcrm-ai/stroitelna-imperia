@@ -1,0 +1,390 @@
+[
+ {
+  "rol": "gradska_kashta",
+  "region": "eu",
+  "floors": 4,
+  "zamenya": [
+   "pp-townhouse"
+  ],
+  "name": "gradska_kashta_eu_01",
+  "seed": 1,
+  "stil": "me",
+  "w": 14.2,
+  "d": 11.7,
+  "h": 14.7,
+  "tris": 240,
+  "lod1": 38,
+  "kb": 7.2,
+  "kb_lod1": 3.0
+ },
+ {
+  "rol": "gradska_kashta",
+  "region": "eu",
+  "floors": 4,
+  "zamenya": [
+   "pp-townhouse",
+   "pp-green"
+  ],
+  "name": "gradska_kashta_eu_02",
+  "seed": 2,
+  "stil": "mp",
+  "w": 8.0,
+  "d": 13.7,
+  "h": 16.02,
+  "tris": 204,
+  "lod1": 30,
+  "kb": 6.3,
+  "kb_lod1": 2.8
+ },
+ {
+  "rol": "zhilishtna_tuhlena",
+  "region": "eu",
+  "floors": 5,
+  "zamenya": [
+   "townhouse",
+   "pp-burhouse",
+   "pp-bigbld"
+  ],
+  "name": "zhilishtna_eu_01",
+  "seed": 3,
+  "stil": "tk",
+  "w": 18.9,
+  "d": 14.9,
+  "h": 21.1,
+  "tris": 386,
+  "lod1": 42,
+  "kb": 9.5,
+  "kb_lod1": 3.1
+ },
+ {
+  "rol": "zhilishtna_tuhlena",
+  "region": "eu",
+  "floors": 6,
+  "zamenya": [
+   "townhouse",
+   "pp-townhouse"
+  ],
+  "name": "zhilishtna_eu_02",
+  "seed": 4,
+  "stil": "me",
+  "w": 22.1,
+  "d": 16.45,
+  "h": 24.23,
+  "tris": 378,
+  "lod1": 54,
+  "kb": 8.6,
+  "kb_lod1": 3.3
+ },
+ {
+  "rol": "aglova_magazin",
+  "region": "all",
+  "floors": 5,
+  "zamenya": [
+   "pp-redcorner",
+   "n1st",
+   "pp-green"
+  ],
+  "name": "aglova_eu_01",
+  "seed": 5,
+  "stil": "mp",
+  "w": 19.8,
+  "d": 17.8,
+  "h": 22.25,
+  "tris": 363,
+  "lod1": 93,
+  "kb": 9.6,
+  "kb_lod1": 4.2
+ },
+ {
+  "rol": "gradska_kashta",
+  "region": "us",
+  "floors": 3,
+  "zamenya": [
+   "pp-brown",
+   "pp-redcorner"
+  ],
+  "name": "gradska_kashta_us_01",
+  "seed": 6,
+  "stil": "tc",
+  "w": 6.6,
+  "d": 14.71,
+  "h": 10.9,
+  "tris": 158,
+  "lod1": 52,
+  "kb": 5.6,
+  "kb_lod1": 3.3
+ },
+ {
+  "rol": "gradska_kashta",
+  "region": "us",
+  "floors": 4,
+  "zamenya": [
+   "pp-green",
+   "pp-burhouse"
+  ],
+  "name": "gradska_kashta_us_02",
+  "seed": 7,
+  "stil": "tc",
+  "w": 7.7,
+  "d": 16.2,
+  "h": 16.35,
+  "tris": 234,
+  "lod1": 52,
+  "kb": 6.6,
+  "kb_lod1": 3.2
+ },
+ {
+  "rol": "brownstone",
+  "region": "us",
+  "floors": 4,
+  "zamenya": [
+   "brooklyn",
+   "pp-sfhouse"
+  ],
+  "name": "brownstone_01",
+  "seed": 8,
+  "stil": "bs",
+  "w": 6.8,
+  "d": 18.12,
+  "h": 13.0,
+  "tris": 236,
+  "lod1": 52,
+  "kb": 7.4,
+  "kb_lod1": 3.3
+ },
+ {
+  "rol": "brownstone",
+  "region": "us",
+  "floors": 4,
+  "zamenya": [
+   "brooklyn"
+  ],
+  "name": "brownstone_02",
+  "seed": 9,
+  "stil": "bs",
+  "w": 7.69,
+  "d": 17.8,
+  "h": 12.5,
+  "tris": 242,
+  "lod1": 44,
+  "kb": 7.3,
+  "kb_lod1": 3.2
+ },
+ {
+  "rol": "walkup",
+  "region": "us",
+  "floors": 5,
+  "zamenya": [
+   "pp-apart",
+   "pp-sfhouse",
+   "lenox"
+  ],
+  "name": "walkup_us_01",
+  "seed": 10,
+  "stil": "tc",
+  "w": 12.3,
+  "d": 19.48,
+  "h": 22.9,
+  "tris": 414,
+  "lod1": 78,
+  "kb": 10.8,
+  "kb_lod1": 3.9
+ },
+ {
+  "rol": "zhilishtna_tuhlena",
+  "region": "us",
+  "floors": 6,
+  "zamenya": [
+   "lenox",
+   "n1st",
+   "midwest"
+  ],
+  "name": "zhilishtna_us_01",
+  "seed": 11,
+  "stil": "tk",
+  "w": 22.3,
+  "d": 21.5,
+  "h": 26.55,
+  "tris": 546,
+  "lod1": 88,
+  "kb": 12.8,
+  "kb_lod1": 4.2
+ },
+ {
+  "rol": "aglova_magazin",
+  "region": "us",
+  "floors": 3,
+  "zamenya": [
+   "brickshop",
+   "pp-redcorner",
+   "n1st"
+  ],
+  "name": "aglova_us_01",
+  "seed": 12,
+  "stil": "tc",
+  "w": 25.45,
+  "d": 13.45,
+  "h": 13.5,
+  "tris": 257,
+  "lod1": 67,
+  "kb": 7.7,
+  "kb_lod1": 3.9
+ },
+ {
+  "rol": "banka_obshtestvena",
+  "region": "all",
+  "floors": 2,
+  "zamenya": [
+   "oldbank",
+   "pp-bigbld"
+  ],
+  "name": "banka_01",
+  "seed": 13,
+  "stil": "ka",
+  "w": 20.7,
+  "d": 27.3,
+  "h": 14.2,
+  "tris": 382,
+  "lod1": 92,
+  "kb": 10.8,
+  "kb_lod1": 4.4
+ },
+ {
+  "rol": "banka_obshtestvena",
+  "region": "all",
+  "floors": 3,
+  "zamenya": [
+   "washst",
+   "montgomery",
+   "pp-bigbld"
+  ],
+  "name": "obshtestvena_01",
+  "seed": 14,
+  "stil": "ka",
+  "w": 27.9,
+  "d": 18.1,
+  "h": 24.27,
+  "tris": 317,
+  "lod1": 77,
+  "kb": 8.3,
+  "kb_lod1": 4.0
+ },
+ {
+  "rol": "sredna_moderna",
+  "region": "eu",
+  "floors": 9,
+  "zamenya": [
+   "hirise",
+   "nyhirise",
+   "montgomery"
+  ],
+  "name": "sredna_01",
+  "seed": 15,
+  "stil": "mo",
+  "w": 24.0,
+  "d": 15.7,
+  "h": 30.6,
+  "tris": 1190,
+  "lod1": 78,
+  "kb": 26.1,
+  "kb_lod1": 3.6
+ },
+ {
+  "rol": "sredna_moderna",
+  "region": "all",
+  "floors": 12,
+  "zamenya": [
+   "montgomery",
+   "office1",
+   "nyhirise"
+  ],
+  "name": "sredna_02",
+  "seed": 16,
+  "stil": "mt",
+  "w": 19.2,
+  "d": 19.2,
+  "h": 40.8,
+  "tris": 892,
+  "lod1": 126,
+  "kb": 20.7,
+  "kb_lod1": 4.9
+ },
+ {
+  "rol": "visoka",
+  "region": "all",
+  "floors": 16,
+  "zamenya": [
+   "hirise",
+   "nyhirise"
+  ],
+  "name": "visoka_01",
+  "seed": 17,
+  "stil": "mo",
+  "w": 24.0,
+  "d": 22.0,
+  "h": 54.1,
+  "tris": 1638,
+  "lod1": 134,
+  "kb": 32.0,
+  "kb_lod1": 4.2
+ },
+ {
+  "rol": "visoka",
+  "region": "us",
+  "floors": 20,
+  "zamenya": [
+   "nyhirise",
+   "hirise",
+   "office4"
+  ],
+  "name": "visoka_02",
+  "seed": 18,
+  "stil": "st",
+  "w": 21.6,
+  "d": 21.6,
+  "h": 74.6,
+  "tris": 1182,
+  "lod1": 176,
+  "kb": 21.5,
+  "kb_lod1": 5.2
+ },
+ {
+  "rol": "ofis",
+  "region": "all",
+  "floors": 6,
+  "zamenya": [
+   "office1",
+   "office3"
+  ],
+  "name": "ofis_01",
+  "seed": 19,
+  "stil": "ol",
+  "w": 21.12,
+  "d": 17.66,
+  "h": 25.2,
+  "tris": 470,
+  "lod1": 86,
+  "kb": 11.1,
+  "kb_lod1": 3.9
+ },
+ {
+  "rol": "ofis",
+  "region": "all",
+  "floors": 8,
+  "zamenya": [
+   "office3",
+   "office4",
+   "office1"
+  ],
+  "name": "ofis_02",
+  "seed": 20,
+  "stil": "st",
+  "w": 24.6,
+  "d": 21.6,
+  "h": 33.3,
+  "tris": 621,
+  "lod1": 89,
+  "kb": 14.2,
+  "kb_lod1": 4.1
+ }
+]

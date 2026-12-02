@@ -1,0 +1,79 @@
+// nashigrad.js — 🏙️ nashi-grad (2.12): НАШИТЕ градски сгради (blender/nash_gradski.py), модерни небостъргачи (nash_neboster.py) и арт деко
+// за Ню Йорк (nash_artdeko.py) вместо свалените (assets/heavy/blocks2, sky, ny). Подмяната е при ЗАРЕЖДАНЕТО: щом играта поиска сваления файл,
+// получава наша сграда със същото име — всичко останало (размери SKY_H, избор, парцели) остава както е. Без флага — свалените.
+// Всяка група — 1 материал (атлас + нощна карта); нощем: прозорците гаснат постепенно с часа (alpha на нощната карта = група 0–1,
+// 1 = свети винаги: корони, лоби, неон), авиационните светлини avia_* мигат, стъклото на небостъргачите отразява небето (orm карта).
+import * as THREE from 'three';
+
+const P = new URLSearchParams(location.search);
+export const NG_ON = P.get('nashi_grad') !== '0';   // одобрено 2.12 — по подразбиране; ?nashi_grad=0 — свалените (от assets/_svaleni)
+const BASE = 'assets/nashi/';
+const GROUPS = {
+  gradski: { json: 'gradski.json', atlas: 'atlas_gradski', winK: 0.95, key: 'zamenya' },
+  neboster: { json: 'neboster.json', atlas: 'atlas_neboster', winK: 1.4, orm: true },
+  artdeko: { json: 'artdeko.json', atlas: 'atlas_artdeko', winK: 1.4, key: 'zamenq' },
+};
+// неботстъргачите: кой свален файл → коя наша (по роля; от доклада на генератора)
+const NEB_ZA = { 'sky-blue': 'neb_sin', gold: 'neb_zlato', gold2: 'neb_zlato', 'sky-white': 'neb_srebro', 'sky-violet': 'neb_violet', 'sky-warm': 'neb_toplo',
+  bluespire: 'neb_shpil', blue: 'neb_shpil', twin: 'neb_dvoini', ny256: 'neb_stapala', skyspire: 'neb_usukana', skyspire2: 'neb_usukana', cocoon: 'neb_usukana',
+  usb: 'neb_korona', nightres: 'neb_jilishte', sing: 'neb_jilishte', rand: 'neb_rebra', night: 'neb_rebra' };
+export const NG_U = { k: { value: 1 }, t: { value: 0 }, n: { value: 0 } };   // n — нощта 0…1 (светенето идва от шейдъра — копията на материала в сливанията на играта светят също)   // k — каква част от прозорците още свети (по часа); t — време (мигането)
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+let ENV = null; export function ngSetEnv(tex) { ENV = tex; for (const g in MATS) if (GROUPS[g].orm && MATS[g]) { MATS[g].envMap = tex; MATS[g].needsUpdate = true; } }
+const MATS = {}, AVIA = new THREE.MeshBasicMaterial({ name: 'ng_avia', color: 0xff2a1a });
+AVIA.onBeforeCompile = sh => { sh.uniforms.ngT = NG_U.t; sh.fragmentShader = 'uniform float ngT;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= 0.25 + 0.75 * step(0.55, fract(ngT * 0.8));\n#include <opaque_fragment>'); };
+AVIA.customProgramCacheKey = () => 'ng_avia';
+const HOOKS = []; export function ngOnMat(f) { HOOKS.push(f); for (const g in MATS) f(MATS[g]); }   // играта: нощем — dayNight.winMats (и за материалите, създадени по-късно)
+export function ngMat(g) {
+  if (MATS[g]) return MATS[g];
+  const G = GROUPS[g], tl = new THREE.TextureLoader(), map = tl.load(BASE + g + '/' + G.atlas + '.webp'), em = tl.load(BASE + g + '/' + G.atlas + '_nosht.webp');
+  for (const t of [map, em]) { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
+  const m = new THREE.MeshStandardMaterial({ name: 'nash_' + g, map, emissiveMap: em, emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.85, metalness: 0 });   // emissiveIntensity > 0 — иначе three махa емисията от шейдъра; силата идва от ngN
+  if (G.orm) { const o = tl.load(BASE + g + '/' + G.atlas + '_orm.webp'); o.flipY = false; m.roughnessMap = m.metalnessMap = o; m.roughness = 1; m.metalness = 1; m.envMapIntensity = 0.9; if (ENV) m.envMap = ENV; }
+  m.onBeforeCompile = sh => {   // гасене с часа: прозорецът свети, докато alpha на нощната карта ≥ 1 − k
+    sh.uniforms.ngK = NG_U.k; sh.uniforms.ngN = NG_U.n;
+    sh.fragmentShader = 'uniform float ngK;\nuniform float ngN;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
+      '#ifdef USE_EMISSIVEMAP\n vec4 ngE = texture2D( emissiveMap, vEmissiveMapUv );\n totalEmissiveRadiance = ngE.rgb * step( 1.0 - ngK, ngE.a ) * ngN * ' + G.winK.toFixed(2) + ';\n#endif').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n radiance *= 1.0 - 0.88 * ngN; iblIrradiance *= 1.0 - 0.8 * ngN;');   // нощем стъклото не отразява дневното небе
+  };
+  m.customProgramCacheKey = () => 'nash_grad_' + g;
+  m.userData.winK = G.winK;
+  MATS[g] = m; for (const f of HOOKS) f(m);
+  return m;
+}
+const LIST = {}, MAPS = new Map();   // MAPS: относителният път на сваления файл → [група, име]
+async function list(g) { if (!LIST[g]) LIST[g] = fetch(BASE + g + '/' + GROUPS[g].json, { cache: 'no-store' }).then(r => r.json()).catch(() => []); return LIST[g]; }
+export async function ngPrepare() {   // таблицата на подмените (преди зареждането на моделите); без флага — само за пътя към _svaleni
+  const [gr, , ad] = await Promise.all([list('gradski'), list('neboster'), list('artdeko')]);
+  const cand = new Map(); const add = (old, g, n) => { if (!cand.has(old)) cand.set(old, []); cand.get(old).push([g, n]); };
+  for (const b of gr) for (const o of [].concat(b.zamenya || [])) add('blocks2/' + o, 'gradski', b.name);
+  for (const [o, n] of Object.entries(NEB_ZA)) add('sky/' + o, 'neboster', n);
+  for (const b of ad) for (const o of [].concat(b.zamenq || [])) { const k = String(o).replace(/\.glb$/, ''); add(k.includes('/') ? k : (/^tenement/.test(k) ? 'ny/' : 'sky/') + k, 'artdeko', b.name); }
+  for (const [old, L] of cand) MAPS.set(old, L[hash(old) % L.length]);
+  if (!MAPS.has('ny/tenement-4')) for (const k of ['tenement-4', 'tenement-5', 'tenement-6']) { const L = ad.filter(b => b.rol === 'ulichna'); if (L.length) MAPS.set('ny/' + k, ['artdeko', L[hash(k) % L.length].name]); }
+}
+const rel = url => { const m = /assets\/(?:heavy|_svaleni)\/(.+)\.glb$/.exec(url); return m ? m[1] : null; };
+export const ngHas = url => NG_ON && MAPS.has(rel(url));
+export const ngOld = url => !NG_ON && MAPS.has(rel(url)) ? url.replace('assets/heavy/', 'assets/_svaleni/') : url;   // ?nashi_grad=0: свалените са преместени в _svaleni
+const BASEG = new Map();
+function loadOurs(g, n, load0) {   // нашата сграда: LOD0 + LOD1 в THREE.LOD, един материал; avia_* — мигащи
+  if (BASEG.has(g + n)) return BASEG.get(g + n);
+  const p = Promise.all([load0(BASE + g + '/' + n + '.glb'), load0(BASE + g + '/' + n + '_lod1.glb').catch(() => null)]).then(([a, b]) => {
+    const mat = ngMat(g), root = new THREE.Group(), lod = new THREE.LOD();
+    const prep = s => { s.traverse(o => { if (!o.isMesh) return; if (/^avia/.test(o.name)) { o.material = AVIA; o.castShadow = false; } else { o.material = mat; o.castShadow = o.receiveShadow = true; } }); return s; };
+    const l0 = prep(a.scene); lod.addLevel(l0, 0); if (b) lod.addLevel(prep(b.scene), g === 'gradski' ? 220 : 600);
+    lod.userData.keep = true; root.add(lod); root.userData.nashiGrad = g; return root;
+  });
+  BASEG.set(g + n, p); return p;
+}
+// load0 — истинският зареждач на играта; връща gltf-подобен { scene } с копие на нашата сграда
+export function ngLoad(url, load0) {
+  const [g, n] = MAPS.get(rel(url));
+  return loadOurs(g, n, load0).then(s => { const c = s.clone(true); c.userData = { ...s.userData, url, nashiGrad: g, ngName: n }; return { scene: c, animations: [] }; });
+}
+export const ngMats = () => Object.values(MATS);
+// часът → каква част от прозорците свети: 18–20 ч — всички, към 23 ч ~65 %, 2–4 ч ~30 %, сутрин пак повече
+export function ngTick(hour, t, night = 0) {
+  NG_U.n.value = night;
+  const h = ((hour % 24) + 24) % 24, k = h >= 18 ? 1 - Math.max(0, h - 20) * 0.09 : h < 5 ? Math.max(0.3, 0.64 - h * 0.11) : h < 8 ? 0.3 + (h - 5) * 0.2 : 1;
+  NG_U.k.value = Math.max(0.3, Math.min(1, k)); NG_U.t.value = t;
+}
