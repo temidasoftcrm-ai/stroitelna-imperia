@@ -45,7 +45,7 @@ const KIDS = [
   ['Кварталите, Ню Йорк', 'city', ['Building_Small_1', 'Building_Medium_2_001', 'Building_Large_2']],
   ['Магазините в центъра (всеки 3-ти вече е истински)', 'commercial', ['building-a', 'building-b', 'building-c', 'building-d', 'building-e', 'building-f', 'building-g', 'building-h']],
 ].flatMap(([where, dir, list]) => list.map(n => ({ key: n, dir, where, f: `assets/${dir}/${n}.glb` })));
-const REAL = (await (await fetch('blocks2.json')).json()).map(o => ({ ...o, f: `assets/heavy/blocks2/${o.k}.glb` }));
+const REAL = (await (await fetch('blocks2.json')).json()).map(o => ({ ...o, f: `assets/${['office2', 'office5', 'office6', 'pp-office'].includes(o.k) ? '_svaleni' : 'heavy'}/blocks2/${o.k}.glb` }));   // 2.12: свалените офиси — в _svaleni (заменени с нашите)
 const LS = 'blocks-pick';
 let pick = {}; try { pick = JSON.parse(localStorage.getItem(LS) || '{}'); } catch {}
 let cur;

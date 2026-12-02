@@ -19,10 +19,14 @@
 | shops/shop-corner.glb | наши квартални магазини „ЗОРА“ / „ЛИПА“ / „РОЗА“ (magazin 0–2) — nash_tyrg_sgradi.py | `?nashi_tyrg=0` | 1.12.2026 |
 | shops/shop-pharmacy.glb | наша аптека „ЗДРАВЕ“ (magazin 3) — nash_tyrg_sgradi.py | `?nashi_tyrg=0` | 1.12.2026 |
 | shops/shop-super.glb | наши супермаркети ЖИТО / НОВА / ПАЗАР 365 (super 0–2; на малък парцел — квартален магазин) — nash_tyrg_sgradi.py | `?nashi_tyrg=0` | 1.12.2026 |
+| blocks2/office2.glb, office5.glb, office6.glb (Sketchfab/poly.pizza, 2–6 етажа) | наши офиси 5/6 етажа (ofis 5–12: оси, ленти, стъклена стена, камък/тухла) — nash_tyrg_sgradi.py (+ атлас nash_atlas_ofis.py) | `?nashi_ofis=0` | 2.12.2026 |
+| blocks2/pp-office.glb (mid-bld, средните градове) | наши офиси 4 етажа (ofis 0–4, еталонът IMPERIA BUSINESS CENTER) — nash_tyrg_sgradi.py | `?nashi_ofis=0` | 2.12.2026 |
+| shops/shop-mall.glb (Meshy, ≈280 KB) | наши търговски центрове МОЛ ИМПЕРИЯ / ОРБИТА / ЛАЗУР (tc 0–2; на тесен парцел — офис) — nash_tyrg_sgradi.py | `?nashi_ofis=0` | 2.12.2026 |
 
 Да се върне за постоянно: `git mv assets/_svaleni/<път> assets/heavy/<път>` и пътят в streetreal.js / game.js / highways.js / lab/gantry.html.
 Остават (още се ползват): assets/heavy/signs/signs.glb (бариерите и парапетите на магистралата), assets/heavy/signs/tlight.glb (real-tlights в мрежовите градове),
-sf-blk-soviet/panel12/oldbld и Building_* (офиси/магазини извън българските градове, Империал Сити).
+sf-blk-soviet/panel12/oldbld и Building_* (офиси/магазини извън българските градове, Империал Сити);
+blocks2/office3.glb (online3d.js), office1/office4 (кулите 30+ м); building-a…h (ползват се и от заводите, офиса на играча и др. — в града се рисуват нашите офиси/магазини).
 
 Текстурите на Kenney (roads/Textures, highway/Textures) са КОПИРАНИ тук — останалите плочки в assets/roads и assets/highway още ги ползват.
 
@@ -30,4 +34,3 @@ sf-blk-soviet/panel12/oldbld и Building_* (офиси/магазини извъ
 | какво | флаг | състояние (1.12.2026) |
 |---|---|---|
 | нашите коли: всички леки/бусове/камион/автобуси — v7 (assets/nashi/koli7, blender/nash_koli7.py); зеленото комби — v15, нос от 80-те (koli15, nash_koli15.py); боята koliboya.js; мигачите на магистралата | `?nashi_koli=1` | комбито — база, избрана от потребителя; остава: решетката малко навътре, мигачите по ъглите на калниците, A/B на една позиция; после пренасяне на всички коли. Свалените коли остават в assets/heavy (не са махнати) |
-| офиси (ofis_0 — еталонът „IMPERIA BUSINESS CENTER“, одобрен като еталон) | — (още не е вързан) | част 2: офиси 4/5/6 етажа + търговски център — не са започнати; моделът е в assets/nashi/tyrg2/np_ofis_0.glb |

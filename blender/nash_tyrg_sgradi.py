@@ -1,5 +1,5 @@
 # НАШИТЕ търговски сгради за „Строителна империя“ (по ~/Documents/Games/shared/3D_STANDART.md): генератор с вид + параметри + сийд.
-# Видове: magazin (квартален магазин), ofis (офис сграда, 4–6 етажа). Атлас: nash_atlas_tyrg2.py (един материал; нощем — нощната карта).
+# Видове: magazin (квартален магазин), super (супермаркет), ofis (офис сграда 0–12, 4–6 етажа; атлас nash_atlas_ofis.py), tc (търговски център 0–2; атлас nash_atlas_ofis.py). Атлас: nash_atlas_tyrg2.py (един материал; нощем — нощната карта).
 # Мерки в метри, Y нагоре, улицата — към +Z, опорната точка — долу в средата. Обекти LOD0 и LOD1.
 #   blender -b --python nash_tyrg_sgradi.py -- <atlas.json> <изходна папка> <вид:сийд[,вид:сийд…]>   напр. magazin:0,ofis:0
 import bpy, sys, os, json, math, random
@@ -108,52 +108,149 @@ def supermarket(seed):   # супермаркет: кутия с облицов�
     box6(c, -7, 7, H - 0.2, H + 2.6, zb + hd, zb + hd + 0.25, 'tamen', pz=p['nad'], bottom=False)
     return export(f'super_{seed}', b, c, dict(kind='super', w=LW, d=LD, h=H + 2.6))
 
-def ofis(seed, floors=None):   # офис сграда: стъклени оси с колони, етажни пояси, вход с козирка, надпис на покрива, паркинг и храсти отпред
-    r = random.Random(seed * 211 + 3); fl = floors or (4 if seed == 0 else r.choice((4, 5, 6))); W, D = (18, 14) if seed == 0 else (r.choice((16, 18, 22)), r.choice((12, 14, 16)))
-    fh = 3.4; H = fl * fh; hw, hd = W / 2, D / 2; LW, LD = W + 4, D + 10; zc = -(LD - D) / 2 + 2   # сградата — назад в парцела
-    b = L(); quad_up(b, -LW / 2, LW / 2, -LD / 2, LD / 2, 0.05, 'beton'); box6(b, -LW / 2, LW / 2, 0, 0.05, -LD / 2, LD / 2, 'beton', bottom=False)
-    rs = random.Random(seed * 13 + 1); PR = ['of_proz_a', 'of_proz_b', 'of_proz_c', 'of_proz_a']
-    def side(sd, length, offs):   # фасадата на една страна: оси по ~3 м × етажи; отпред на партера — входът
-        n = max(2, round(length / 3)); bw = length / n
-        for f in range(fl):
-            i = 0
-            while i < n:
-                a0 = -length / 2 + i * bw
-                if sd == '+z' and f == 0 and n >= 4 and i == n // 2 - 1:   # входът — 2 оси
-                    wall(b, sd, a0, a0 + 2 * bw, 0.05, fh, hw, hd, 'of_vhod', 0.01); i += 2; continue
-                cl = 'of_slyap' if (sd == '-z' and i == 0) else PR[rs.randint(0, 3)]
-                wall(b, sd, a0, a0 + bw, 0.05 + f * fh, (f + 1) * fh, hw, hd, cl, 0.01); i += 1
-        return n, bw
-    for sd, length in (('+z', W), ('-z', W), ('+x', D), ('-x', D)):
-        n, bw = side(sd, length, 0)
-        for i in range(n + 1):   # вертикалните колони (ребра) между осите
-            a = -length / 2 + i * bw
-            if sd in ('+z', '-z'): z0 = (hd if sd == '+z' else -hd - 0.25); box6(b, a - 0.09 if sd == '+z' else -a - 0.09, a + 0.09 if sd == '+z' else -a + 0.09, 0.05, H, z0, z0 + 0.25, 'of_kolona', bottom=False)
-            else: x0 = (hw if sd == '+x' else -hw - 0.25); box6(b, x0, x0 + 0.25, 0.05, H, (-a if sd == '+x' else a) - 0.09, (-a if sd == '+x' else a) + 0.09, 'of_kolona', bottom=False)
-    for f in range(1, fl + 1):   # етажните пояси
-        y = f * fh; box6(b, -hw - 0.3, hw + 0.3, y - 0.12, y + 0.12, hd, hd + 0.3, 'of_kolona', bottom=False); box6(b, -hw - 0.3, hw + 0.3, y - 0.12, y + 0.12, -hd - 0.3, -hd, 'of_kolona', bottom=False)
-        box6(b, hw, hw + 0.3, y - 0.12, y + 0.12, -hd, hd, 'of_kolona', bottom=False); box6(b, -hw - 0.3, -hw, y - 0.12, y + 0.12, -hd, hd, 'of_kolona', bottom=False)
-    quad_up(b, -hw, hw, -hd, hd, H, 'pokriv')
-    for (x0, x1, z0, z1) in ((-hw - 0.3, hw + 0.3, hd, hd + 0.3), (-hw - 0.3, hw + 0.3, -hd - 0.3, -hd), (-hw - 0.3, -hw, -hd, hd), (hw, hw + 0.3, -hd, hd)): box6(b, x0, x1, H, H + 0.9, z0, z1, 'of_kolona', bottom=False)   # бордът
-    box6(b, -6.0, 6.0, H + 0.9, H + 2.0, hd - 0.2, hd, 'tamen', pz='of_nadpis', bottom=False)   # надписът на покрива
-    box6(b, -hw + 1.5, -hw + 5.5, H, H + 3.0, -hd + 1.5, -hd + 5.0, 'of_slyap', py='pokriv', bottom=False)   # стълбището/асансьорът
-    for k in range(3): box6(b, 1.0 + k * 2.2, 2.6 + k * 2.2, H, H + 1.0, -2.0, -0.6, 'klima', bottom=False)
-    cz0 = hd + 0.3; box6(b, -3.6, 3.6, 3.25, 3.5, cz0, cz0 + 3.2, 'of_kolona', bottom=False)   # козирката на входа
-    for x in (-3.2, 3.2): b.cyl(x, 0.05, cz0 + 2.9, 0.12, 0.12, 3.2, 8, 'metal')
-    for k in range(6):   # паркингът отпред вдясно (бели линии) и храстите вляво
-        x = hw - 1.5 - k * 2.6
-        if x < 4.5: break
-        quad_up(b, x - 0.06, x + 0.06, LD / 2 - 5.2 - zc * 0, LD / 2 - 0.4, 0.06, 'liniq')
-    for k in range(3): box6(b, -LW / 2 + 0.6 + k * 1.9, -LW / 2 + 2.2 + k * 1.9, 0.05, 0.85, LD / 2 - 1.4, LD / 2 - 0.4, 'hrast', bottom=False)
-    box6(b, -5.2, -3.8, 0.05, 0.6, hd + 0.6, hd + 1.0, 'velo', bottom=False)   # стойката за колела
-    # сградата — назад в парцела: всичко досега (освен плочата) е с център (0, 0) → изместване на сградата по z
-    c = L(); quad_up(c, -LW / 2, LW / 2, -LD / 2, LD / 2, 0.05, 'beton')
-    for sd, length in (('+z', W), ('-z', W), ('+x', D), ('-x', D)): wall(c, sd, -length / 2, length / 2, 0.05, H, hw, hd, 'of_lod', 0.0)
-    quad_up(c, -hw, hw, -hd, hd, H, 'pokriv')
-    return export(f'ofis_{seed}', b, c, dict(kind='ofis', w=LW, d=LD, h=H + 2.0, floors=fl))
+# Офисите: еталонът 0 + 12 варианта (4 облика × 4/5/6 етажа). Облици: osi — оси с колони (еталонът), lenta — хоризонтални ленти,
+# stena — стъклена окачена фасада с ребра и корона, kamyk — мазилка/тухла с прозорци, остъклено фоайе и корниз.
+# mods — модулите (тъмен, светнал, светнал…), kol — цветът на колоните/поясите, top — отстъпен последен етаж, kula — стълбищна кула отстрани.
+OF = {
+    0: dict(fl=4, W=18, D=14, st='osi', kol='of_kolona', mods=['of_proz_a', 'of_proz_b', 'of_proz_c', 'of_proz_a'], lod='of_lod', nad='of_nadpis', ent='c'),
+    1: dict(fl=4, W=15, D=11, st='lenta', kol='of_kolona4', mods=['of_lenta1_a', 'of_lenta1_b', 'of_lenta1_a'], lod='of_lod_l1', nad='of_nad_1', ent='c', top=True),
+    2: dict(fl=4, W=13, D=11, st='stena', kol='of_kolona2', mods=['of_stena1_a', 'of_stena1_b', 'of_stena1_a'], lod='of_lod_s1', nad='of_nad_2', ent='l', kruna=True),
+    3: dict(fl=4, W=15, D=10, st='kamyk', kol='of_kolona', mods=['of_kamyk_a', 'of_kamyk_b', 'of_kamyk_b'], lod='of_lod_k', nad='of_nad_4', ent='c'),
+    4: dict(fl=4, W=16, D=11, st='osi', kol='of_kolona2', mods=['of_proz_a', 'of_proz_c', 'of_proz_c', 'of_proz_a'], lod='of_lod', nad='of_nad_3', ent='l', solar=True),
+    5: dict(fl=5, W=13, D=11, st='stena', kol='of_kolona2', mods=['of_stena2_a', 'of_stena2_b', 'of_stena2_b'], lod='of_lod_s2', nad='of_nad_7', ent='c', kruna=True, kula=True),
+    6: dict(fl=5, W=15, D=10, st='lenta', kol='of_kolona', mods=['of_lenta2_a', 'of_lenta2_b', 'of_lenta2_a'], lod='of_lod_l2', nad='of_nad_9', ent='l', solar=True),
+    7: dict(fl=5, W=13, D=10, st='kamyk', kol='of_kolona4', mods=['of_tuhla_a', 'of_tuhla_b', 'of_tuhla_b'], lod='of_lod_t', nad='of_nad_8', ent='c'),
+    8: dict(fl=5, W=14, D=11, st='osi', kol='of_kolona3', mods=['of_proz_a', 'of_proz_b', 'of_proz_b', 'of_proz_a'], lod='of_lod', nad='of_nad_6', ent='c', top=True),
+    9: dict(fl=6, W=14, D=11, st='stena', kol='of_kolona2', mods=['of_stena1_a', 'of_stena1_b', 'of_stena1_b'], lod='of_lod_s1', nad='of_nad_5', ent='c', kruna=True, kula=True),
+    10: dict(fl=6, W=13, D=10, st='lenta', kol='of_kolona2', mods=['of_lenta3_a', 'of_lenta3_b', 'of_lenta3_b'], lod='of_lod_l3', nad='of_nad_10', ent='l', top=True),
+    11: dict(fl=6, W=15, D=11, st='kamyk', kol='of_kolona', mods=['of_kamyk_a', 'of_kamyk_b', 'of_kamyk_a'], lod='of_lod_k', nad='of_nad_11', ent='c', solar=True),
+    12: dict(fl=6, W=12, D=11, st='osi', kol='of_kolona', mods=['of_proz_a', 'of_proz_c', 'of_proz_b', 'of_proz_a'], lod='of_lod', nad='of_nad_12', ent='l', kula=True),
+}
+def ofis(seed):   # офис сграда: фасада по облик, вход с козирка и надпис, надпис на покрива, покрив с техника, паркинг и храсти отпред
+    p = OF[seed]; fl, W, D, st = p['fl'], p['W'], p['D'], p['st']; fh = 3.4; H = fl * fh; hw, hd = W / 2, D / 2; LW, LD = W + 1.0, D + 4.0; zp0, zp1 = -hd - 0.8, hd + 3.2   # площадката: отзад 0,8 м, отпред 3,2 м (градските парцели в Пловдив са ~13–15 м)
+    KOL = p['kol']; rs = random.Random(seed * 13 + 1); MODS = p['mods']
+    b = L(); quad_up(b, -LW / 2, LW / 2, zp0, zp1, 0.05, 'beton'); box6(b, -LW / 2, LW / 2, 0, 0.05, zp0, zp1, 'beton', bottom=False)
+    n_front = max(2, round(W / 3)); bw_front = W / n_front; ie = (n_front // 2 - 1) if p['ent'] == 'c' else 1   # входът — 2 оси отпред
+    def facade(fs, hw_, hd_, y0f):   # етажите fs, правоъгълник hw_ × hd_; партерът отпред — входът (и фоайето при „камък“)
+        for sd, length in (('+z', 2 * hw_), ('-z', 2 * hw_), ('+x', 2 * hd_), ('-x', 2 * hd_)):
+            n = max(2, round(length / 3)); bw = length / n
+            for f in fs:
+                y0, y1 = y0f + f * fh, y0f + (f + 1) * fh; i = 0
+                while i < n:
+                    a0 = -length / 2 + i * bw
+                    if sd == '+z' and f == 0 and y0f == 0 and i == ie: wall(b, sd, a0, a0 + 2 * bw, max(y0, 0.05), y1, hw_, hd_, 'of_vhod', 0.01); i += 2; continue
+                    cl = 'of_foaie' if (st == 'kamyk' and f == 0 and y0f == 0 and sd == '+z') else 'of_slyap' if (sd == '-z' and i == 0 and st != 'stena') else MODS[rs.randint(0, len(MODS) - 1)]
+                    wall(b, sd, a0, a0 + bw, max(y0, 0.05), y1, hw_, hd_, cl, 0.01); i += 1
+            if st == 'osi' or st == 'stena':   # вертикалните ребра: широки колони („оси“) или тънки алуминиеви ребра („стена“)
+                t, dp = (0.09, 0.25) if st == 'osi' else (0.04, 0.18); y0, y1 = y0f + fs[0] * fh + 0.05, y0f + (fs[-1] + 1) * fh
+                for i in range(n + 1):
+                    a = -length / 2 + i * bw; c = KOL if st == 'osi' else 'metal'
+                    if sd == '+z': box6(b, a - t, a + t, y0, y1, hd_, hd_ + dp, c, bottom=False)
+                    elif sd == '-z': box6(b, -a - t, -a + t, y0, y1, -hd_ - dp, -hd_, c, bottom=False)
+                    elif sd == '+x': box6(b, hw_, hw_ + dp, y0, y1, -a - t, -a + t, c, bottom=False)
+                    else: box6(b, -hw_ - dp, -hw_, y0, y1, a - t, a + t, c, bottom=False)
+    def ring(hw_, hd_, y0, y1, o, c):   # пояс/корниз/борд около правоъгълника (4 кутии)
+        box6(b, -hw_ - o, hw_ + o, y0, y1, hd_, hd_ + o, c, bottom=False); box6(b, -hw_ - o, hw_ + o, y0, y1, -hd_ - o, -hd_, c, bottom=False)
+        box6(b, hw_, hw_ + o, y0, y1, -hd_, hd_, c, bottom=False); box6(b, -hw_ - o, -hw_, y0, y1, -hd_, hd_, c, bottom=False)
+    TOP = p.get('top') and fl >= 4; sb = 1.6; nf = fl - 1 if TOP else fl; Hm = nf * fh   # отстъпеният етаж — с тераса около него
+    facade(list(range(nf)), hw, hd, 0)
+    if TOP: facade([0], hw - sb, hd - sb, Hm); quad_up(b, -hw + sb, hw - sb, -hd + sb, hd - sb, H, 'pokriv'); ring(hw - sb, hd - sb, H, H + 0.5, 0.2, KOL)
+    quad_up(b, -hw, hw, -hd, hd, Hm, 'pokriv')
+    if st in ('osi', 'lenta'):   # етажните пояси
+        for f in range(1, nf): ring(hw, hd, f * fh - 0.12, f * fh + 0.12, 0.3 if st == 'osi' else 0.12, KOL)
+    if st == 'lenta':   # ъгловите пиластри
+        for sx in (-1, 1):
+            for sz in (-1, 1): box6(b, min(sx * hw, sx * (hw + 0.35)), max(sx * hw, sx * (hw + 0.35)), 0.05, Hm, min(sz * hd, sz * (hd + 0.35)), max(sz * hd, sz * (hd + 0.35)), KOL, bottom=False)
+    if st == 'kamyk': ring(hw, hd, fh - 0.15, fh + 0.2, 0.2, KOL); ring(hw, hd, Hm - 0.1, Hm + 0.6, 0.45, KOL)   # поясът над партера и корнизът
+    else: ring(hw, hd, Hm, Hm + (1.1 if TOP else 0.9), 0.3 if st != 'stena' else 0.15, KOL if st != 'stena' else 'metal')   # бордът (при терасата — парапетът)
+    yr = H if TOP else Hm; hr, dr_ = (hw - sb, hd - sb) if TOP else (hw, hd)
+    sw = min(12.0, 2 * hr - 2); box6(b, -sw / 2, sw / 2, yr + (0.5 if TOP else 0.9), yr + (1.6 if TOP else 2.0), dr_ - 0.2, dr_, 'tamen', pz=p['nad'], bottom=False)   # надписът на покрива
+    box6(b, -hr + 1.2, -hr + 4.6, yr, yr + 3.0, -dr_ + 1.2, -dr_ + 4.4, 'of_slyap', py='pokriv', bottom=False)   # стълбището/асансьорът
+    for k in range(3):   # климатиците — между стълбището и ръба
+        x = -hr + 5.0 + k * 2.0
+        if x + 1.5 < hr - 0.4: box6(b, x, x + 1.5, yr, yr + 1.0, -dr_ + 1.4, -dr_ + 2.8, 'klima', bottom=False)
+    if p.get('solar'):
+        for k in range(max(0, min(3, int((2 * hr - 6.0) / 3.0)))): F(b, [(-hr + 5.5 + k * 3.0, yr + 0.4, -0.5), (-hr + 8.0 + k * 3.0, yr + 0.4, -0.5), (-hr + 8.0 + k * 3.0, yr + 1.2, -2.2), (-hr + 5.5 + k * 3.0, yr + 1.2, -2.2)], 'solar')
+    if p.get('kruna'):   # короната: рамка над покрива на стъклената сграда
+        yk = yr + 3.2
+        for sx in (-1, 1):
+            for sz in (-1, 1): box6(b, sx * hr - 0.2, sx * hr + 0.2, yr, yk, sz * dr_ - 0.2, sz * dr_ + 0.2, 'metal', bottom=False)
+        ring(hr - 0.2, dr_ - 0.2, yk - 0.4, yk, 0.4, 'metal')
+    if p.get('kula'):   # стълбищната кула отстрани (+x): глуха или стъклена, малко над покрива
+        x0 = hw - 1.9; zc_ = -hd + 3.0; th = H + 1.4; c = MODS[0] if st == 'stena' else 'of_slyap'
+        for f in range(fl): box6(b, x0, x0 + 2.6, max(0.05, f * fh), (f + 1) * fh, zc_ - 2.0, zc_ + 2.0, c, bottom=False)   # по етажи — модулът не се разтяга
+        box6(b, x0, x0 + 2.6, H, th, zc_ - 2.0, zc_ + 2.0, 'of_slyap', py='pokriv', bottom=False)
+        if st != 'stena':
+            for f in range(fl): box6(b, x0 + 2.6 + 0.01, x0 + 2.63, f * fh + 0.9, f * fh + 2.6, zc_ - 0.6, zc_ + 0.6, MODS[1], bottom=False)   # тесните прозорци на стълбището
+    a0 = -W / 2 + ie * bw_front; cx = a0 + bw_front; cz0 = hd + 0.3   # козирката, колонките и надписът над входа
+    box6(b, cx - bw_front - 0.4, cx + bw_front + 0.4, 3.25, 3.5, cz0, cz0 + 2.4, KOL if st != 'stena' else 'metal', bottom=False)
+    for x in (cx - bw_front, cx + bw_front): b.cyl(x, 0.05, cz0 + 2.1, 0.12, 0.12, 3.2, 8, 'metal')
+    box6(b, cx - min(bw_front, 3.4), cx + min(bw_front, 3.4), 3.5, 4.1, cz0 + 2.15, cz0 + 2.4, 'tamen', pz=p['nad'], bottom=False)
+    quad_up(b, cx - bw_front - 0.4, cx + bw_front + 0.4, hd, zp1, 0.06, 'plochki')   # пътечката към входа
+    xs = [x for x in (-hw + 0.2, -hw + 1.9, -hw + 3.6, hw - 1.6, hw - 3.3, hw - 5.0) if not (cx - bw_front - 1.0 < x + 0.8 < cx + bw_front + 1.0 or cx - bw_front - 1.0 < x < cx + bw_front + 1.0)]
+    for x in xs[:5]: box6(b, x, x + 1.4, 0.05, 0.85, hd + 0.5, hd + 1.5, 'hrast', bottom=False)   # храстите пред сградата (встрани от входа)
+    bx = cx + bw_front + 0.8 if cx + bw_front + 2.4 < hw else cx - bw_front - 2.2; box6(b, bx, bx + 1.4, 0.05, 0.6, hd + 2.0, hd + 2.4, 'velo', bottom=False)   # стойката за колела
+    c = L(); quad_up(c, -LW / 2, LW / 2, zp0, zp1, 0.05, 'beton')
+    for sd, length in (('+z', W), ('-z', W), ('+x', D), ('-x', D)): wall(c, sd, -length / 2, length / 2, 0.05, H, hw, hd, p['lod'], 0.0)
+    quad_up(c, -hw, hw, -hd, hd, H, 'pokriv'); box6(c, -sw / 2, sw / 2, H + 0.9, H + 2.0, hd - 0.2 - (sb if TOP else 0), hd - (sb if TOP else 0), 'tamen', pz=p['nad'], bottom=False)
+    return export(f'ofis_{seed}', b, c, dict(kind='ofis', w=LW, d=LD, h=round(yr + (3.2 if p.get('kruna') else 3.0), 2), floors=fl, st=st))
+
+# Търговските центрове: облицовка, партер с витрини, стъклен атриум с големия надпис, наематели по фасадата, кино на покрива, паркинг
+TC = {0: dict(W=30, D=20, fl=2, pan='tc_panel1', nad='tc_nad_0', lod='tc_lod', an=['tc_an_1', 'tc_an_2'], kino=False, ax=0.0),
+      1: dict(W=32, D=20, fl=3, pan='tc_panel3', nad='tc_nad_1', lod='tc_lod3', an=['tc_an_3', 'tc_an_5'], kino=True, ax=-6.0),
+      2: dict(W=26, D=18, fl=2, pan='tc_panel2', nad='tc_nad_2', lod='tc_lod2', an=['tc_an_4', 'tc_an_1'], kino=True, ax=5.0)}
+def tc(seed):
+    p = TC[seed]; W, D, fl = p['W'], p['D'], p['fl']; fh = 5.0; H = fl * fh; hw, hd = W / 2, D / 2; LW, LD = W + 2, D + 10; zb = -LD / 2 + 1 + hd   # сградата — отзад, отпред 9 м: площад и един ред паркинг
+    b = L(); quad_up(b, -LW / 2, LW / 2, -LD / 2, LD / 2, 0.05, 'asfalt'); box6(b, -LW / 2, LW / 2, 0, 0.05, -LD / 2, LD / 2, 'beton', bottom=False)
+    zf = zb + hd; AX, AW = p['ax'], 11.0   # атриумът: център и широчина
+    def seg(sd, length, y0, y1, cl, skip=None, step=8.0):   # стена от сегменти (по ~8 м), с отвор skip=(a0, a1)
+        n = max(1, round(length / step)); sl = length / n
+        for i in range(n):
+            a0, a1 = -length / 2 + i * sl, -length / 2 + (i + 1) * sl
+            if skip and a1 > skip[0] and a0 < skip[1]:
+                parts = [(a0, min(a1, skip[0])), (max(a0, skip[1]), a1)]
+                for q0, q1 in parts:
+                    if q1 - q0 > 0.05: wf(sd, q0, q1, y0, y1, cl, (q1 - q0) / sl)
+                continue
+            wf(sd, a0, a1, y0, y1, cl, 1.0)
+    def wf(sd, a0, a1, y0, y1, cl, uw):   # стена със сградата изместена на zb
+        if sd == '+z': F(b, [(a0, y0, zf), (a1, y0, zf), (a1, y1, zf), (a0, y1, zf)], cl, 0, uw)
+        elif sd == '-z': F(b, [(-a0, y0, zb - hd), (-a1, y0, zb - hd), (-a1, y1, zb - hd), (-a0, y1, zb - hd)], cl, 0, uw)
+        elif sd == '+x': F(b, [(hw, y0, zb - a0), (hw, y0, zb - a1), (hw, y1, zb - a1), (hw, y1, zb - a0)], cl, 0, uw)
+        else: F(b, [(-hw, y0, zb + a0), (-hw, y0, zb + a1), (-hw, y1, zb + a1), (-hw, y1, zb + a0)], cl, 0, uw)
+    sk = (AX - AW / 2, AX + AW / 2)
+    seg('+z', W, 0.05, fh, 'tc_vitrina', sk); seg('+z', W, fh, H, p['pan'], sk)
+    for sd, length in (('-z', W), ('+x', D), ('-x', D)): seg(sd, length, 0.05, H, p['pan'])
+    quad_up(b, -hw, hw, zb - hd, zb + hd, H, 'pokriv')
+    box6(b, -hw - 0.3, hw + 0.3, H, H + 1.0, zf, zf + 0.3, p['pan'], bottom=False); box6(b, -hw - 0.3, hw + 0.3, H, H + 1.0, zb - hd - 0.3, zb - hd, p['pan'], bottom=False)   # бордът
+    box6(b, hw, hw + 0.3, H, H + 1.0, zb - hd, zf, p['pan'], bottom=False); box6(b, -hw - 0.3, -hw, H, H + 1.0, zb - hd, zf, p['pan'], bottom=False)
+    box6(b, -hw - 0.2, hw + 0.2, fh - 0.2, fh + 0.3, zf, zf + 0.6, 'tamen', bottom=False)   # поясът над витрините
+    HA = H + 3.0; box6(b, AX - AW / 2, AX + AW / 2, 0.05, HA, zf - 0.5, zf + 3.0, 'tc_atrium', py='pokriv', bottom=False)   # атриумът
+    box6(b, AX - 7.0, AX + 7.0, HA - 2.6, HA - 0.2, zf + 3.0, zf + 3.35, 'tamen', pz=p['nad'], bottom=False)   # големият надпис
+    box6(b, AX - AW / 2 - 1.0, AX + AW / 2 + 1.0, 4.2, 4.5, zf + 3.0, zf + 6.5, 'metal', bottom=False)   # козирката на входа
+    for x in (AX - AW / 2 - 0.6, AX + AW / 2 + 0.6): b.cyl(x, 0.05, zf + 6.1, 0.15, 0.15, 4.2, 8, 'metal')
+    for k, an in enumerate(p['an']):   # наемателите по горния етаж (двете страни на атриума)
+        side = -1 if k == 0 else 1; xa = (AX - AW / 2 - hw) / 2 if side < 0 else (AX + AW / 2 + hw) / 2; aw = min(4.0, ((AX - AW / 2 + hw) if side < 0 else (hw - AX - AW / 2)) / 2 - 0.8)
+        if aw >= 2.2: box6(b, xa - aw, xa + aw, fh + 1.2, fh + 1.2 + aw * 0.6, zf, zf + 0.25, 'tamen', pz=an, bottom=False)   # таблото — по мястото между атриума и ъгъла
+    if p['kino']:   # киното — по-висок обем отзад на покрива
+        kx = -AX * 0.5 - 2; box6(b, kx - 6, kx + 6, H, H + 5.0, zb - hd + 1, zb - hd + 10, p['pan'], py='pokriv', bottom=False)
+        box6(b, kx - 4.5, kx + 4.5, H + 2.4, H + 4.4, zb - hd + 10, zb - hd + 10.25, 'tamen', pz='tc_kino', bottom=False)
+    for k in range(4): box6(b, hw - 4 - k * 2.6, hw - 2 - k * 2.6, H, H + 1.1, zb - 3, zb - 1.2, 'klima', bottom=False)
+    for k in range(3): F(b, [(-hw + 3, H + 0.3, zb - 4 + k * 3), (-hw + 11, H + 0.3, zb - 4 + k * 3), (-hw + 11, H + 0.9, zb - 5.6 + k * 3), (-hw + 3, H + 0.9, zb - 5.6 + k * 3)], 'solar')   # капандурите
+    quad_up(b, AX - AW / 2 - 1.5, AX + AW / 2 + 1.5, zf, LD / 2, 0.06, 'plochki')   # площадът пред входа
+    for x in range(int(-LW / 2 + 1), int(LW / 2), 3):   # паркингът: един ред места
+        if AX - AW / 2 - 2.0 < x < AX + AW / 2 + 2.0: continue
+        quad_up(b, x - 0.06, x + 0.06, zf + 3.2, zf + 8.0, 0.06, 'liniq')
+    for x in (-LW / 2 + 1.0, AX - AW / 2 - 2.6, AX + AW / 2 + 2.6, LW / 2 - 1.0):   # лампите на паркинга
+        if -LW / 2 + 0.5 <= x <= LW / 2 - 0.5: b.cyl(x, 0.05, zf + 2.4, 0.1, 0.08, 7.0, 6, 'metal'); box6(b, x - 0.5, x + 0.5, 7.0, 7.25, zf + 2.1, zf + 2.7, 'metal', ny='lampa', bottom=True)
+    for k in range(3): box6(b, -LW / 2 + 0.2, -LW / 2 + 1.0, 0.05, 1.0, zf + 1.0 + k * 2.6, zf + 2.2 + k * 2.6, 'hrast', bottom=False)
+    c = L(); quad_up(c, -LW / 2, LW / 2, -LD / 2, LD / 2, 0.05, 'asfalt')
+    box6(c, -hw, hw, 0.05, H + 1.0, zb - hd, zf, p['pan'], pz=p['lod'], py='pokriv', bottom=False); box6(c, AX - AW / 2, AX + AW / 2, 0.05, HA, zf, zf + 3.0, 'tc_atrium', py='pokriv', bottom=False)
+    box6(c, AX - 7.0, AX + 7.0, HA - 2.6, HA - 0.2, zf + 3.0, zf + 3.35, 'tamen', pz=p['nad'], bottom=False)
+    return export(f'tc_{seed}', b, c, dict(kind='tc', w=LW, d=LD, h=round(max(HA, H + (5.0 if p['kino'] else 1.1)), 2), floors=fl))
 
 info = []
 for kind, seed in JOBS:
     bpy.ops.wm.read_factory_settings(use_empty=True); G.setup(A)
-    info.append(magazin(seed) if kind == 'magazin' else supermarket(seed) if kind == 'super' else ofis(seed))
-json.dump(info, open(os.path.join(OUT, 'tyrg2.json'), 'w'), ensure_ascii=False, indent=0); print('OK', info)
+    info.append(magazin(seed) if kind == 'magazin' else supermarket(seed) if kind == 'super' else tc(seed) if kind == 'tc' else ofis(seed))
+json.dump(info, open(os.path.join(OUT, os.environ.get('NP_JSON', 'tyrg2.json')), 'w'), ensure_ascii=False, indent=0); print('OK', info)

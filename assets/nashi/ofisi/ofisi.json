@@ -1,0 +1,175 @@
+[
+{
+"kind": "ofis",
+"w": 19.0,
+"d": 18.0,
+"h": 16.6,
+"floors": 4,
+"st": "osi",
+"name": "ofis_0",
+"tris": 794,
+"lod1": 22
+},
+{
+"kind": "ofis",
+"w": 16.0,
+"d": 15.0,
+"h": 16.6,
+"floors": 4,
+"st": "lenta",
+"name": "ofis_1",
+"tris": 526,
+"lod1": 22
+},
+{
+"kind": "ofis",
+"w": 14.0,
+"d": 15.0,
+"h": 16.8,
+"floors": 4,
+"st": "stena",
+"name": "ofis_2",
+"tris": 616,
+"lod1": 22
+},
+{
+"kind": "ofis",
+"w": 16.0,
+"d": 14.0,
+"h": 16.6,
+"floors": 4,
+"st": "kamyk",
+"name": "ofis_3",
+"tris": 396,
+"lod1": 22
+},
+{
+"kind": "ofis",
+"w": 17.0,
+"d": 15.0,
+"h": 16.6,
+"floors": 4,
+"st": "osi",
+"name": "ofis_4",
+"tris": 718,
+"lod1": 22
+},
+{
+"kind": "ofis",
+"w": 14.0,
+"d": 15.0,
+"h": 20.2,
+"floors": 5,
+"st": "stena",
+"name": "ofis_5",
+"tris": 708,
+"lod1": 22
+},
+{
+"kind": "ofis",
+"w": 16.0,
+"d": 14.0,
+"h": 20.0,
+"floors": 5,
+"st": "lenta",
+"name": "ofis_6",
+"tris": 594,
+"lod1": 22
+},
+{
+"kind": "ofis",
+"w": 14.0,
+"d": 14.0,
+"h": 20.0,
+"floors": 5,
+"st": "kamyk",
+"name": "ofis_7",
+"tris": 388,
+"lod1": 22
+},
+{
+"kind": "ofis",
+"w": 15.0,
+"d": 15.0,
+"h": 20.0,
+"floors": 5,
+"st": "osi",
+"name": "ofis_8",
+"tris": 942,
+"lod1": 22
+},
+{
+"kind": "ofis",
+"w": 15.0,
+"d": 15.0,
+"h": 23.6,
+"floors": 6,
+"st": "stena",
+"name": "ofis_9",
+"tris": 804,
+"lod1": 22
+},
+{
+"kind": "ofis",
+"w": 14.0,
+"d": 14.0,
+"h": 23.4,
+"floors": 6,
+"st": "lenta",
+"name": "ofis_10",
+"tris": 600,
+"lod1": 22
+},
+{
+"kind": "ofis",
+"w": 16.0,
+"d": 15.0,
+"h": 23.4,
+"floors": 6,
+"st": "kamyk",
+"name": "ofis_11",
+"tris": 490,
+"lod1": 22
+},
+{
+"kind": "ofis",
+"w": 13.0,
+"d": 15.0,
+"h": 23.4,
+"floors": 6,
+"st": "osi",
+"name": "ofis_12",
+"tris": 930,
+"lod1": 22
+},
+{
+"kind": "tc",
+"w": 32,
+"d": 30,
+"h": 13.0,
+"floors": 2,
+"name": "tc_0",
+"tris": 418,
+"lod1": 32
+},
+{
+"kind": "tc",
+"w": 34,
+"d": 30,
+"h": 20.0,
+"floors": 3,
+"name": "tc_1",
+"tris": 428,
+"lod1": 32
+},
+{
+"kind": "tc",
+"w": 28,
+"d": 28,
+"h": 15.0,
+"floors": 2,
+"name": "tc_2",
+"tris": 418,
+"lod1": 32
+}
+]
