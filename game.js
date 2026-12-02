@@ -2942,7 +2942,7 @@ function buildHQ() {
     office.updateMatrixWorld(true); const ball = new THREE.Box3().setFromObject(office), Hm = ball.max.y - ball.min.y, Fm = Math.max(ball.max.x - ball.min.x, ball.max.z - ball.min.z), mb = new THREE.Box3(), sz = new THREE.Vector3();
     office.traverse(m => { if (!m.isMesh) return; mb.setFromObject(m).getSize(sz); if (sz.y < Hm * 0.05 && Math.max(sz.x, sz.z) > Fm * 0.3) m.visible = false; });
     const bb = new THREE.Box3(); office.traverse(m => { if (m.isMesh && m.visible) bb.expandByObject(m); }); const s1 = bb.getSize(new THREE.Vector3()), [W, D] = lotHalf(city.hq), o0 = CP && CP.office, rw = o0 ? o0.x1 - o0.x0 : 2 * W - 1, rd = o0 ? o0.z1 - o0.z0 : campusAny() ? D - 0.9 : 2 * D - 1;   /* общият парцел (campus2): правоъгълникът на офиса */
-    const k = Math.min(60 / Math.max(0.01, s1.y), rw / Math.max(0.01, s1.x), rd / Math.max(0.01, s1.z)); office.scale.setScalar(k); dayNight.registerWindows(office);
+    const k = Math.min((office.userData.nashiGrad ? 95 : 60) / Math.max(0.01, s1.y), rw / Math.max(0.01, s1.x), rd / Math.max(0.01, s1.z)); office.scale.setScalar(k); dayNight.registerWindows(office);
     office.position.set((o0 ? (o0.x0 + o0.x1) / 2 : 0) - (bb.min.x + bb.max.x) / 2 * k, -bb.min.y * k, (o0 ? (o0.z0 + o0.z1) / 2 : campusAny() ? (0.4 + D - 0.5) / 2 : 0) - (bb.min.z + bb.max.z) / 2 * k); office.userData.h5 = 1; }   // хотелът — целият парцел (в кампуса — предната половина)
   else if (O2) {   // височината на нивото; основата — половината парцел (кампус: предната, иначе задната), по-голямото се смалява целиком
     const n = `office2-l${level}`, [W, D] = lotHalf(city.hq);
