@@ -243,7 +243,7 @@ import { initErrTelemetry, errPayload, sendErrors } from './errtelem.js';   // �
 import { pcGate, perfCheck } from './perfmeter.js';   // 🖥️ perf-meter (f9): играта е за компютър — екран за телефон/таблет и „Проверка на компютъра“
 import { NASHI_ON, loadNashi, nashiPick } from './nashisgradi.js';   // 🏢 nashi-sgradi (одобрено 1.12): нашите панелни блокове (blender/nash_panelki.py) в българските градове; ?nashi_sgradi=0 — старите
 import { NK_ON, loadKashti, kashtaPick, kashtaStil, kashtiMat } from './nashikashti.js';
-import { NG_ON, ngPrepare, ngHas, ngLoad, ngOld, ngOnMat, ngTick, ngSetEnv, ngSetLoader } from './nashigrad.js';   // 🏙️ nashi-grad (одобрено 2.12, по подразбиране): нашите градски сгради, небостъргачи и арт деко — подмяна при зареждането (?nashi_grad=0 — свалените)   // 🏡 nashi-kashti (2.12): нашите къщи (3 стила по региона) вместо houses2/houses3
+import { NG_ON, NG_T5, ngPrepare, ngHas, ngLoad, ngOld, ngOnMat, ngTick, ngSetEnv, ngSetLoader } from './nashigrad.js';   // 🏙️ nashi-grad (одобрено 2.12, по подразбиране): нашите градски сгради, небостъргачи и арт деко — подмяна при зареждането (?nashi_grad=0 — свалените)   // 🏡 nashi-kashti (2.12): нашите къщи (3 стила по региона) вместо houses2/houses3
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -2909,9 +2909,11 @@ const HOTEL5 = ['burj', 'mbs', 'marriott', 'ostriv', 'rosa', 'paris'], hotel5Wai
 function hotel5Of(id) {
   const h = (S.hotels || {})[id]; if (!h || (h.t || 0) < 2) return null; const ok = HOTEL5.filter(n => feature('hotel5-' + n)); if (!ok.length) return null;
   const c = cityById(id) || {}, cc = c.cc || '🇧🇬', gulf = ['🇦🇪', '🇶🇦', '🇸🇦', '🇰🇼', '🇧🇭', '🇴🇲'].includes(cc), reg = carRegion(id);
-  const pref = gulf ? 'burj' : reg === 'am' ? 'marriott' : reg === 'ru' ? 'rosa' : reg === 'xx' ? 'mbs' : H5_WEST.has(cc) && ok.includes('paris') ? 'paris' : 'ostriv', n = ok.includes(pref) ? pref : ok[hashStr('h5:' + id) % ok.length], key = 'hotel5-' + n;
+  let pref = gulf ? 'burj' : reg === 'am' ? 'marriott' : reg === 'ru' ? 'rosa' : reg === 'xx' ? 'mbs' : H5_WEST.has(cc) && ok.includes('paris') ? 'paris' : 'ostriv';
+  if (NG_T5 && ((pref === 'burj' && id !== 'dubai') || (pref === 'mbs' && id !== 'singapore'))) pref = pref === 'burj' ? 'ostriv' : 'marriott';   // 🏨 nashi-t5: забележителностите — само в своя град; другаде — наш хотел
+  const n = ok.includes(pref) ? pref : ok[hashStr('h5:' + id) % ok.length], key = 'hotel5-' + n;
   if (A[key]) return key;
-  if (!hotel5Wait.has(key)) { hotel5Wait.add(key); loader.load(`assets/heavy/hotels5/${key}.glb`, gl => { A[key] = gl; if (S && S.cityId === id) buildHQ(); }, undefined, () => {}); }
+  if (!hotel5Wait.has(key)) { hotel5Wait.add(key); load(`assets/heavy/hotels5/${key}.glb`).then(gl => { A[key] = gl; if (S && S.cityId === id) buildHQ(); }, () => {}); }   // през load(): нашите (nashi-t5) / свалените
   return null;
 }
 function buildHQ() {
@@ -8114,7 +8116,7 @@ function refreshAirport3D(id = S?.cityId) {
   if (city.airport) { if (city.airport.level !== lv) city.airport.setLevel(lv); return; }
   if (INFRA && city.edgeG) try { edgeRoads(); } catch (e) { console.warn('edge-roads', e); }   // 🏗️ infra-lots 4.0.2: новото летище — крайните пътища го заобикалят
   try { city.airport = makeAirport3D(city.group, { A, model, label, cl3: feature('city-life3') ? { hour: () => (todF() * 24 + 6) % 24, cam: () => controls.target, car: () => { const L = parkCarNames().filter(n => !/Taxi/.test(n)); return L.length ? model(pick(L), 1) : null; } } : null }, { lv, x: airXZ()[0], z: airXZ()[1], seed: hashStr('air:' + id), eu: !WORLD_IDS.has(id), ext: airExt(), fill: INFRA && !!city.airFill, dry: INFRA ? (u, v) => (city.airFill && u > -140 && u < 215 && v > -140 && v < 150) || !airWet(airXZ()[0] + u, airXZ()[1] + v) : null }); city.airportNI = NI;   /* plane-wizz: eu — Wizz Air по-често */ } catch (e) { console.warn('airport', e); city.airport = null; }
-  loadTerminals(u => new Promise((res, rej) => new GLTFLoader().load(u, res, undefined, rej))).then(() => { if (city.airport && city.airport.refresh) city.airport.refresh(); });
+  loadTerminals(u => ngHas(u) ? ngLoad(u, load0) : new Promise((res, rej) => new GLTFLoader().load(ngOld(u), res, undefined, rej))).then(() => { if (city.airport && city.airport.refresh) city.airport.refresh(); });
 }
 // ---- транспортни връзки на града (linkoffers.js): твое (земя + строеж) или общинско (такса, само ползване)
 const isMuni = (k, id) => !!((k === 'air' ? S.airports : S.ports) || {})[id]?.muni;
@@ -9171,7 +9173,7 @@ function refreshTender3D() {
       if (city.plan && grp.length > 1) for (const q of grp) { if (q.obj || q.built) clearLot(q); for (const tr of q.trees || []) city.group.remove(tr); q.trees = []; q.busy = 'tender'; }   // civic-size: всички парцели на площадката
       const sp = city.plan && grp.length > 1 ? civSpan(grp) : grp[0];
       if (city.plan) { planSite3D(sp, 'tender', (k, ext) => { const B = CIVIC_KINDS.has(t.kind) ? buildCivic : { hospital: buildHospital, stadium: buildStadium, metro: buildMetro, airterm: buildAirTerminal, canal: buildCanal, greatwall: buildGreatWall }[t.kind] || buildUniversity;
-        const o = city.tender3D[t.id] = B(city.group, { label, model: (n, k2) => A[n] ? model(n, k2) : null, tree: CIVSZ ? h => plazaTree(h) : null }, { x: sp.x, z: sp.z, scale: k, prog: p, sign: t.sign, variant: t.variant, kind: t.kind, ext, region: carRegion(S.cityId) }); o.group.position.y = 0.06; o.group.userData.tender = true; return o; }); continue; }
+        const o = city.tender3D[t.id] = B(city.group, { label, model: (n, k2) => A[n] ? model(n, k2) : null, tree: CIVSZ ? h => plazaTree(h) : null }, { x: sp.x, z: sp.z, scale: k, prog: p, sign: t.sign, variant: t.variant, city: t.city, kind: t.kind, ext, region: carRegion(S.cityId) }); o.group.position.y = 0.06; o.group.userData.tender = true; return o; }); continue; }
       const [W, D] = t.size || [2, 2], [l0] = grp, ci = 3 * l0.bi + 1.5 * W, cj = 3 * l0.bj + 1.5 * D, x = tx(ci), z = tx(cj);
       for (const lot of grp) { if (lot.obj || lot.built) clearLot(lot); for (const tr of lot.trees || []) city.group.remove(tr); lot.trees = []; lot.busy = 'tender'; }
       // улиците между четирите парцела стават част от площадката (без коли, лампи и светофари)
@@ -9180,7 +9182,7 @@ function refreshTender3D() {
       const hx = (1.5 * W - 0.5) * TILE - 1, hz = (1.5 * D - 0.5) * TILE - 1, side = Math.min(3 * W - 1, 3 * D - 1) * TILE - 2, k = side / 26;
       for (const o of city.group.children) if (!o.userData.tender && (o.position.x || o.position.z) && Math.abs(o.position.x - x) < hx && Math.abs(o.position.z - z) < hz) o.visible = false;
       const B = CIVIC_KINDS.has(t.kind) ? buildCivic : { hospital: buildHospital, stadium: buildStadium, metro: buildMetro, airterm: buildAirTerminal, canal: buildCanal, greatwall: buildGreatWall }[t.kind] || buildUniversity;
-      const o = city.tender3D[t.id] = B(city.group, { label, model: (n, k) => A[n] ? model(n, k) : null }, { x, z, scale: k, prog: p, sign: t.sign, variant: t.variant, kind: t.kind, ext: [((3 * W - 1) * TILE - 2) / k, ((3 * D - 1) * TILE - 2) / k] });
+      const o = city.tender3D[t.id] = B(city.group, { label, model: (n, k) => A[n] ? model(n, k) : null }, { x, z, scale: k, prog: p, sign: t.sign, variant: t.variant, city: t.city, kind: t.kind, ext: [((3 * W - 1) * TILE - 2) / k, ((3 * D - 1) * TILE - 2) / k] });
       o.group.position.y = 0.06; o.group.userData.tender = true;
     } else if (t.kind === 'port' && city.sea && city.sea.port) {
       city.tender3D[t.id] = buildPortTerminal(city.group, { A, model, label }, { x: city.sea.port.xMax + 70, z: city.sea.port.z, prog: p });

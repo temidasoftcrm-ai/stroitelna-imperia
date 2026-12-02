@@ -1,0 +1,51 @@
+[
+ {
+  "rol": "малък градски стадион (открити трибуни, писта)",
+  "zamenya": [],
+  "name": "stadion_malak",
+  "seed": 1,
+  "mesta": 6600,
+  "w": 208.0,
+  "d": 162.0,
+  "h": 34.41,
+  "prozhektori": 4,
+  "tris": 374,
+  "lod1": 136,
+  "kb": 15.9,
+  "kb_lod1": 11.2
+ },
+ {
+  "rol": "среден национален стадион (покрити трибуни, мачти)",
+  "zamenya": [
+   "stadium/stadium"
+  ],
+  "name": "stadion_sreden",
+  "seed": 2,
+  "mesta": 30500,
+  "w": 198.0,
+  "d": 166.0,
+  "h": 56.56,
+  "prozhektori": 4,
+  "tris": 896,
+  "lod1": 184,
+  "kb": 25.6,
+  "kb_lod1": 12.3
+ },
+ {
+  "rol": "голям стадион (купа, покрив, LED фасада)",
+  "zamenya": [
+   "stadium2/sf-alwakrah"
+  ],
+  "name": "stadion_golyam",
+  "seed": 3,
+  "mesta": 71200,
+  "w": 248.0,
+  "d": 214.0,
+  "h": 46.7,
+  "prozhektori": 4,
+  "tris": 1836,
+  "lod1": 352,
+  "kb": 49.5,
+  "kb_lod1": 15.7
+ }
+]

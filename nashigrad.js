@@ -8,7 +8,8 @@ import * as THREE from 'three';
 const P = new URLSearchParams(location.search);
 export const NG_ON = P.get('nashi_grad') !== '0';
 export const NG_T3 = NG_ON && P.get('nashi_t3') !== '0';
-export const NG_T4 = NG_ON && P.get('nashi_t4') !== '0';   // т.4 (промишленост, складове, пристанище) — одобрено 2.12, по подразбиране; ?nashi_t4=0 — свалените   // т.3 (обществени сгради + храмове) — одобрено 2.12, по подразбиране; ?nashi_t3=0 — свалените   // одобрено 2.12 — по подразбиране; ?nashi_grad=0 — свалените (от assets/_svaleni)
+export const NG_T4 = NG_ON && P.get('nashi_t4') !== '0';
+export const NG_T5 = NG_ON && P.get('nashi_t5') === '1';   // т.5 (хотели/курорти, стадиони, летища) — зад флаг до одобрението   // т.4 (промишленост, складове, пристанище) — одобрено 2.12, по подразбиране; ?nashi_t4=0 — свалените   // т.3 (обществени сгради + храмове) — одобрено 2.12, по подразбиране; ?nashi_t3=0 — свалените   // одобрено 2.12 — по подразбиране; ?nashi_grad=0 — свалените (от assets/_svaleni)
 const BASE = 'assets/nashi/';
 const GROUPS = {
   gradski: { json: 'gradski.json', atlas: 'atlas_gradski', winK: 0.95, key: 'zamenya' },
@@ -17,7 +18,10 @@ const GROUPS = {
   obshtestveni: { json: 'obshtestveni.json', atlas: 'atlas_obshtestveni', winK: 1.2, rel: true, t: 3 },   // т.3: кметство, съд, музей, опера, театри, училище, служби по размер
   hramove: { json: 'hramove.json', atlas: 'atlas_hramove', winK: 1.3, rel: true, t: 3 },
   pristanishte: { json: 'pristanishte.json', atlas: 'atlas_pristanishte', winK: 1.2, rel: true, t: 4 },   // т.4: кранове STS/козлов, страдъл, зърнен терминал, фар, склад на кея
-  promishleni: { json: 'promishleni.json', atlas: 'atlas_promishleni', winK: 1.2, rel: true, t: 4 },   // т.4: заводи, складове (вкл. нивата на склада), соларен парк, турбина   // т.3: православна, католическа, протестантска, джамия
+  promishleni: { json: 'promishleni.json', atlas: 'atlas_promishleni', winK: 1.2, rel: true, t: 4 },
+  hoteli: { json: 'hoteli.json', atlas: 'atlas_hoteli', winK: 1.2, rel: true, t: 5 },   // т.5: градски хотели и курорти (забележителностите остават)
+  stadioni: { json: 'stadioni.json', atlas: 'atlas_stadioni', winK: 1.3, rel: true, t: 5 },
+  letishte: { json: 'letishte.json', atlas: 'atlas_letishte', winK: 1.2, rel: true, t: 5 },   // т.4: заводи, складове (вкл. нивата на склада), соларен парк, турбина   // т.3: православна, католическа, протестантска, джамия
 };
 // неботстъргачите: кой свален файл → коя наша (по роля; от доклада на генератора)
 const NEB_ZA = { 'sky-blue': 'neb_sin', gold: 'neb_zlato', gold2: 'neb_zlato', 'sky-white': 'neb_srebro', 'sky-violet': 'neb_violet', 'sky-warm': 'neb_toplo',
@@ -60,7 +64,7 @@ export async function ngPrepare() {   // таблицата на подмени�
   if (!MAPS.has('ny/tenement-4')) for (const k of ['tenement-4', 'tenement-5', 'tenement-6']) { const L = ad.filter(b => b.rol === 'ulichna'); if (L.length) MAPS.set('ny/' + k, ['artdeko', L[hash(k) % L.length].name]); }
 }
 const rel = url => { const m = /assets\/(?:heavy|_svaleni)\/(.+)\.glb$/.exec(url); return m ? m[1] : null; };
-export const ngHas = url => { const m = MAPS.get(rel(url)); return !!m && NG_ON && (!GROUPS[m[0]].t || (GROUPS[m[0]].t === 3 ? NG_T3 : NG_T4)); };   // групите на т.3 — и по ?nashi_t3
+export const ngHas = url => { const m = MAPS.get(rel(url)); return !!m && NG_ON && (!GROUPS[m[0]].t || (GROUPS[m[0]].t === 3 ? NG_T3 : GROUPS[m[0]].t === 4 ? NG_T4 : NG_T5)); };   // групите на т.3 — и по ?nashi_t3
 export const ngOld = url => MAPS.has(rel(url)) && !ngHas(url) ? url.replace('assets/heavy/', 'assets/_svaleni/') : url;   // ?nashi_grad=0 / ?nashi_t3=0: свалените са в _svaleni
 const BASEG = new Map();
 function loadOurs(g, n, load0) {   // нашата сграда: LOD0 + LOD1 в THREE.LOD, един материал; avia_* — мигащи

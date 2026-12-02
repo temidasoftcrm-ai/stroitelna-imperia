@@ -1,0 +1,153 @@
+[
+ {
+  "rol": "градски: модерна хотелска кула",
+  "region": "град (Америка; и навсякъде)",
+  "floors": 23,
+  "zamenya": [
+   "hotels5/hotel5-marriott"
+  ],
+  "name": "hotel_kula",
+  "seed": 101,
+  "stil": "sb",
+  "w": 38.0,
+  "d": 34.0,
+  "h": 87.2,
+  "tris": 1348,
+  "lod1": 196,
+  "avia": 3,
+  "kb": 30.0,
+  "kb_lod1": 10.1
+ },
+ {
+  "rol": "градски: класически гранд хотел",
+  "region": "град (Западна Европа)",
+  "floors": 7,
+  "zamenya": [
+   "hotels5/hotel5-paris"
+  ],
+  "name": "grand_hotel",
+  "seed": 102,
+  "stil": "ka",
+  "w": 62.2,
+  "d": 32.1,
+  "h": 34.0,
+  "tris": 1144,
+  "lod1": 118,
+  "avia": 0,
+  "kb": 27.3,
+  "kb_lod1": 4.9
+ },
+ {
+  "rol": "градски: бутиков хотел",
+  "region": "град (стар център)",
+  "floors": 6,
+  "zamenya": [],
+  "name": "butikov_hotel",
+  "seed": 103,
+  "stil": "tu",
+  "w": 18.9,
+  "d": 18.65,
+  "h": 25.1,
+  "tris": 438,
+  "lod1": 84,
+  "avia": 0,
+  "kb": 10.4,
+  "kb_lod1": 3.9
+ },
+ {
+  "rol": "градски: хотел на подиум с казино и басейн на покрива",
+  "region": "град (България и Източна Европа; и курорти)",
+  "floors": 25,
+  "zamenya": [
+   "hotels5/hotel5-ostriv"
+  ],
+  "name": "hotel_kazino",
+  "seed": 104,
+  "stil": "st",
+  "w": 56.8,
+  "d": 45.4,
+  "h": 91.9,
+  "tris": 2004,
+  "lod1": 292,
+  "avia": 4,
+  "kb": 44.3,
+  "kb_lod1": 13.4
+ },
+ {
+  "rol": "курортен: морски хотел с тераси и басейн",
+  "region": "море (и курортният 5★ в града)",
+  "floors": 8,
+  "zamenya": [
+   "hotels5/hotel5-rosa"
+  ],
+  "name": "morski_hotel",
+  "seed": 105,
+  "stil": "bl",
+  "w": 70.8,
+  "d": 46.4,
+  "h": 31.8,
+  "tris": 1522,
+  "lod1": 310,
+  "avia": 0,
+  "kb": 32.2,
+  "kb_lod1": 8.6
+ },
+ {
+  "rol": "курортен: дървено бунгало/вила",
+  "region": "плаж и планина (вилите в курортите)",
+  "floors": 1,
+  "zamenya": [
+   "resort/sf-cabin2",
+   "resort/sf-cabin3"
+  ],
+  "name": "bungalo",
+  "seed": 106,
+  "stil": "dv",
+  "w": 10.2,
+  "d": 11.2,
+  "h": 7.2,
+  "tris": 204,
+  "lod1": 24,
+  "avia": 0,
+  "kb": 6.7,
+  "kb_lod1": 2.8
+ },
+ {
+  "rol": "курортен: планински хотел/шале",
+  "region": "планина (зимните курорти)",
+  "floors": 4,
+  "zamenya": [
+   "resort/sf-chalet"
+  ],
+  "name": "shale",
+  "seed": 107,
+  "stil": "dv",
+  "w": 15.4,
+  "d": 13.6,
+  "h": 14.8,
+  "tris": 248,
+  "lod1": 58,
+  "avia": 0,
+  "kb": 7.1,
+  "kb_lod1": 3.4
+ },
+ {
+  "rol": "курортен: хижа A-образна",
+  "region": "планина (зимните вили)",
+  "floors": 2,
+  "zamenya": [
+   "resort/aframe"
+  ],
+  "name": "hizha_aframe",
+  "seed": 108,
+  "stil": "dv",
+  "w": 8.8,
+  "d": 12.95,
+  "h": 9.88,
+  "tris": 87,
+  "lod1": 27,
+  "avia": 0,
+  "kb": 4.1,
+  "kb_lod1": 2.8
+ }
+]

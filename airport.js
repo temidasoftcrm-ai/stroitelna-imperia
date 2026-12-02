@@ -385,7 +385,7 @@ export function buildAirport(group, deps, opts = {}) {
     if (A5) { const o = AIR.atc5.clone(true), w = new THREE.Group(); w.add(o); w.updateMatrixWorld(true);
       const bb = new THREE.Box3().setFromObject(w), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), H = 60, k = H / sz.y;
       o.position.set(-c.x, -bb.min.y, -c.z); w.scale.setScalar(k); tw.add(w); tw.position.set(TERM.x - 15, 0, tz - tLen / 2 - 9);   /* северно от терминала, основата (~33 м) — изцяло на тревата (z ≥ −114 от −120), далеч от хангарите на юг */   
-      o.traverse(m => { if (m.isMesh) for (const x of [].concat(m.material)) if (!towerMats.has(x)) { x.emissive = new THREE.Color(0xfff0d8); x.emissiveMap = x.map || null; x.emissiveIntensity = 0; x.needsUpdate = true; towerMats.add(x); } });
+      o.traverse(m => { if (m.isMesh) for (const x of [].concat(m.material)) if (!towerMats.has(x) && !/^nash_/.test(x.name || '')) { x.emissive = new THREE.Color(0xfff0d8); x.emissiveMap = x.map || null; x.emissiveIntensity = 0; x.needsUpdate = true; towerMats.add(x); } });
       const cab = new THREE.Sprite(glowM.clone()); cab.position.y = H * 0.8; cab.scale.set(H * 0.3, H * 0.18, 1); cab.userData.towerGlow = 1; tw.add(cab); towerGlows.push(cab);
       const rad = new THREE.Group(); rad.position.y = H + 0.6; const rm = mat(0xd9dde2, 0.5, 0.4); rad.add(new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 1.2, 8).translate(0, 0.6, 0), rm)); const dish = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.9, 0.25), rm); dish.position.y = 1.4; rad.add(dish); tw.add(rad);
       rad.onBeforeRender = () => { rad.rotation.y = performance.now() / 1000 * 1.2; }; dish.onBeforeRender = rad.onBeforeRender;
@@ -394,7 +394,7 @@ export function buildAirport(group, deps, opts = {}) {
       const o = AIR.tower.clone(true), w = new THREE.Group(); w.add(o); w.updateMatrixWorld(true);
       const bb = new THREE.Box3().setFromObject(w), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), k = (27 + n * 2) / sz.y;
       o.position.set(-c.x, -bb.min.y, -c.z); w.scale.setScalar(k); tw.add(w);
-      o.traverse(m => { if (m.isMesh) for (const x of [].concat(m.material)) if (!towerMats.has(x)) { x.emissive = new THREE.Color(0xfff0d8); x.emissiveMap = x.map || null; x.emissiveIntensity = 0; x.needsUpdate = true; towerMats.add(x); } });
+      o.traverse(m => { if (m.isMesh) for (const x of [].concat(m.material)) if (!towerMats.has(x) && !/^nash_/.test(x.name || '')) { x.emissive = new THREE.Color(0xfff0d8); x.emissiveMap = x.map || null; x.emissiveIntensity = 0; x.needsUpdate = true; towerMats.add(x); } });
       const H = 27 + n * 2, cab = new THREE.Sprite(glowM.clone()); cab.position.y = H * 0.9; cab.scale.set(H * 0.45, H * 0.3, 1); cab.userData.towerGlow = 1; tw.add(cab); towerGlows.push(cab);
     } else {
     box(4, 22 + n * 2, 4, wall, 0, (22 + n * 2) / 2, 0, tw);
@@ -416,7 +416,7 @@ export function buildAirport(group, deps, opts = {}) {
     for (let k = 0; k < (HG ? HG.length : big - 2); k++) {
       if (HG) {   // air-hangar2 (T2): истинският хангар, вратата — към рулежката (+x); ролетна врата полуотворена, светлина отвътре нощем
         const o = AIR.hangar2.clone(true), w = new THREE.Group(); w.add(o); w.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(w), sz = bb.getSize(new THREE.Vector3()), Lh = HG[k], kk = Lh / Math.max(sz.x, sz.z), Wh = Math.min(sz.x, sz.z) * kk, west = CG && k === 1, hx = west ? TERM.x - 17.5 : TERM.x + 6, zc = west ? 26 + Wh / 2 : hz0 + Wh / 2; if (!west) hz0 += Wh + 4;
-        w.scale.setScalar(kk); w.rotation.y = Math.PI / 2; w.position.set(hx, 0, zc); o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (!m.userData.hm) { m.userData.hm = 1; m.material = m.material.clone(); m.material.metalness = 0.1; m.material.roughness = 0.6; m.material.metalnessMap = null; m.material.aoMap = null; m.material.emissive = new THREE.Color(0xffffff); m.material.emissiveMap = m.material.map; m.material.emissiveIntensity = 0.22; m.material.needsUpdate = true; } } }); lvG.add(w);   /* без отражения металът излизаше черен */
+        w.scale.setScalar(kk); w.rotation.y = Math.PI / 2; w.position.set(hx, 0, zc); o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (!m.userData.hm && !/^nash_/.test(m.material.name || '')) { m.userData.hm = 1; m.material = m.material.clone(); m.material.metalness = 0.1; m.material.roughness = 0.6; m.material.metalnessMap = null; m.material.aoMap = null; m.material.emissive = new THREE.Color(0xffffff); m.material.emissiveMap = m.material.map; m.material.emissiveIntensity = 0.22; m.material.needsUpdate = true; } } }); lvG.add(w);   /* без отражения металът излизаше черен */
         const L = Lh / 2, f = Lh / 22, dw = 8.9 * f, dh = 5.6 * f, glowM = mat(0x1a1d22, 0.8, 0, 0xffd9a0); glowM.emissiveIntensity = 0; windows.push(glowM);
         const gl = new THREE.Mesh(new THREE.PlaneGeometry(dw, dh), glowM); gl.rotation.y = Math.PI / 2; gl.position.set(hx + L - 0.4, dh / 2, zc); lvG.add(gl); if (west) flat(TERM.x + 4 - (hx + L), Wh, mat(0x8a8d92, 0.9), (hx + L + TERM.x + 4) / 2, 0.03, zc, lvG);
         const door = box(0.18, dh, dw, mat(0x9aa0a6, 0.55, 0.3), hx + L + 0.15, 0, zc, lvG), ph = k * 2.3;
