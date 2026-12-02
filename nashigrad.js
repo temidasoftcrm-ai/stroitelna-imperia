@@ -12,6 +12,8 @@ const GROUPS = {
   gradski: { json: 'gradski.json', atlas: 'atlas_gradski', winK: 0.95, key: 'zamenya' },
   neboster: { json: 'neboster.json', atlas: 'atlas_neboster', winK: 1.4, orm: true },
   artdeko: { json: 'artdeko.json', atlas: 'atlas_artdeko', winK: 1.4, key: 'zamenq' },
+  obshtestveni: { json: 'obshtestveni.json', atlas: 'atlas_obshtestveni', winK: 1.2, rel: true },   // т.3: кметство, съд, музей, опера, театри, училище, служби по размер
+  hramove: { json: 'hramove.json', atlas: 'atlas_hramove', winK: 1.3, rel: true },   // т.3: православна, католическа, протестантска, джамия
 };
 // неботстъргачите: кой свален файл → коя наша (по роля; от доклада на генератора)
 const NEB_ZA = { 'sky-blue': 'neb_sin', gold: 'neb_zlato', gold2: 'neb_zlato', 'sky-white': 'neb_srebro', 'sky-violet': 'neb_violet', 'sky-warm': 'neb_toplo',
@@ -48,6 +50,7 @@ export async function ngPrepare() {   // таблицата на подмени�
   for (const b of gr) for (const o of [].concat(b.zamenya || [])) add('blocks2/' + o, 'gradski', b.name);
   for (const [o, n] of Object.entries(NEB_ZA)) add('sky/' + o, 'neboster', n);
   for (const b of ad) for (const o of [].concat(b.zamenq || [])) { const k = String(o).replace(/\.glb$/, ''); add(k.includes('/') ? k : (/^tenement/.test(k) ? 'ny/' : 'sky/') + k, 'artdeko', b.name); }
+  for (const g of Object.keys(GROUPS).filter(g => GROUPS[g].rel)) for (const b of await list(g)) for (const o of [].concat(b.zamenya || [])) add(String(o).replace(/\.glb$/, ''), g, b.name);   // zamenya — относителни пътища на свалените
   for (const [old, L] of cand) MAPS.set(old, L[hash(old) % L.length]);
   if (!MAPS.has('ny/tenement-4')) for (const k of ['tenement-4', 'tenement-5', 'tenement-6']) { const L = ad.filter(b => b.rol === 'ulichna'); if (L.length) MAPS.set('ny/' + k, ['artdeko', L[hash(k) % L.length].name]); }
 }
@@ -66,7 +69,8 @@ function loadOurs(g, n, load0) {   // нашата сграда: LOD0 + LOD1 в 
   BASEG.set(g + n, p); return p;
 }
 // load0 — истинският зареждач на играта; връща gltf-подобен { scene } с копие на нашата сграда
-export function ngLoad(url, load0) {
+let LOAD0 = null; export const ngSetLoader = f => { LOAD0 = f; };   // зареждачът на играта (с meshopt) — за модулите със свой GLTFLoader (civic3d)
+export function ngLoad(url, load0 = LOAD0) {
   const [g, n] = MAPS.get(rel(url));
   return loadOurs(g, n, load0).then(s => { const c = s.clone(true); c.userData = { ...s.userData, url, nashiGrad: g, ngName: n }; return { scene: c, animations: [] }; });
 }

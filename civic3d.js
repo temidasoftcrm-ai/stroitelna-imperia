@@ -3,6 +3,7 @@
 // вятърен парк, соларен парк, язовирна стена. Същият интерфейс като tender3d.js: { group, setProg, update, dispose }.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { ngHas, ngLoad, ngOld } from './nashigrad.js';
 import { feature } from './lab/feature.js';
 // 🏛️ civic-size: моделът — вписан в целия правоъгълник на площадката (завъртян, ако така е по-голям), истинските дървета вместо „близалките“, топли прожектори нощем
 const TH2 = feature('theatre2');   // 🎭 theatre2: операта/театърът — моделите на собственика (Meshy): европейски неокласически, в САЩ — арт деко с реклама над входа
@@ -13,7 +14,7 @@ const box = (w, h, d, m, x, y, z, g) => { const o = new THREE.Mesh(new THREE.Box
 const cyl = (r1, r2, h, m, x, y, z, g, seg = 12) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
 
 const glbs = {};
-const loadGlb = url => glbs[url] || (glbs[url] = new Promise(res => new GLTFLoader().load(url, g => res(g.scene), undefined, () => res(null))));
+const loadGlb = url => glbs[url] || (glbs[url] = ngHas(url) ? ngLoad(url).then(g => g.scene, () => null) : new Promise(res => new GLTFLoader().load(ngOld(url), g => res(g.scene), undefined, () => res(null))));   // 🏙️ nashi-grad: обществените — наши
 // fit: каква част от парцела заема моделът (по по-дългата страна)
 const GLB = {
   school: { url: 'assets/heavy/civic/school.glb', fit: 0.8 },

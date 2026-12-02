@@ -243,7 +243,7 @@ import { initErrTelemetry, errPayload, sendErrors } from './errtelem.js';   // �
 import { pcGate, perfCheck } from './perfmeter.js';   // 🖥️ perf-meter (f9): играта е за компютър — екран за телефон/таблет и „Проверка на компютъра“
 import { NASHI_ON, loadNashi, nashiPick } from './nashisgradi.js';   // 🏢 nashi-sgradi (одобрено 1.12): нашите панелни блокове (blender/nash_panelki.py) в българските градове; ?nashi_sgradi=0 — старите
 import { NK_ON, loadKashti, kashtaPick, kashtaStil, kashtiMat } from './nashikashti.js';
-import { NG_ON, ngPrepare, ngHas, ngLoad, ngOld, ngOnMat, ngTick, ngSetEnv } from './nashigrad.js';   // 🏙️ nashi-grad (одобрено 2.12, по подразбиране): нашите градски сгради, небостъргачи и арт деко — подмяна при зареждането (?nashi_grad=0 — свалените)   // 🏡 nashi-kashti (2.12): нашите къщи (3 стила по региона) вместо houses2/houses3
+import { NG_ON, ngPrepare, ngHas, ngLoad, ngOld, ngOnMat, ngTick, ngSetEnv, ngSetLoader } from './nashigrad.js';   // 🏙️ nashi-grad (одобрено 2.12, по подразбиране): нашите градски сгради, небостъргачи и арт деко — подмяна при зареждането (?nashi_grad=0 — свалените)   // 🏡 nashi-kashti (2.12): нашите къщи (3 стила по региона) вместо houses2/houses3
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -725,7 +725,8 @@ function patLook(n, g) { if (!NASHI_PAT || !PAT_MAP[n]) return; if (!PAT_MAT) { 
   g.scene.traverse(o => { if (o.isMesh) o.material = PAT_MAT; }); }
 const loader = new GLTFLoader();
 const load0 = (url, tries = 3) => new Promise((res, rej) => loader.load(url, g => { if (g && g.scene) g.scene.userData.url = url; res(g); }, undefined, e => tries > 1 ? setTimeout(() => load0(url, tries - 1).then(res, rej), 800 * (4 - tries)) : rej(e)));
-const load = (url, tries = 3) => ngHas(url) ? ngLoad(url, load0) : load0(ngOld(url), tries);   // 🏙️ nashi-grad: свалената сграда → наша (същото име)   // повторен опит: GitHub Pages връща 503 няколко минути след пускане — един модел не бива да спира играта на 99%
+const load = (url, tries = 3) => ngHas(url) ? ngLoad(url, load0) : load0(ngOld(url), tries);
+ngSetLoader(load0);   // 🏙️ nashi-grad: свалената сграда → наша (същото име)   // повторен опит: GitHub Pages връща 503 няколко минути след пускане — един модел не бива да спира играта на 99%
 // истинските цветни къщи (assets/heavy/houses2, Sketchfab CC-BY) — всяка с отделно „✓ OK“ в Лабораторията (feature = името ѝ); добавят се към HOUSES
 const H2 = ['h2-greyporch', 'h2-brickcabin', 'h2-pink', 'h2-townhouse', 'h2-blue', 'h2-swedish', 'h2-lodge', 'h2-porch'].filter(n => feature(n));
 // 🏡 houses-meshy (T1): къщите на потребителя (Meshy AI, Темидасофт) — НОВА КЪЩА = ЕДИН РЕД:
@@ -8631,7 +8632,7 @@ if (feature('lm-ndk')) LM_PROP.ndk = 1;   // НДК — в истински ръ
 if (feature('lm-tall')) Object.assign(LM_PROP, { chrysler: 1, chrysler2: 1, empire2: 1, onewtc: 1, fourts: 1 });   // 🗽 lm-tall (одитът): небостъргачите на Ню Йорк — в истински ръст (Крайслер беше 143 м вместо 319, WTC — 243 вместо 541), не ×k
 // 🌃 ny-night2 (собственикът — снимките): прожекторите на забележителностите на Ню Йорк — само емисивна ивица по височина (без светлини, без нови мрежи):
 // Емпайър — короната и горните отстъпи топло златно, антената; Крайслер — короната бяло; Уан Уърлд Трейд — хладно бели ръбове (по-светло нагоре) и шпилът; 30 Рок — горе топло
-const LMF_U = { value: 0 }, LM_FLOOD = { empire2: [0.68, 0xffc55a, 2.2], chrysler2: [0.8, 0xfff4e0, 2.4], onewtc: [0.0, 0xdfeeff, 0.9, 1], rockefeller2: [0.86, 0xffd890, 1.6], fifth500: [0.72, 0xffd9a0, 0.5], fourts: feature('ny-4ts') ? [0.74, 0xfff0d8, 0.55] : [0.9, 0xeef4ff, 1.6] };
+const LMF_U = { value: 0 }, LM_FLOOD = { empire2: [0.68, 0xffc55a, 2.2], chrysler2: [0.8, 0xfff4e0, 2.4], onewtc: [0.0, 0xdfeeff, 0.9, 1], rockefeller2: [0.86, 0xffd890, 1.6], fifth500: [0.88, 0xffd9a0, 0.32], fourts: feature('ny-4ts') ? [0.74, 0xfff0d8, 0.55] : [0.9, 0xeef4ff, 1.6] };
 if (feature('lm-night-rock')) delete LM_FLOOD.rockefeller2;   /* 🌃 lm-night-rock: 30 Rock има своята нощ (lmnight.js) — без общия прожектор */ if (feature('empire-night3')) delete LM_FLOOD.empire2; if (feature('chrysler-night3')) delete LM_FLOOD.chrysler2;   // 🌃 chrysler-night3 — същото за Крайслер   // 🌃 empire-night3: Емпайър има своята изпечена нощ (empirenight.js) — без общия прожектор
 // 🗽 ny-dense: фоновите кутии на osm-edge (ФиДи) върху парцела на Уайтхол и анекса — скрити (по отпечатъка + 6 м); osm-edge се строи на части — няколко пъти
 function lmEdgeClear(o, at) { const pv = city.planView; if (!pv || !pv.userData.edgeClear) return; const r = Math.hypot(at.w || 40, at.d || 40) / 2 + 25; let n = 0;
@@ -8895,7 +8896,7 @@ function landmarkPlan(kinds) {
   });
 }
 // ⛪ churches (f6): моделите на църквите — веднъж, при първия православен град
-const CHURCHES = feature('churches'), chLoad = {}, churchModel = k => chLoad[k] ||= new GLTFLoader().loadAsync('assets/heavy/' + CHURCH_FILES[k]).then(gl => gl.scene).catch(() => null);
+const CHURCHES = feature('churches'), chLoad = {}, churchModel = k => chLoad[k] ||= (ngHas('assets/heavy/' + CHURCH_FILES[k]) ? ngLoad('assets/heavy/' + CHURCH_FILES[k], load0) : new GLTFLoader().loadAsync(ngOld('assets/heavy/' + CHURCH_FILES[k]))).then(gl => gl.scene).catch(() => null);
 // ⛪ churches: храм-паметникът „Св. Александър Невски“ в София (по плана) — на запазеното място за забележителност („special“) най-близо до площада.
 // Истински ръст 52 м при основа 62 × 79 м (с цокъла); кварталът е 56 × 46 м — смалява се, докато се побере (+2 м тротоар от всяка страна): ~×0,76 → ~39 м.
 // ⛪/🏛️ забележителност на запазеното място („special“, иначе парк) най-близо до площада на града по плана (без истинска карта): в истински ръст,
