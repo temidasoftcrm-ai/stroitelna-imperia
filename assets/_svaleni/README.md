@@ -38,3 +38,4 @@ blocks2/office3.glb (online3d.js), office1/office4 (кулите 30+ м); buildi
 | koli/koli17, koli18, koli19 — нашите стари седани v17–v19 (np_kola1x_sedan_*) | същите 5 седана | — (не се зареждат) | 2.12.2026 |
 | houses2/ (8 къщи h2-*, 4,2 MB), houses3/ (къщите houses-meshy/houses-sf: mh-*, sf-*, 8,4 MB) | 30 наши къщи (3 стила по региона) — blender/nashi_kashti.py, nashikashti.js | `?nashi_kashti=0` | 2.12.2026 |
 | blocks2/ (22 градски сгради, 11 MB), sky/ (21 небостъргача и арт деко, 18 MB), ny/tenement-1…6 (3,9 MB) | 20 градски сгради, 12 небостъргача, 8 арт деко — blender/nash_gradski.py, nash_neboster.py, nash_artdeko.py; nashigrad.js (подмяна при зареждането) | `?nashi_grad=0` | 2.12.2026 |
+| civic/ (11, без bridge.glb), civic2/ (15 служби), hospital/, churches/ (boyana, bojidarkn, karelian) — ~39 MB | 18 обществени + 6 храма — blender/nash_obshtestveni.py, nash_hramove.py; nashigrad.js | `?nashi_t3=0` (или `?nashi_grad=0`) | 2.12.2026 |

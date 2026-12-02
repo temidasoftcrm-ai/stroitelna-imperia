@@ -7,7 +7,7 @@ import * as THREE from 'three';
 
 const P = new URLSearchParams(location.search);
 export const NG_ON = P.get('nashi_grad') !== '0';
-export const NG_T3 = NG_ON && P.get('nashi_t3') === '1';   // т.3 (обществени сгради + храмове) — зад флаг до одобрението   // одобрено 2.12 — по подразбиране; ?nashi_grad=0 — свалените (от assets/_svaleni)
+export const NG_T3 = NG_ON && P.get('nashi_t3') !== '0';   // т.3 (обществени сгради + храмове) — одобрено 2.12, по подразбиране; ?nashi_t3=0 — свалените   // одобрено 2.12 — по подразбиране; ?nashi_grad=0 — свалените (от assets/_svaleni)
 const BASE = 'assets/nashi/';
 const GROUPS = {
   gradski: { json: 'gradski.json', atlas: 'atlas_gradski', winK: 0.95, key: 'zamenya' },
@@ -51,14 +51,14 @@ export async function ngPrepare() {   // таблицата на подмени�
   for (const b of gr) for (const o of [].concat(b.zamenya || [])) add('blocks2/' + o, 'gradski', b.name);
   for (const [o, n] of Object.entries(NEB_ZA)) add('sky/' + o, 'neboster', n);
   for (const b of ad) for (const o of [].concat(b.zamenq || [])) { const k = String(o).replace(/\.glb$/, ''); add(k.includes('/') ? k : (/^tenement/.test(k) ? 'ny/' : 'sky/') + k, 'artdeko', b.name); }
-  if (NG_T3) for (const g of Object.keys(GROUPS).filter(g => GROUPS[g].rel)) for (const b of await list(g)) for (const o of [].concat(b.zamenya || [])) add(String(o).replace(/\.glb$/, ''), g, b.name);   // zamenya — относителни пътища на свалените
-  if (NG_T3) for (const b of await list('hramove')) if (!cand.has('churches/' + b.name)) add('churches/' + b.name, 'hramove', b.name);   // новите храмове (католическа, протестантска, джамия) — по своето име
+  for (const g of Object.keys(GROUPS).filter(g => GROUPS[g].rel)) for (const b of await list(g)) for (const o of [].concat(b.zamenya || [])) add(String(o).replace(/\.glb$/, ''), g, b.name);   // zamenya — относителни пътища на свалените
+  for (const b of await list('hramove')) if (!cand.has('churches/' + b.name)) add('churches/' + b.name, 'hramove', b.name);   // новите храмове (католическа, протестантска, джамия) — по своето име
   for (const [old, L] of cand) MAPS.set(old, L[hash(old) % L.length]);
   if (!MAPS.has('ny/tenement-4')) for (const k of ['tenement-4', 'tenement-5', 'tenement-6']) { const L = ad.filter(b => b.rol === 'ulichna'); if (L.length) MAPS.set('ny/' + k, ['artdeko', L[hash(k) % L.length].name]); }
 }
 const rel = url => { const m = /assets\/(?:heavy|_svaleni)\/(.+)\.glb$/.exec(url); return m ? m[1] : null; };
-export const ngHas = url => NG_ON && MAPS.has(rel(url));
-export const ngOld = url => !NG_ON && MAPS.has(rel(url)) ? url.replace('assets/heavy/', 'assets/_svaleni/') : url;   // ?nashi_grad=0: свалените са преместени в _svaleni
+export const ngHas = url => { const m = MAPS.get(rel(url)); return !!m && NG_ON && (!GROUPS[m[0]].rel || NG_T3); };   // групите на т.3 — и по ?nashi_t3
+export const ngOld = url => MAPS.has(rel(url)) && !ngHas(url) ? url.replace('assets/heavy/', 'assets/_svaleni/') : url;   // ?nashi_grad=0 / ?nashi_t3=0: свалените са в _svaleni
 const BASEG = new Map();
 function loadOurs(g, n, load0) {   // нашата сграда: LOD0 + LOD1 в THREE.LOD, един материал; avia_* — мигащи
   if (BASEG.has(g + n)) return BASEG.get(g + n);
