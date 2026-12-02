@@ -4031,8 +4031,8 @@ const dirtMat = new THREE.MeshStandardMaterial({ color: 0x7a5a3a, roughness: 1 }
 const concreteMat = new THREE.MeshStandardMaterial({ color: 0xb0b0aa, roughness: 0.9 });
 const scaffoldMat = new THREE.LineBasicMaterial({ color: 0xd9a53a });
 // 🏗️ site-net (собственикът, 02.11: „скелето предлагам да го направим като в градовете — опънати чаршафи с логото на играча; и след като свърши строежа се махат“) — sitenet.js
-const SKELE3D = params.get('skele') === '1' || feature('skele-3d');   // 🏗️ skele-3d — зад флаг (Лабораторията / ?skele=1); ?skele=0 — старите линии
-const skeleOn = () => SKELE3D && params.get('skele') !== '0';
+const SKELE3D = params.get('skele') !== '0';   // 🏗️ skele-3d (одобрено 2.12, по подразбиране); ?skele=0 — старите жълти линии
+const skeleOn = () => SKELE3D;
 const SITE_NET = feature('site-net'), siteBrand = () => brandOf(S) || { nm: 'Империя', col: '#ffb300', ico: '🏗️' };
 
 const SRF = feature('sky-real-first');   // 🏙️ sky-real-first (одитът, T2): истинските кули и блокове преди детските Kenney
