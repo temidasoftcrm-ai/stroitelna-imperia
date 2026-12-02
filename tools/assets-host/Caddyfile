@@ -15,7 +15,13 @@
 	}
 
 	@health path /healthz
+	# никога от кеша на Cloudflare — пулсът трябва да вижда самия сървър
+	header @health Cache-Control "no-store"
 	respond @health "ok" 200
+
+	# скрити файлове/папки (.wrangler и др.) — никога
+	@dot path_regexp dot /\.
+	respond @dot 404
 
 	# сгъстените файлове не се искат направо (дава ги само precompressed)
 	@sidecar path *.br *.gz
@@ -40,7 +46,10 @@
 	# защото подмяна на файл без нова версия иначе би останала стара за година.
 	@versioned query v=*
 	header @versioned Cache-Control "public, max-age=31536000, immutable"
-	@plain not query v=*
+	@plain {
+		not query v=*
+		not path /healthz
+	}
 	header @plain Cache-Control "public, max-age=604800"
 
 	root * /srv/heavy

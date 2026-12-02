@@ -1,7 +1,7 @@
 import os, sys, gzip, brotli, json
 from multiprocessing import Pool
 SRC, OUT = sys.argv[1], sys.argv[2]
-files = [os.path.relpath(os.path.join(d, f), SRC) for d, _, fs in os.walk(SRC) for f in fs if f.endswith('.glb')]
+files = [os.path.relpath(os.path.join(d, f), SRC) for d, _, fs in os.walk(SRC) if '/.' not in d.replace(SRC, '') for f in fs if f.endswith('.glb')]
 def job(rel):
     raw = open(os.path.join(SRC, rel), 'rb').read()
     res = {'f': rel, 'raw': len(raw)}

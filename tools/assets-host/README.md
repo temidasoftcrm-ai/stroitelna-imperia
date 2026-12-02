@@ -16,3 +16,5 @@
 - **Cloudflare кеш:** Cache Rule „imperia-assets кеш моделите“ (двете имена → Eligible for cache, TTL по cache-control). Кешът е по Origin (всеки разрешен домейн — свое копие). Мерено 02.12: студен 165 MB / ~16 s (станцията), топъл ~7 s, станцията 2 MB.
 - Превключване (с новата версия, само след одобрение): `node _source/compress-heavy.mjs && tools/assets-host/sync.sh`, после `node deploy.mjs --base https://imperia-assets.temidasoft.com/`. Откат: `--base https://assets.imperia.temidasoft.com/` (R2 остава).
 - `assets/nashi/` не минава оттук — deploy.mjs го слага в сайта.
+- `assets/_svaleni/` (резервата за ?nashi_*=0) е тук като `/_svaleni/` — sync.sh го сгъстява в dist-heavy/_svaleni (compress-heavy `--src/--out`); config.js го пренасочва онлайн (комит 8fad4d9), deploy.mjs не го слага в сайта.
+- Скрити файлове (`.*`, напр. `.wrangler`) не се качват и не се раздават (404). `/healthz` е `no-store` (никога от кеша на Cloudflare).
