@@ -8,7 +8,7 @@ import * as THREE from 'three';
 const P = new URLSearchParams(location.search);
 export const NG_ON = P.get('nashi_grad') !== '0';
 export const NG_T3 = NG_ON && P.get('nashi_t3') !== '0';
-export const NG_T4 = NG_ON && P.get('nashi_t4') === '1';   // т.4 (промишленост, складове, пристанище) — зад флаг до одобрението   // т.3 (обществени сгради + храмове) — одобрено 2.12, по подразбиране; ?nashi_t3=0 — свалените   // одобрено 2.12 — по подразбиране; ?nashi_grad=0 — свалените (от assets/_svaleni)
+export const NG_T4 = NG_ON && P.get('nashi_t4') !== '0';   // т.4 (промишленост, складове, пристанище) — одобрено 2.12, по подразбиране; ?nashi_t4=0 — свалените   // т.3 (обществени сгради + храмове) — одобрено 2.12, по подразбиране; ?nashi_t3=0 — свалените   // одобрено 2.12 — по подразбиране; ?nashi_grad=0 — свалените (от assets/_svaleni)
 const BASE = 'assets/nashi/';
 const GROUPS = {
   gradski: { json: 'gradski.json', atlas: 'atlas_gradski', winK: 0.95, key: 'zamenya' },
