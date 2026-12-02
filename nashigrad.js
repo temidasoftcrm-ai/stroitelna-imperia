@@ -72,12 +72,23 @@ const rel = url => { const m = /assets\/(?:heavy|_svaleni)\/(.+)\.glb$/.exec(url
 export const ngHas = url => { const m = MAPS.get(rel(url)); return !!m && NG_ON && (!GROUPS[m[0]].t || NG_TF[GROUPS[m[0]].t]); };   // групите на т.3 — и по ?nashi_t3
 export const ngOld = url => MAPS.has(rel(url)) && !ngHas(url) ? url.replace('assets/heavy/', 'assets/_svaleni/') : url;   // ?nashi_grad=0 / ?nashi_t3=0: свалените са в _svaleni
 const BASEG = new Map();
+// ⚡ авиационните светлини: всички avia_* на сградата → 1 обект (1 рисуване вместо до 10); в далечния LOD — махнати
+function aviaMerge(s) {
+  const L = []; s.updateMatrixWorld(true); s.traverse(o => { if (o.isMesh && /^avia/.test(o.name)) L.push(o); });
+  if (L.length < 2) return s;
+  const inv = new THREE.Matrix4().copy(s.matrixWorld).invert(), gs = L.map(o => { const q = new THREE.BufferGeometry(); q.setAttribute('position', o.geometry.attributes.position.clone()); if (o.geometry.index) q.setIndex(o.geometry.index.clone()); q.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); return q.index ? q.toNonIndexed() : q; });
+  const n = gs.reduce((a, q) => a + q.attributes.position.count, 0), pos = new Float32Array(n * 3); let k = 0; for (const q of gs) { pos.set(q.attributes.position.array, k); k += q.attributes.position.array.length; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.computeBoundingSphere();
+  for (const o of L) o.removeFromParent();
+  const m = new THREE.Mesh(geo, AVIA); m.name = 'avia_all'; m.castShadow = m.receiveShadow = false; s.add(m); return s;
+}
+function aviaDrop(s) { const L = []; s.traverse(o => { if (o.isMesh && /^avia/.test(o.name)) L.push(o); }); for (const o of L) o.removeFromParent(); return s; }
 function loadOurs(g, n, load0) {   // нашата сграда: LOD0 + LOD1 в THREE.LOD, един материал; avia_* — мигащи
   if (BASEG.has(g + n)) return BASEG.get(g + n);
   const p = Promise.all([load0(BASE + g + '/' + n + '.glb'), load0(BASE + g + '/' + n + '_lod1.glb').catch(() => null)]).then(([a, b]) => {
     const mat = ngMat(g), root = new THREE.Group(), lod = new THREE.LOD();
     const prep = s => { s.traverse(o => { if (!o.isMesh) return; if (/^avia/.test(o.name)) { o.material = AVIA; o.castShadow = false; } else { o.material = mat; o.castShadow = o.receiveShadow = true; } }); return s; };
-    const l0 = prep(a.scene); lod.addLevel(l0, 0); if (b) lod.addLevel(prep(b.scene), g === 'gradski' ? 220 : 600);
+    const l0 = aviaMerge(prep(a.scene)); lod.addLevel(l0, 0); if (b) lod.addLevel(aviaDrop(prep(b.scene)), g === 'gradski' ? 220 : 600);   // ⚡ avia: отблизо — 1 слят обект, отдалеч — без тях (по-малко рисувания)
     lod.userData.keep = true; root.add(lod); root.userData.nashiGrad = g; return root;
   });
   BASEG.set(g + n, p); return p;
