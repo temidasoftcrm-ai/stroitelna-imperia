@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { hasTrainModel, trainCar } from './trainmodels.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { ngHas, ngLoad, ngOld } from './nashigrad.js';   // 🚉 nashi-gari: нашите гари през подмяната (?nashi_gari=1)
 import { feature } from './lab/feature.js';
 // истински гарови сгради (Sketchfab, CC-BY): small — „Train Station - Nieborowice“ (нива 2–4), big — „Milwaukee Road Depot“ (ниво 5)
 const ST_MODEL = {};
@@ -14,7 +15,7 @@ const SM = feature('station-models'), ST_SPEC = { 1: ['lv1', 5.5, 4.4], 2: ['lv4
 // 🏗️ infra-lots (T2): всички нива — на едно място (откъм града, до главния перон, по средата му, входът — към площада); потребителят: класическата гара
 // с куполите (досега ниво 3) — на ниво 5 и в истински размер (~135 м фасада); на ниво 3 — Milwaukee Road Depot (досегашното ниво 5). ST_FLIP — фасадата към града
 const INFRA = feature('infra-lots'), ST_SPEC2 = { 1: ['lv1', 6, 4.4], 2: ['lv4', 24, 16], 3: ['big', 50, 20], 4: ['lv3', 62, 30], 5: ['lv2', 135, 40] }, ST_FLIP = {};
-const loadStationModels = () => stLoad || (stLoad = Promise.all([...['small', 'big'], ...(SM || INFRA ? ['lv1', 'lv2', 'lv3', 'lv4'] : [])].map(k => new Promise(res => new GLTFLoader().load(`assets/heavy/station/${k}.glb`, g => { if (feature('station-opaque')) g.scene.traverse(m => { if (m.isMesh) for (const mt of [].concat(m.material)) if (mt && mt.transparent) { mt.transparent = false; mt.alphaTest = 0.5; mt.depthWrite = true; mt.needsUpdate = true; } });   /* station-opaque (T1): стените бяха alphaMode BLEND — прозрачни, сортирането ги чупеше („прозрачна“ гара) */ ST_MODEL[k] = g.scene; res(); }, undefined, () => res())))));
+const loadStationModels = () => stLoad || (stLoad = Promise.all([...['small', 'big'], ...(SM || INFRA ? ['lv1', 'lv2', 'lv3', 'lv4'] : [])].map(k => new Promise(res => { const u = `assets/heavy/station/${k}.glb`; (ngHas(u) ? ngLoad(u) : new Promise((ok, no) => new GLTFLoader().load(ngOld(u), ok, undefined, no))).then(g => { if (feature('station-opaque')) g.scene.traverse(m => { if (m.isMesh) for (const mt of [].concat(m.material)) if (mt && mt.transparent) { mt.transparent = false; mt.alphaTest = 0.5; mt.depthWrite = true; mt.needsUpdate = true; } });   /* station-opaque (T1): стените бяха alphaMode BLEND — прозрачни, сортирането ги чупеше („прозрачна“ гара) */ ST_MODEL[k] = g.scene; res(); }, () => res()); }))));
 // сградата, вписана в кутия: дължина L по z, без да надвишава ширина W; основата на y = 0
 function stationBuilding(k, L, W, il = false) {   // il — infra-lots: автоматично завъртане и точните кутии
   const src = ST_MODEL[k]; if (!src) return null;

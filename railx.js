@@ -5,6 +5,50 @@
 // deps: { group, crossings: [{ x, z, ang (посоката на улицата), w (ширина) , x0, x1 (коловозите) }], portals: [{ z, x0, x1, dir }],
 //         trains() → [{ z, len, v }] (по оста z на линията), bell(on) (звук, по желание) }
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Sound } from './sound.js';
+
+// 🚧 nashi_prelez (?nashi_prelez=1, по подразбиране изключено): НАШИЯТ модел на прелеза (blender/nash_gari.py → assets/nashi/gari/prelez.glb, атлас atlas_gari)
+// вместо процедурния стълб — същото място и същата логика (спускане/вдигане, мигане, спиране на колите); рамото bariera_ramo (pivot в оста),
+// лампите svetlina_L/R — свой материал за мигане; звънът — генериран (WebAudio „дин-дин“ ~2 Hz) само при спусната бариера и камера наблизо;
+// записаният звън на играта (deps.bell → mp3) тогава не се пуска.
+const NASHI_PX = typeof location !== 'undefined' && new URLSearchParams(location.search).get('nashi_prelez') === '1';
+let pxLoad = null, pxMat = null;
+const loadPrelez = () => pxLoad || (pxLoad = new Promise(res => new GLTFLoader().load('assets/nashi/gari/prelez.glb', g => res(g.scene), undefined, () => res(null))));
+function prelezMat() {
+  if (pxMat) return pxMat;
+  const map = new THREE.TextureLoader().load('assets/nashi/gari/atlas_gari.webp'); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  return (pxMat = new THREE.MeshStandardMaterial({ name: 'nash_gari_prelez', map, roughness: 0.75, metalness: 0 }));
+}
+const camNow = { p: new THREE.Vector3(), t: -1e9 };   // позицията на камерата — от onBeforeRender на лампите (railx няма достъп до камерата)
+function nashPost(p, len) {   // подмяна на процедурния стълб p (crossingPost) с нашия модел, щом се зареди
+  loadPrelez().then(src => {
+    if (!src) return;
+    const c = src.clone(true), u = p.userData;
+    for (const ch of p.children) ch.visible = false;
+    let arm = null; const L = {};
+    c.traverse(o => {
+      if (/^bariera/.test(o.name) && !arm) arm = o;
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      const sv = /svetlina_([LR])/.exec(o.name) || (o.parent && /svetlina_([LR])/.exec(o.parent.name));
+      if (sv) { o.material = lamp(); L[sv[1]] = o; if (sv[1] === 'L') o.onBeforeRender = (r, s, cam) => { if (cam.isPerspectiveCamera) { camNow.p.setFromMatrixPosition(cam.matrixWorld); camNow.t = performance.now(); } }; }
+      else o.material = prelezMat();
+    });
+    if (!arm || !L.L || !L.R) return;
+    arm.scale.x = len / 4;   // рамото в модела е 4 м
+    arm.rotation.z = u.arm.rotation.z; p.add(c); u.arm = arm; u.L = [L.L, L.R]; u.nashi = true;
+  });
+}
+// звънът: два тона (камбанка) с бързо затихване; силата — по разстоянието до най-близкия спуснат прелез
+let ac = null, nextDing = 0; const wpos = new THREE.Vector3();
+function ding(vol) {
+  if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ac = new C(); }
+  if (ac.state === 'suspended') { ac.resume().catch(() => {}); return; }
+  const t = ac.currentTime, g = ac.createGain(); g.connect(ac.destination);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+  for (const [f, k] of [[1180, 1], [2950, 0.35], [4100, 0.12]]) { const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine'; o.frequency.value = f; og.gain.value = k; o.connect(og); og.connect(g); o.start(t); o.stop(t + 0.45); }
+}
 
 const WARN = 7, CLEAR = 2, ARM_SPEED = 1.2;   // s преди влака; s след него; rad/s
 const M = {
@@ -90,7 +134,7 @@ export function createRailX(deps) {
     // по оста на улицата (+x на групата) линията е по средата; стълбовете — от дясната страна на всеки подход, бариерата затваря неговата лента
     const bw = (c.x1 - c.x0) / 2, half = Math.max(bw + 4, bw / Math.max(0.3, Math.abs(Math.cos(c.ang))) + 2.5), w = c.w || 7, posts = [];   // по диагонал лентата на релсите по улицата е по-дълга (2a: същото h за стоп линията)
     crossingRoad(g, c, half);
-    for (const s of [1, -1]) { const p = crossingPost(w / 2 + 0.3); p.position.set(s * half, 0, s * (w / 2 + 0.9)); p.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; g.add(p); posts.push(p); }
+    for (const s of [1, -1]) { const p = crossingPost(w / 2 + 0.3); p.position.set(s * half, 0, s * (w / 2 + 0.9)); p.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; g.add(p); posts.push(p); if (NASHI_PX) nashPost(p, Math.max(3, w / 2 + 0.3)); }   // nashi_prelez: нашият модел
     return { c, g, posts, on: false, t: 0, block: [-1, 1].map(s => { const v = new THREE.Vector3(s * (half + 1.5), 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), c.ang); return { x: c.x + v.x, z: c.z + v.z }; }) };
   });
   if (deps.causeway) root.add(causeway(deps.causeway));
@@ -112,7 +156,12 @@ export function createRailX(deps) {
         u.L.forEach((m, i) => { m.material.emissiveIntensity = X.on && (i === blink) ? 3.2 : 0.05; });
       }
     }
-    if (anyOn !== bellOn) { bellOn = anyOn; deps.bell && deps.bell(anyOn); }
+    if (NASHI_PX) {   // nashi_prelez: генериран звън само при спусната бариера и камера до 160 м (записаният mp3 — не)
+      if (bellOn) { bellOn = false; deps.bell && deps.bell(false); }
+      const R = 160, fresh = now * 1000 - camNow.t < 1500; let d = 1e9;
+      if (fresh) for (const X of xs) if (X.on && X.posts.some(p => p.userData.down > 0.85)) { X.g.getWorldPosition(wpos); d = Math.min(d, wpos.distanceTo(camNow.p)); }
+      if (d < R && !Sound.muted && now >= nextDing) { nextDing = now + 0.5; ding(0.22 * (1 - d / R) * (Sound.vol != null ? Sound.vol * 2 : 1)); }
+    } else if (anyOn !== bellOn) { bellOn = anyOn; deps.bell && deps.bell(anyOn); }
   }
   // точките, пред които колите спират (traffic.js): прелезите с включени светлини
   const blockers = () => xs.filter(X => X.on).flatMap(X => X.block);
