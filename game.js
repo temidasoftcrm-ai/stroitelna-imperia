@@ -69,7 +69,7 @@ import { createResorts, RESORTS, seasonOf, monthName } from './resorts.js';
 import { buildResortView, RESORT_MODELS } from './resortview.js';
 import { createDemolition } from './demolish.js';
 import { createDemolition2, machineWork, craneLift, loadSiteRigs, rigPlay, swapRig } from './sitework.js';
-import { TN_ON, loadTehnika, tnUnits, tnRig } from './tehnikanashi.js';   // 🚜 tehnika_nashi (8.12, само с ?tehnika_nashi=1): НАШАТА строителна техника (багер, автокран, самосвал, валяк, грейдер, бетоновоз, булдозер, товарачи, автовоз) и пожарната
+import { TN_ON, loadTehnika, tnUnits, tnRig } from './tehnikanashi.js';   // 🚜 tehnika_nashi (одобрено 8.12, по подразбиране; ?tehnika_nashi=0 — старите): НАШАТА строителна техника (багер, автокран, самосвал, валяк, грейдер, бетоновоз, булдозер, товарачи, автовоз) и пожарната
 import { createDistricts, parkLayout, parkMesh } from './districts.js';   // 🏡 districts-look (55): дворове, паркове и площадки в кварталите на плана v2
 import { siteK, realScaleK, REAL_BLD, TOO_LONG, kidK, SECTIONS, sectName, pickSection } from './scale.js';   // 🏗️ флаг site-anim: истински кран при събаряне, машините работят, кранът вдига
 import { createEvents } from './events.js';

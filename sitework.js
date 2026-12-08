@@ -128,7 +128,7 @@ export function machineWork(obj, kind, t, seed = 0, dt = 0) {
   const rig = obj.userData.rig;
   if (rig) {   // раздвижената машина — истинският цикъл; с every — веднъж на толкова секунди (самосвалът изсипва и чака)
     if (rig.every && !rig.action.isRunning()) { rig.wait += dt; if (rig.wait >= rig.every) { rig.wait = 0; rig.action.reset().play(); } }
-    rig.mixer.update(dt); if (!rig.move) return; }   // rig.move (tehnikanashi.js, ?tehnika_nashi=1): клипът И движението по-долу (валякът, булдозерът, товарачът)
+    rig.mixer.update(dt); if (!rig.move) return; }   // rig.move (tehnikanashi.js): клипът И движението по-долу (валякът, булдозерът, товарачът)
   const h = obj.userData.home || (obj.userData.home = { x: obj.position.x, z: obj.position.z, ry: obj.rotation.y });
   const ph = t + seed * 1.7, fx = Math.sin(h.ry), fz = Math.cos(h.ry);
   if (kind === 'excavator' || kind === 'loader' && /excav/.test(obj.userData.src || '')) { obj.rotation.y = h.ry + Math.sin(ph * 0.7) * 0.8; obj.rotation.x = Math.max(0, Math.sin(ph * 1.4)) * 0.03; return; }

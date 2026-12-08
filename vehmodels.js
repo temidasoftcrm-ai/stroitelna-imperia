@@ -132,8 +132,8 @@ function loadRealCars(load, A) {
 }
 // спешните коли за одобрение (Лабораторията → pol-*, fire-*, amb-*): одобрените заместват Police_Sedan / Firetruck / Ambulance,
 // всички с мигащи буркани; при няколко одобрени — A[...].variants (game.js model() може да ги редува)
-// 🚒 tehnika_nashi (8.12, само с ?tehnika_nashi=1): нашата пожарна pozharna24 (tehnikanashi.js bake — слята, сините лампи → siren_L/R)
-const TN = new URLSearchParams(location.search).get('tehnika_nashi') === '1';
+// 🚒 tehnika_nashi (одобрено 8.12, по подразбиране; ?tehnika_nashi=0 — старите): нашата пожарна pozharna24 (tehnikanashi.js bake — слята, сините лампи → siren_L/R)
+const TN = new URLSearchParams(location.search).get('tehnika_nashi') !== '0';   // одобрено 8.12 — по подразбиране; ?tehnika_nashi=0 — старите
 const EMERG_K = { Police_Sedan: 1, Ambulance: 1, Firetruck: 1 };   // всички коли са в истински метри (1 м ≈ 1 единица, хората ~1,9) — спешните вече не се уголемяват
 const EMERG = {
   Police_Sedan: [['pol-charger', 5.1], /* Crown Victoria и Police Interceptor — изтрити (възможно от игри: Burnin' Rubber, Need for Speed) */ ['pol-nypd', 5.1], ['pol-suburban', 5.7], ['pol-belasco', 5.4] /* pol-suburban / pol-belasco (02.11, Meshy, Blender: без марките, собствени фарове/стопове lamp_*, лентата — siren_L/R) — американската полиция вместо Interceptor */, ...(feature('pol-new') ? [['pol-logan', 4.36], ['pol-duster', 4.34]] : [['pol-volga', 4.1]])],   // pol-volga — вече ВАЗ 2101 на КАТ (файлът — EMERG_FILE); pol-new — вместо нея Logan и Duster

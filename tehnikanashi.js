@@ -1,4 +1,4 @@
-// tehnikanashi.js — 🚜 НАШАТА строителна техника (одобрена 8.12, ~/3D_biblioteka/nashi/prevozni/tehnika) — само с ?tehnika_nashi=1.
+// tehnikanashi.js — 🚜 НАШАТА строителна техника (одобрена 8.12, ~/3D_biblioteka/nashi/prevozni/tehnika) — ПО ПОДРАЗБИРАНЕ (одобрено 8.12); ?tehnika_nashi=0 — старите модели.
 // Копията — assets/nashi/tehnika (blender/nash_tehnika.sh): <име>.glb (_web, lod1) — раздвижените на строежа; <име>_l2.glb (lod2) — неподвижните копия.
 // Заместват в A речника същите ключове като старите (sitework.js loadSiteRigs / vehmodels.js GEAR) — останалият код не знае разликата:
 //   bager22 → sf-excavator(-rig) „work“ · avtokran24 → sf-mcrane(-rig) „raise“ (+ „work“ за крана на обекта) · samosval24 → sf-dump / sf-dump2(-rig) „tip“ (= „dump“)
@@ -16,7 +16,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { lampsReal } from './vehmodels.js';
 import { SITE } from './scale.js';
 
-export const TN_ON = new URLSearchParams(location.search).get('tehnika_nashi') === '1';
+export const TN_ON = new URLSearchParams(location.search).get('tehnika_nashi') !== '0';   // одобрено 8.12 — по подразбиране; ?tehnika_nashi=0 — старите (за сравнение)
 const DIR = 'assets/nashi/tehnika/';
 
 // машина → [ключ на раздвижения, ключ(ове) на неподвижния, ползвани клипове, псевдоними, колела като кости]
@@ -155,7 +155,7 @@ export function tnRig(rig, A, key, mode) {
   return rig;
 }
 
-// ---- пробата (само с флага, от конзолата/headless): всички раздвижени машини в редица до точка (x, z) в сцената на играта, клиповете вървят
+// ---- пробата (от конзолата/headless): всички раздвижени машини в редица до точка (x, z) в сцената на играта, клиповете вървят
 //   __tehnikaShow(__dbg.scene(), x, z) → [[ключ, x, z], …]; __tehnikaShow(null) — маха ги
 let showG = null;
 if (TN_ON) window.__tehnikaShow = (scene, x = 0, z = 0, gap = 14, at = null) => {   // at — [[x, z, yaw], …] място за всяка машина (вместо редицата)

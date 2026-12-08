@@ -35,7 +35,7 @@ export function createHwTraffic(parent, model, A, zc, len, y = 0.92, ab = false,
     const truck = k % 3 === 0, bus = !truck && k % 7 === 3 && A['sf-car-Bus'], dir = k % 2 ? 1 : -1;
     const semis = feature('trucks-real') && A['sf-semi-0'] ? ['sf-semi-0', 'sf-semi-1', ...(A['sf-car-Truck'] ? ['sf-car-Truck'] : [])] : ['sf-car-Truck'];
     if (feature('truck-box') && A['sf-car-BoxTruck']) semis.push('sf-car-BoxTruck');
-    if (A['sf-avtovoz']) semis.push('sf-avtovoz');   // 🚛 tehnika_nashi (?tehnika_nashi=1): нашият автовоз „Магистрала 24“ (празен — връща се за коли)   /* truck-box (T1): белият камион-фургон — един от 3–4 тежки */   /* №2: без детските TRUCKS */
+    if (A['sf-avtovoz']) semis.push('sf-avtovoz');   // 🚛 tehnika_nashi (по подразбиране; ?tehnika_nashi=0 — без него): нашият автовоз „Магистрала 24“ (празен — връща се за коли)   /* truck-box (T1): белият камион-фургон — един от 3–4 тежки */   /* №2: без детските TRUCKS */
     const coach = feature('hw-coach') && !truck && k % 5 === 2 && ['sf-coach-a', 'sf-coach-b'].filter(n => A[n]);   /* hw-coach (T2): междуградските автобуси на потребителя (Meshy) — по няколко във всяка посока */
     const names = (truck ? semis : coach && coach.length ? coach : bus ? ['sf-car-Bus'] : realCars.length ? [pickCar(rnd())] : []).filter(n => A[n]);   /* №2 (55): само истински коли — без детските CARS */   // модерните ТИР-ове (trucks-real)
     if (!names.length) continue;
