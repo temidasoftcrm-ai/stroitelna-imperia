@@ -15,7 +15,7 @@ import { createHwIncidents } from './hwincidents.js';   // 🚧 hw-incidents: к
 
 const CARS = ['sedan', 'suv', 'taxi', 'van', 'sedan-sports', 'suv-luxury', 'hatchback-sports', 'police'];
 const TRUCKS = ['truck', 'truck-flat', 'truck-dump-red', 'truck-concrete-red'];
-const SCALE = new Proxy({ 'truck-dump-red': 1.14, 'truck-concrete-red': 1.18,   /* строителният пакет: 7,0 / 7,2 м при мащаб 1 → 8 / 8,5 м (беше 0,62 → 4,4 м, детски) (55) */ 'sf-semi-0': 1, 'sf-semi-1': 1 }, { get: (o, k) => typeof k === 'string' && k.startsWith('sf-car-') ? 1 : o[k] });   // sf-* са вече в мащаба на града
+const SCALE = new Proxy({ 'truck-dump-red': 1.14, 'truck-concrete-red': 1.18,   /* строителният пакет: 7,0 / 7,2 м при мащаб 1 → 8 / 8,5 м (беше 0,62 → 4,4 м, детски) (55) */ 'sf-semi-0': 1, 'sf-semi-1': 1, 'sf-avtovoz': 1 }, { get: (o, k) => typeof k === 'string' && k.startsWith('sf-car-') ? 1 : o[k] });   // sf-* са вече в мащаба на града
 // истинските: [име, тегло] — колкото по-голямо, толкова по-често
 const REAL_CARS = [['Sedan', 5], ['Hatchback', 4], ['SUV', 4], ['Pickup', 2], ['Taxi', 2], ['Muscle', 2], ['Muscle_2', 2], ['Van', 3], ['Limousine', 0.4], ['Police_Sedan', 0.5], ['Police_SUV', 0.5]];
 const A_MAX = 2.2, B_COMF = 3.2, T_HEAD = 1.2, S0 = 3;
@@ -34,7 +34,8 @@ export function createHwTraffic(parent, model, A, zc, len, y = 0.92, ab = false,
   for (let k = 0; k < (ab ? 64 : 44); k++) {   // потребителят: „повече движение по магистралата“ (беше 44 / 28)
     const truck = k % 3 === 0, bus = !truck && k % 7 === 3 && A['sf-car-Bus'], dir = k % 2 ? 1 : -1;
     const semis = feature('trucks-real') && A['sf-semi-0'] ? ['sf-semi-0', 'sf-semi-1', ...(A['sf-car-Truck'] ? ['sf-car-Truck'] : [])] : ['sf-car-Truck'];
-    if (feature('truck-box') && A['sf-car-BoxTruck']) semis.push('sf-car-BoxTruck');   /* truck-box (T1): белият камион-фургон — един от 3–4 тежки */   /* №2: без детските TRUCKS */
+    if (feature('truck-box') && A['sf-car-BoxTruck']) semis.push('sf-car-BoxTruck');
+    if (A['sf-avtovoz']) semis.push('sf-avtovoz');   // 🚛 tehnika_nashi (?tehnika_nashi=1): нашият автовоз „Магистрала 24“ (празен — връща се за коли)   /* truck-box (T1): белият камион-фургон — един от 3–4 тежки */   /* №2: без детските TRUCKS */
     const coach = feature('hw-coach') && !truck && k % 5 === 2 && ['sf-coach-a', 'sf-coach-b'].filter(n => A[n]);   /* hw-coach (T2): междуградските автобуси на потребителя (Meshy) — по няколко във всяка посока */
     const names = (truck ? semis : coach && coach.length ? coach : bus ? ['sf-car-Bus'] : realCars.length ? [pickCar(rnd())] : []).filter(n => A[n]);   /* №2 (55): само истински коли — без детските CARS */   // модерните ТИР-ове (trucks-real)
     if (!names.length) continue;

@@ -10,6 +10,7 @@ import { feature } from './lab/feature.js';
 import { NF_MATS } from './nightfloors.js';
 import { Sound } from './sound.js';
 import { loadVans } from './vanlogo.js';   // бусовете (вместо УАЗ): sf-car-Van — 4 варианта; бригадата — с логото   // сирените на спешните коли (Лабораторията → sirens)   // нощем daynight.js вдига emissiveIntensity — фаровете на ТИР-овете
+import { bake } from './tehnikanashi.js';   // 🚒 tehnika_nashi: сливането на нашата пожарна (функция — без проблем с кръговия import)
 
 // истинският мащаб (Лабораторията → real-scale): дължините на колите по истинските им размери (lab/vehicles.html), влекачът с ремаркето — 16,5 м
 const RS = feature('real-scale'), HITCH = RS ? 3.1 : 1.2;   // м — колко се застъпват влекачът и полуремаркето
@@ -131,6 +132,8 @@ function loadRealCars(load, A) {
 }
 // спешните коли за одобрение (Лабораторията → pol-*, fire-*, amb-*): одобрените заместват Police_Sedan / Firetruck / Ambulance,
 // всички с мигащи буркани; при няколко одобрени — A[...].variants (game.js model() може да ги редува)
+// 🚒 tehnika_nashi (8.12, само с ?tehnika_nashi=1): нашата пожарна pozharna24 (tehnikanashi.js bake — слята, сините лампи → siren_L/R)
+const TN = new URLSearchParams(location.search).get('tehnika_nashi') === '1';
 const EMERG_K = { Police_Sedan: 1, Ambulance: 1, Firetruck: 1 };   // всички коли са в истински метри (1 м ≈ 1 единица, хората ~1,9) — спешните вече не се уголемяват
 const EMERG = {
   Police_Sedan: [['pol-charger', 5.1], /* Crown Victoria и Police Interceptor — изтрити (възможно от игри: Burnin' Rubber, Need for Speed) */ ['pol-nypd', 5.1], ['pol-suburban', 5.7], ['pol-belasco', 5.4] /* pol-suburban / pol-belasco (02.11, Meshy, Blender: без марките, собствени фарове/стопове lamp_*, лентата — siren_L/R) — американската полиция вместо Interceptor */, ...(feature('pol-new') ? [['pol-logan', 4.36], ['pol-duster', 4.34]] : [['pol-volga', 4.1]])],   // pol-volga — вече ВАЗ 2101 на КАТ (файлът — EMERG_FILE); pol-new — вместо нея Logan и Duster
@@ -162,7 +165,7 @@ const AMB_REG = { 'amb-van': ['bg', 'eu', 'xx'], 'amb-box': ['am'], 'amb-us': ['
 const POL_REG = { 'pol-logan': ['bg', 'eu', 'xx'], 'pol-duster': ['ru'], 'pol-charger': ['am', 'xx'], 'pol-nypd': ['am'], 'pol-suburban': ['am'], 'pol-belasco': ['am', 'xx'] };
 // 🚒 fire-titan / fire-cyber (f6, решението на потребителя): Red Titan — американските градове; киберпънк пожарната (със стълбата) — само модерните мегаполиси;
 // Европа (и останалите) — MAN със стълбата. Действа, щом някоя от двете е включена (иначе пожарните се редуват както досега)
-const FIRE_REG = { 'fire-titan': ['am'], 'fire-cyber': ['cyber'], 'fire-man': ['bg', 'eu', 'ru', 'xx'], 'fire-us': ['xx'], 'fire-brigade': ['bg', 'eu', 'ru', 'xx'], 'fire-airport': ['airport'] };   // fire-airport — само на летищата (A['sf-car-FireAirport'], airport.js)   // в Америка — само Red Titan
+const FIRE_REG = { 'pozharna24': ['bg', 'eu', 'ru', 'xx'], 'fire-titan': ['am'], 'fire-cyber': ['cyber'], 'fire-man': ['bg', 'eu', 'ru', 'xx'], 'fire-us': ['xx'], 'fire-brigade': ['bg', 'eu', 'ru', 'xx'], 'fire-airport': ['airport'] };   // fire-airport — само на летищата (A['sf-car-FireAirport'], airport.js)   // в Америка — само Red Titan
 export const FIRE_CYBER = new Set(['dubai', 'singapore', 'tokyo', 'shanghai']);
 export const fireVariants = (V, reg, cityId) => { if (reg !== 'airport') { const V2 = V.filter(v => (v.userData.fireReg || [])[0] !== 'airport'); if (V2.length) V = V2; }   /* летищната пожарна не излиза в града */ if (!feature('fire-titan') && !feature('fire-cyber')) return V; const k = FIRE_CYBER.has(cityId) ? 'cyber' : reg, r = V.filter(v => (v.userData.fireReg || []).includes(k)); return r.length ? r : V; };
 export const polVariants = (V, reg) => { const r = V.filter(v => !v.userData.polReg || v.userData.polReg.includes(reg)); return r.length ? r : V; };
@@ -172,8 +175,9 @@ const LENS = { 'pol-charger': [0.64, 0.47, 0.067], 'pol-nypd': [0.64, 0.42, 0.07
   'car-polsuv': [0.64, 0.5, 0.052], 'fire-us2': [0.46, 0.3, 0.057], 'fire-man': [0.7, 0.3, 0.061], 'amb-gaz': [0.66, 0.36, 0.012], 'amb-us': [0.74, 0.4, 0.047], 'amb-eu': [0.68, 0.28, 0.023] };   // Firetruck (OzerGokmen, CC BY) · VAZ 2101 Road Police (eightismore, CC BY)
 export function loadPoliceCars(load, A) {
   return Promise.all(Object.entries(EMERG).map(([nm, opts]) => {
-    const ok = opts.filter(([f]) => feature(f) || (feature('pol-new') && (f === 'pol-logan' || f === 'pol-duster'))); if (!ok.length) return null;   /* pol-new: новите — с общия флаг */
-    return Promise.all(ok.map(([f, len]) => load('assets/heavy/cars/' + (feature('sirens-real') ? 'sirens/' : '') + (EMERG_FILE[f] || f) + '.glb').then(g => { litMats(g.scene); hubWheels(g.scene); g.scene.traverse(m => { if (m.isMesh) m.castShadow = false; }); const [yaw, L0, W0] = tidyCar(g.scene), K = L0 * capW(EMERG_K[nm] * len * M_PER / L0, W0 / M_PER) /* real-sizes: ширината ≤ 2,6 м */, sc = wrap(g.scene, yaw + (CAR_FLIP.has(f) ? Math.PI : 0), K / L0); /* мащабът е във вътрешната група — model() пипа само външния */ sc.userData.lens = LENS[EMERG_FILE[f] || f] || null; if (feature('pol-new') && POL_REG[f]) sc.userData.polReg = POL_REG[f]; if (FIRE_REG[f]) sc.userData.fireReg = FIRE_REG[f]; if (AMB_REG[f] && (feature('amb-van') || feature('amb-box'))) sc.userData.polReg = AMB_REG[f]; addBeacons(sc, K, nm === 'Firetruck' ? 'fire' : nm === 'Ambulance' ? 'ambulance' : 'police'); if (feature('car-lens')) addCarLights(sc); /* car-lens: и спешните коли — с фарове (нямаха) */ return sc; }).catch(() => null)))
+    let ok = opts.filter(([f]) => feature(f) || (feature('pol-new') && (f === 'pol-logan' || f === 'pol-duster'))); if (!ok.length) return null;   /* pol-new: новите — с общия флаг */
+    if (TN && nm === 'Firetruck') ok = [...ok.filter(([f]) => f !== 'fire-man' && f !== 'fire-brigade'), ['pozharna24', 8.2]];   // 🚒 tehnika_nashi: НАШАТА пожарна (Пламък 24) вместо MAN и цистерната в Европа
+    return Promise.all(ok.map(([f, len]) => load(f === 'pozharna24' ? 'assets/nashi/tehnika/pozharna24_l2.glb' : 'assets/heavy/cars/' + (feature('sirens-real') ? 'sirens/' : '') + (EMERG_FILE[f] || f) + '.glb').then(g => { if (f === 'pozharna24') bake(g.scene, [], { sirens: 1 }); litMats(g.scene); hubWheels(g.scene); g.scene.traverse(m => { if (m.isMesh) m.castShadow = false; }); const [yaw, L0, W0] = tidyCar(g.scene), K = L0 * capW(EMERG_K[nm] * len * M_PER / L0, W0 / M_PER) /* real-sizes: ширината ≤ 2,6 м */, sc = wrap(g.scene, yaw + (CAR_FLIP.has(f) ? Math.PI : 0), K / L0); /* мащабът е във вътрешната група — model() пипа само външния */ sc.userData.lens = LENS[EMERG_FILE[f] || f] || null; if (feature('pol-new') && POL_REG[f]) sc.userData.polReg = POL_REG[f]; if (FIRE_REG[f]) sc.userData.fireReg = FIRE_REG[f]; if (AMB_REG[f] && (feature('amb-van') || feature('amb-box'))) sc.userData.polReg = AMB_REG[f]; addBeacons(sc, K, nm === 'Firetruck' ? 'fire' : nm === 'Ambulance' ? 'ambulance' : 'police'); if (feature('car-lens')) addCarLights(sc); /* car-lens: и спешните коли — с фарове (нямаха) */ return sc; }).catch(() => null)))
       .then(list => { list = list.filter(Boolean); const air = list.find(v => (v.userData.fireReg || [])[0] === 'airport'); if (air) A['sf-car-FireAirport'] = { scene: air };   /* fire-airport — отделно, за летищата */
         if (air && list.length > 1) list = list.filter(v => v !== air); if (list.length) A['sf-car-' + nm] = { scene: list[0], variants: list }; });
   }));

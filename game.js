@@ -69,6 +69,7 @@ import { createResorts, RESORTS, seasonOf, monthName } from './resorts.js';
 import { buildResortView, RESORT_MODELS } from './resortview.js';
 import { createDemolition } from './demolish.js';
 import { createDemolition2, machineWork, craneLift, loadSiteRigs, rigPlay, swapRig } from './sitework.js';
+import { TN_ON, loadTehnika, tnUnits, tnRig } from './tehnikanashi.js';   // 🚜 tehnika_nashi (8.12, само с ?tehnika_nashi=1): НАШАТА строителна техника (багер, автокран, самосвал, валяк, грейдер, бетоновоз, булдозер, товарачи, автовоз) и пожарната
 import { createDistricts, parkLayout, parkMesh } from './districts.js';   // 🏡 districts-look (55): дворове, паркове и площадки в кварталите на плана v2
 import { siteK, realScaleK, REAL_BLD, TOO_LONG, kidK, SECTIONS, sectName, pickSection } from './scale.js';   // 🏗️ флаг site-anim: истински кран при събаряне, машините работят, кранът вдига
 import { createEvents } from './events.js';
@@ -911,6 +912,7 @@ let europe = null;
   await loadConstruct(load, A);
   if (feature('site-merge')) window.__siteMerge = mergeProps(A, ['crane-tower', 'container-office-green', 'container-office-red', 'toilet-portable', 'planks-wood-a', 'box-stack-brown', 'container-rubble-red', 'barrel']);   // ⚡ site-merge (sitemerge.js): частите на неподвижния реквизит на строежите по материал (2 строежа ~226 → ? рисувания)
   if (feature('site-anim')) await loadSiteRigs(load, A).catch(() => {});
+  if (TN_ON) await loadTehnika(load, A).catch(e => console.warn('tehnika', e));   // 🚜 tehnika_nashi: замества sf-*-rig и sf-* (след старите)
   if (feature('mats-truck2')) for (const k of ['box', 'flat']) jobs.push(load(`assets/heavy/gear/mats-${k}.glb`).then(g => { g.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); A['sf-mats-' + k] = g; }).catch(() => {}));   // 🚚 mats-truck2: камионите за материалите (trucks.js build2)   // 🏗️ кранът и багерът с истински стави (Blender)   // строежите: кулокран, контейнери, тоалетна, материали, самосвали, бетоновоз — истинските (construct.js) под старите имена
   await loadIndustry(load, A);   // истинските заводи, водни кули, турбини и соларни панели (industry.js) — заместват детските 'ind-*' (Лабораторията → ind-real)
   // GLTFLoader оставя parser-а (вкл. JSON и кешовете на dependency-тата) в резултата.
@@ -3289,11 +3291,12 @@ function realSwapTick() { for (const u of units) { const o = u.obj, w = o && o.u
 function dump2Swap() { if (A['sf-dump2'] && SF_VEH.truck !== 'sf-dump2') { SF_VEH.truck = 'sf-dump2'; SITE_RIG.truck = ['sf-dump2-rig', 'dump', 14]; } }
 function spawnUnit(type, at) {
   dump2Swap();
+  tnUnits(A, SF_VEH, SF_LEN, SITE_RIG);   // 🚜 tehnika_nashi: видовете машини → нашите модели и клипове (веднъж)
   const sf = A[SF_VEH[type]] ? SF_VEH[type] : null;
   const nm = A[VEH_MODEL[type]] ? VEH_MODEL[type] : 'truck', bs = VEH_LEN[type] && A[nm] ? sizeOf(nm).getSize(new THREE.Vector3()) : null;
   // №2 (55): без детски модели — ако истинският още не е зареден (възстановяване на записа), празно място, което realSwapTick() пълни, щом пристигне
   const obj = sf ? model(sf, SF_LEN[type]) : SF_VEH[type] ? (g => { g.userData.waitReal = [SF_VEH[type], SF_LEN[type]]; g.userData.src = SF_VEH[type]; return g; })(new THREE.Group()) : !A[nm] ? new THREE.Group() /* №2: детският 'truck' вече не се зарежда */ : model(nm, bs ? VEH_LEN[type] / Math.max(bs.x, bs.z, 1e-3) : A[VEH_MODEL[type]] ? VEH_SCALE[type] || VSCALE : VSCALE);
-  if (feature('site-anim') && sf && SITE_RIG[type]) { const [k, c, ev] = SITE_RIG[type], rg = swapRig(obj, A, k, c, { every: ev }); if (rg) obj.userData.rig = rg; }   /* site-anim (55): раздвижените в Blender машини — багер, самосвал, трактор-багер, валяк, грейдер */
+  if (feature('site-anim') && sf && SITE_RIG[type]) { const [k, c, ev, md] = SITE_RIG[type], rg = tnRig(swapRig(obj, A, k, c, { every: ev }), A, k, md); if (rg) obj.userData.rig = rg; }   /* site-anim (55): раздвижените в Blender машини — багер, самосвал, трактор-багер, валяк, грейдер */
   if (type === 'crew' && sf && feature('crew-van')) { addVanLogo(obj, brandOf(S)); obj.userData.doors = vanDoors(obj); }
   if (type === 'crane' && !sf) {
     // жълта стрела отзад на платформата, за да личи, че е кран

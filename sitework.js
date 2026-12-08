@@ -128,12 +128,12 @@ export function machineWork(obj, kind, t, seed = 0, dt = 0) {
   const rig = obj.userData.rig;
   if (rig) {   // раздвижената машина — истинският цикъл; с every — веднъж на толкова секунди (самосвалът изсипва и чака)
     if (rig.every && !rig.action.isRunning()) { rig.wait += dt; if (rig.wait >= rig.every) { rig.wait = 0; rig.action.reset().play(); } }
-    rig.mixer.update(dt); return; }
+    rig.mixer.update(dt); if (!rig.move) return; }   // rig.move (tehnikanashi.js, ?tehnika_nashi=1): клипът И движението по-долу (валякът, булдозерът, товарачът)
   const h = obj.userData.home || (obj.userData.home = { x: obj.position.x, z: obj.position.z, ry: obj.rotation.y });
   const ph = t + seed * 1.7, fx = Math.sin(h.ry), fz = Math.cos(h.ry);
   if (kind === 'excavator' || kind === 'loader' && /excav/.test(obj.userData.src || '')) { obj.rotation.y = h.ry + Math.sin(ph * 0.7) * 0.8; obj.rotation.x = Math.max(0, Math.sin(ph * 1.4)) * 0.03; return; }
   if (kind === 'bulldozer' || kind === 'loader' || kind === 'tractor') { const d = (1 - Math.cos(ph * 0.5)) * 2; obj.position.set(h.x + fx * d, obj.position.y, h.z + fz * d); return; }
-  if (kind === 'roller') { const d = Math.sin(ph * 0.25) * 3; obj.position.set(h.x + fx * d, obj.position.y, h.z + fz * d); return; }
+  if (kind === 'roller') { const d = Math.sin(ph * 0.25) * 3; obj.position.set(h.x + fx * d, obj.position.y, h.z + fz * d); if (rig) rig.action.timeScale = Math.cos(ph * 0.25) * 0.75 / 1.51; return; }   // нашият валяк: барабаните — с хода (roll: 1,51 м/с при скорост 1; назад — обратно)
 }
 
 // ---- кулокранът вдига палет: под върха на стрелата (локално на групата на крана) — въже, кука, палет с тухли; качва и сваля за ~16 s
