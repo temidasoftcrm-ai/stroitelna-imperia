@@ -245,6 +245,7 @@ import { pcGate, perfCheck } from './perfmeter.js';   // 🖥️ perf-meter (f9)
 import { NASHI_ON, loadNashi, nashiPick } from './nashisgradi.js';   // 🏢 nashi-sgradi (одобрено 1.12): нашите панелни блокове (blender/nash_panelki.py) в българските градове; ?nashi_sgradi=0 — старите
 import { NK_ON, loadKashti, kashtaPick, kashtaStil, kashtiMat } from './nashikashti.js';
 import { NG_ON, NG_T5, NG_FIRMA, ngPrepare, ngHas, ngLoad, ngOld, ngOnMat, ngTick, ngSetEnv, ngSetLoader } from './nashigrad.js';   // 🏙️ nashi-grad (одобрено 2.12, по подразбиране): нашите градски сгради, небостъргачи и арт деко — подмяна при зареждането (?nashi_grad=0 — свалените)   // 🏡 nashi-kashti (2.12): нашите къщи (3 стила по региона) вместо houses2/houses3
+import { createXrView } from './xrview.js';   // 🥽 xr-view (опит 29.11): градът като макет в Quest 3 (флаг или ?xr=1)
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -667,6 +668,7 @@ if (GFXON) setGfx(gfxLevel(), { renderer, sun }, false);   // далечинат
 const gfxAutoC = GFXON && gfxAutoOk() ? createGfxAuto({ apply: lv => setGfx(lv, gfxCtx(), false), active: () => !!S && !!city.ready && !!city.group && $('mapScreen').classList.contains('hidden'), say: (m, dir) => toast(m, dir === 'down' ? '' : 'good') }) : null;   // 🤖 gfx-auto (gfxauto.js): без избор на играча — нивото по кадрите
 if (GFXON && gfxAutoWhy()) setTimeout(() => { try { if (localStorage.getItem('stroi-gfxauto')) return; localStorage.setItem('stroi-gfxauto', '1'); } catch (e) { } toast(`🎨 Графиката е на „${GFX[gfxLevel()].nm}“ — за тази видеокарта (${gfxAutoWhy()}). Смени от ⚙️ Настройки → Графика.`, 'good'); }, 9000);   // ⚡ perf3-auto: веднъж на компютър
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+const xrView = createXrView({ renderer, scene, camera, controls, sun, postFx, setSpeed, getSpeed: () => speed, showMap });   // 🥽 xr-view: бутоните VR/MR (само ако очилата го поддържат)
 
 // ============================================================ assets
 // 🛣️ nashi-pat (одобрено 1.12, по подразбиране; ?nashi_pat=0 — свалените от assets/_svaleni): НАШИТЕ пътни парчета (blender/nash_pat.py + pat_shapes.py, атлас nash_atlas_pat.py) вместо плочките на Kenney —

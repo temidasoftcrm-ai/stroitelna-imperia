@@ -1,0 +1,7 @@
+// Проверка на олекотените GLB спрямо изходните: размер, основа, триъгълници, текстури. node proveri_web.mjs <име> ...
+import { join } from 'path'; import { execSync } from 'child_process';
+const G = join(execSync('npm root -g').toString().trim(), '@gltf-transform/cli/node_modules');
+const { NodeIO, getBounds } = await import(join(G, '@gltf-transform/core/dist/index.modern.js')); const { ALL_EXTENSIONS } = await import(join(G, '@gltf-transform/extensions/dist/index.modern.js')); const { MeshoptDecoder } = await import(join(G, 'meshoptimizer/index.js'));
+await MeshoptDecoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+const m = async f => { const r = (await io.read(f)).getRoot(), b = getBounds(r.listScenes()[0]); let t = 0; for (const x of r.listMeshes()) for (const p of x.listPrimitives()) t += (p.getIndices() || p.getAttribute('POSITION')).getCount() / 3; return { t, d: b.max.map((v, i) => +(v - b.min[i]).toFixed(1)), y: +b.min[1].toFixed(2), tex: r.listTextures().map(x => x.getMimeType() + ' ' + x.getSize() + ' ' + x.getImage().length), mat: r.listMaterials().map(x => [!!x.getBaseColorTexture(), !!x.getEmissiveTexture(), x.getEmissiveFactor().join()]) } };
+for (const n of process.argv.slice(2)) for (const l of ['', '_lod1']) { const a = await m(`out/${n}/${n}${l}.glb`), b = await m(`out/${n}/${n}${l}_web.glb`); console.log(n + l, a.t === b.t && a.d.every((v, i) => Math.abs(v - b.d[i]) < 0.3) ? 'OK' : 'РАЗЛИКА', JSON.stringify(a.t), JSON.stringify(b)); }

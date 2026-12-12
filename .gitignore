@@ -17,3 +17,8 @@ desktop/app/
 desktop/out/
 desktop/package-lock.json
 desktop/supabase.vendor.mjs
+blender/out/
+*.pem
+.wrangler/
+__pycache__/
+.playwright-mcp/

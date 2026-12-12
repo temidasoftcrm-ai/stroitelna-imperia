@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820">
+<rect width="1440" height="820" fill="#f2f5f7"/>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif;fill:#253647}.sm{font-size:13px}.lab{font-size:19px;font-weight:bold}.sub{font-size:14px;fill:#657788}</style>
+<text x="30" y="46" class="lab" style="font-size:32px">RIGID TRUCK / 4×2</text>
+<text x="30" y="76" class="sub" >MODULAR VEHICLE PLATFORM  /  SIDE ELEVATION  /  FRONT →</text>
+<text x="1410" y="48" class="lab" text-anchor="end">L 7.60 m  ·  W 2.50 m  ·  H 3.40 m  ·  WB 4.50 m</text>
+<text x="1410" y="75" class="sub" text-anchor="end">Track 2.05 m  ·  Wheel radius 0.51 m  ·  illustrative generic dimensions</text>
+<rect x="24" y="103" width="456" height="326" rx="13" fill="white" stroke="#d7e0e7"/>
+<text x="42" y="134" class="lab" >01  CHASSIS + WHEELS</text>
+<text x="42" y="156" class="sub" >Frame / floor / axle positions / wheels</text>
+<line x1="46.6" y1="367.0" x2="457.40000000000003" y2="367.0" stroke="#c7d2dc" stroke-width="1" stroke-linecap="round" />
+<polygon points="319.15,333.43 319.15,223.86 334.95,199.12 425.80,199.12 445.55,211.49 449.50,331.66" fill="none" stroke="#b9c6d0" stroke-width="1.2" opacity="1" stroke-linejoin="round"/>
+<polygon points="60.42,312.22 60.42,190.29 311.25,190.29 311.25,312.22" fill="none" stroke="#b9c6d0" stroke-width="1.2" opacity="1" stroke-linejoin="round"/>
+<polygon points="76.22,345.34 429.75,345.34 429.75,333.01 76.22,333.01" fill="#35485b" stroke="#344657" stroke-width="1.5" opacity="1" stroke-linejoin="round"/>
+<circle cx="158.44736842105263" cy="340.49342105263156" r="26.50657894736842" fill="#303d49" stroke="#1c2933" stroke-width="1.3"/><circle cx="158.44736842105263" cy="340.49342105263156" r="13.78342105263158" fill="#d5dee4" stroke="#768995" stroke-width="1.3"/><circle cx="158.44736842105263" cy="340.49342105263156" r="3.975986842105263" fill="#536776"/>
+<line x1="158.44736842105263" y1="367.0" x2="158.44736842105263" y2="304.70953947368423" stroke="#66859b" stroke-width="1" stroke-linecap="round" stroke-dasharray="3 4"/>
+<circle cx="392.32894736842104" cy="340.49342105263156" r="26.50657894736842" fill="#303d49" stroke="#1c2933" stroke-width="1.3"/><circle cx="392.32894736842104" cy="340.49342105263156" r="13.78342105263158" fill="#d5dee4" stroke="#768995" stroke-width="1.3"/><circle cx="392.32894736842104" cy="340.49342105263156" r="3.975986842105263" fill="#536776"/>
+<line x1="392.32894736842104" y1="367.0" x2="392.32894736842104" y2="304.70953947368423" stroke="#66859b" stroke-width="1" stroke-linecap="round" stroke-dasharray="3 4"/>
+<line x1="158.44736842105263" y1="370.00407894736844" x2="158.44736842105263" y2="384.67105263157896" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<line x1="392.32894736842104" y1="370.00407894736844" x2="392.32894736842104" y2="384.67105263157896" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<line x1="158.44736842105263" y1="379.3697368421053" x2="392.32894736842104" y2="379.3697368421053" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<text x="275.3881578947368" y="392" class="sm" text-anchor="middle" style="font-size:11px;fill:#657788">WB 4.50 m</text>
+<rect x="42" y="406" width="28" height="4" rx="2" fill="#35485b"/>
+<rect x="492" y="103" width="456" height="326" rx="13" fill="white" stroke="#d7e0e7"/>
+<text x="510" y="134" class="lab" >02  BODY SHELL</text>
+<text x="510" y="156" class="sub" >Main silhouette / roof / bumpers / wheel openings</text>
+<line x1="514.6" y1="367.0" x2="925.4000000000001" y2="367.0" stroke="#c7d2dc" stroke-width="1" stroke-linecap="round" />
+<polygon points="544.23,345.34 897.75,345.34 897.75,333.01 544.23,333.01" fill="#aab8c3" stroke="#344657" stroke-width="1.5" opacity="1" stroke-linejoin="round"/>
+<defs><mask id="mask-truck-1" maskUnits="userSpaceOnUse" x="492" y="103" width="456" height="326"><rect x="492" y="103" width="456" height="326" fill="white"/>
+<circle cx="626.4473684210526" cy="340.49342105263156" r="29.50657894736842" fill="black"/>
+<circle cx="860.328947368421" cy="340.49342105263156" r="29.50657894736842" fill="black"/>
+</mask></defs>
+<g mask="url(#mask-truck-1)">
+<polygon points="787.15,333.43 787.15,223.86 802.95,199.12 893.80,199.12 913.55,211.49 917.50,331.66" fill="#a5b8c8" stroke="#344657" stroke-width="1.5" opacity="1" stroke-linejoin="round"/>
+<polygon points="528.42,312.22 528.42,190.29 779.25,190.29 779.25,312.22" fill="#c3cdd5" stroke="#344657" stroke-width="1.5" opacity="1" stroke-linejoin="round"/>
+</g>
+<circle cx="626.4473684210526" cy="340.49342105263156" r="26.50657894736842" fill="#303d49" stroke="#1c2933" stroke-width="1.3"/><circle cx="626.4473684210526" cy="340.49342105263156" r="13.78342105263158" fill="#d5dee4" stroke="#768995" stroke-width="1.3"/><circle cx="626.4473684210526" cy="340.49342105263156" r="3.975986842105263" fill="#536776"/>
+<circle cx="860.328947368421" cy="340.49342105263156" r="26.50657894736842" fill="#303d49" stroke="#1c2933" stroke-width="1.3"/><circle cx="860.328947368421" cy="340.49342105263156" r="13.78342105263158" fill="#d5dee4" stroke="#768995" stroke-width="1.3"/><circle cx="860.328947368421" cy="340.49342105263156" r="3.975986842105263" fill="#536776"/>
+<line x1="626.4473684210526" y1="370.00407894736844" x2="626.4473684210526" y2="384.67105263157896" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<line x1="860.328947368421" y1="370.00407894736844" x2="860.328947368421" y2="384.67105263157896" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<line x1="626.4473684210526" y1="379.3697368421053" x2="860.328947368421" y2="379.3697368421053" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<text x="743.3881578947369" y="392" class="sm" text-anchor="middle" style="font-size:11px;fill:#657788">WB 4.50 m</text>
+<rect x="510" y="406" width="28" height="4" rx="2" fill="#a5b8c8"/>
+<rect x="960" y="103" width="456" height="326" rx="13" fill="white" stroke="#d7e0e7"/>
+<text x="978" y="134" class="lab" >03  DOORS + GLASS</text>
+<text x="978" y="156" class="sub" >Door panels / side glass / windshield / rear glass</text>
+<line x1="982.6" y1="367.0" x2="1393.4" y2="367.0" stroke="#c7d2dc" stroke-width="1" stroke-linecap="round" />
+<polygon points="1012.23,345.34 1365.75,345.34 1365.75,333.01 1012.23,333.01" fill="#aab8c3" stroke="#344657" stroke-width="1.5" opacity="1" stroke-linejoin="round"/>
+<defs><mask id="mask-truck-2" maskUnits="userSpaceOnUse" x="960" y="103" width="456" height="326"><rect x="960" y="103" width="456" height="326" fill="white"/>
+<circle cx="1094.4473684210527" cy="340.49342105263156" r="29.50657894736842" fill="black"/>
+<circle cx="1328.328947368421" cy="340.49342105263156" r="29.50657894736842" fill="black"/>
+</mask></defs>
+<g mask="url(#mask-truck-2)">
+<polygon points="1255.15,333.43 1255.15,223.86 1270.95,199.12 1361.80,199.12 1381.55,211.49 1385.50,331.66" fill="#d5dfe6" stroke="#344657" stroke-width="1.5" opacity="1" stroke-linejoin="round"/>
+<polygon points="996.42,312.22 996.42,190.29 1247.25,190.29 1247.25,312.22" fill="#e0e6ea" stroke="#344657" stroke-width="1.5" opacity="1" stroke-linejoin="round"/>
+</g>
+<circle cx="1094.4473684210527" cy="340.49342105263156" r="26.50657894736842" fill="#303d49" stroke="#1c2933" stroke-width="1.3"/><circle cx="1094.4473684210527" cy="340.49342105263156" r="13.78342105263158" fill="#d5dee4" stroke="#768995" stroke-width="1.3"/><circle cx="1094.4473684210527" cy="340.49342105263156" r="3.975986842105263" fill="#536776"/>
+<circle cx="1328.328947368421" cy="340.49342105263156" r="26.50657894736842" fill="#303d49" stroke="#1c2933" stroke-width="1.3"/><circle cx="1328.328947368421" cy="340.49342105263156" r="13.78342105263158" fill="#d5dee4" stroke="#768995" stroke-width="1.3"/><circle cx="1328.328947368421" cy="340.49342105263156" r="3.975986842105263" fill="#536776"/>
+<polygon points="1270.95,262.74 1270.95,218.56 1357.85,218.56 1369.70,262.74" fill="#247d9a" stroke="#3d6374" stroke-width="1.4" opacity="1" stroke-linejoin="round"/>
+<path d="M1267.00,273.34 L1267.00,306.92 L1280.83,313.99 L1358.64,313.99 L1369.70,301.62 L1369.70,273.34" stroke="#247d9a" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="1280.825" y1="283.0625" x2="1300.575" y2="283.0625" stroke="#3b586b" stroke-width="2.8" stroke-linecap="round" />
+<line x1="1094.4473684210527" y1="370.00407894736844" x2="1094.4473684210527" y2="384.67105263157896" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<line x1="1328.328947368421" y1="370.00407894736844" x2="1328.328947368421" y2="384.67105263157896" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<line x1="1094.4473684210527" y1="379.3697368421053" x2="1328.328947368421" y2="379.3697368421053" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<text x="1211.3881578947369" y="392" class="sm" text-anchor="middle" style="font-size:11px;fill:#657788">WB 4.50 m</text>
+<rect x="978" y="406" width="28" height="4" rx="2" fill="#247d9a"/>
+<rect x="24" y="441" width="456" height="326" rx="13" fill="white" stroke="#d7e0e7"/>
+<text x="42" y="472" class="lab" >04  LIGHTS + WIPERS</text>
+<text x="42" y="494" class="sub" >Headlights / tail lamps / indicators / wipers</text>
+<line x1="46.6" y1="705.0" x2="457.40000000000003" y2="705.0" stroke="#c7d2dc" stroke-width="1" stroke-linecap="round" />
+<polygon points="76.22,683.34 429.75,683.34 429.75,671.01 76.22,671.01" fill="#aab8c3" stroke="#344657" stroke-width="1.5" opacity="1" stroke-linejoin="round"/>
+<defs><mask id="mask-truck-3" maskUnits="userSpaceOnUse" x="24" y="441" width="456" height="326"><rect x="24" y="441" width="456" height="326" fill="white"/>
+<circle cx="158.44736842105263" cy="678.4934210526316" r="29.50657894736842" fill="black"/>
+<circle cx="392.32894736842104" cy="678.4934210526316" r="29.50657894736842" fill="black"/>
+</mask></defs>
+<g mask="url(#mask-truck-3)">
+<polygon points="319.15,671.42 319.15,561.86 334.95,537.12 425.80,537.12 445.55,549.49 449.50,669.66" fill="#d5dfe6" stroke="#344657" stroke-width="1.5" opacity="1" stroke-linejoin="round"/>
+<polygon points="60.42,650.22 60.42,528.29 311.25,528.29 311.25,650.22" fill="#e0e6ea" stroke="#344657" stroke-width="1.5" opacity="1" stroke-linejoin="round"/>
+</g>
+<circle cx="158.44736842105263" cy="678.4934210526316" r="26.50657894736842" fill="#303d49" stroke="#1c2933" stroke-width="1.3"/><circle cx="158.44736842105263" cy="678.4934210526316" r="13.78342105263158" fill="#d5dee4" stroke="#768995" stroke-width="1.3"/><circle cx="158.44736842105263" cy="678.4934210526316" r="3.975986842105263" fill="#536776"/>
+<circle cx="392.32894736842104" cy="678.4934210526316" r="26.50657894736842" fill="#303d49" stroke="#1c2933" stroke-width="1.3"/><circle cx="392.32894736842104" cy="678.4934210526316" r="13.78342105263158" fill="#d5dee4" stroke="#768995" stroke-width="1.3"/><circle cx="392.32894736842104" cy="678.4934210526316" r="3.975986842105263" fill="#536776"/>
+<polygon points="334.95,600.74 334.95,556.56 421.85,556.56 433.70,600.74" fill="#a4bfcd" stroke="#3d6374" stroke-width="1.4" opacity="1" stroke-linejoin="round"/>
+<path d="M331.00,611.34 L331.00,644.92 L344.82,651.99 L422.64,651.99 L433.70,639.62 L433.70,611.34" stroke="#526d7d" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="344.825" y1="621.0625" x2="364.575" y2="621.0625" stroke="#3b586b" stroke-width="2.8" stroke-linecap="round" />
+<polygon points="425.80,656.40 445.55,656.40 443.57,640.50 425.80,642.27" fill="#f5cd70" stroke="#ae812a" stroke-width="1" opacity="1" stroke-linejoin="round"/>
+<polygon points="56.48,671.42 71.09,671.42 71.09,652.87 56.48,652.87" fill="#b94d48" stroke="#80332c" stroke-width="1" opacity="1" stroke-linejoin="round"/>
+<line x1="429.75" y1="663.4730263157895" x2="443.575" y2="663.4730263157895" stroke="#d99632" stroke-width="3" stroke-linecap="round" />
+<line x1="419.875" y1="598.0901315789474" x2="398.15" y2="590.1381578947369" stroke="#263848" stroke-width="2" stroke-linecap="round" />
+<line x1="158.44736842105263" y1="708.0040789473684" x2="158.44736842105263" y2="722.671052631579" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<line x1="392.32894736842104" y1="708.0040789473684" x2="392.32894736842104" y2="722.671052631579" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<line x1="158.44736842105263" y1="717.3697368421052" x2="392.32894736842104" y2="717.3697368421052" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<text x="275.3881578947368" y="730" class="sm" text-anchor="middle" style="font-size:11px;fill:#657788">WB 4.50 m</text>
+<rect x="42" y="744" width="28" height="4" rx="2" fill="#d99632"/>
+<rect x="492" y="441" width="456" height="326" rx="13" fill="white" stroke="#d7e0e7"/>
+<text x="510" y="472" class="lab" >05  PANELS + TRIM</text>
+<text x="510" y="494" class="sub" >Fenders / hood / rear hatch or cargo doors / trim</text>
+<line x1="514.6" y1="705.0" x2="925.4000000000001" y2="705.0" stroke="#c7d2dc" stroke-width="1" stroke-linecap="round" />
+<polygon points="544.23,683.34 897.75,683.34 897.75,671.01 544.23,671.01" fill="#aab8c3" stroke="#344657" stroke-width="1.5" opacity="1" stroke-linejoin="round"/>
+<defs><mask id="mask-truck-4" maskUnits="userSpaceOnUse" x="492" y="441" width="456" height="326"><rect x="492" y="441" width="456" height="326" fill="white"/>
+<circle cx="626.4473684210526" cy="678.4934210526316" r="29.50657894736842" fill="black"/>
+<circle cx="860.328947368421" cy="678.4934210526316" r="29.50657894736842" fill="black"/>
+</mask></defs>
+<g mask="url(#mask-truck-4)">
+<polygon points="787.15,671.42 787.15,561.86 802.95,537.12 893.80,537.12 913.55,549.49 917.50,669.66" fill="#d5dfe6" stroke="#344657" stroke-width="1.5" opacity="1" stroke-linejoin="round"/>
+<polygon points="528.42,650.22 528.42,528.29 779.25,528.29 779.25,650.22" fill="#e0e6ea" stroke="#344657" stroke-width="1.5" opacity="1" stroke-linejoin="round"/>
+</g>
+<circle cx="626.4473684210526" cy="678.4934210526316" r="26.50657894736842" fill="#303d49" stroke="#1c2933" stroke-width="1.3"/><circle cx="626.4473684210526" cy="678.4934210526316" r="13.78342105263158" fill="#d5dee4" stroke="#768995" stroke-width="1.3"/><circle cx="626.4473684210526" cy="678.4934210526316" r="3.975986842105263" fill="#536776"/>
+<circle cx="860.328947368421" cy="678.4934210526316" r="26.50657894736842" fill="#303d49" stroke="#1c2933" stroke-width="1.3"/><circle cx="860.328947368421" cy="678.4934210526316" r="13.78342105263158" fill="#d5dee4" stroke="#768995" stroke-width="1.3"/><circle cx="860.328947368421" cy="678.4934210526316" r="3.975986842105263" fill="#536776"/>
+<polygon points="802.95,600.74 802.95,556.56 889.85,556.56 901.70,600.74" fill="#a4bfcd" stroke="#3d6374" stroke-width="1.4" opacity="1" stroke-linejoin="round"/>
+<path d="M799.00,611.34 L799.00,644.92 L812.83,651.99 L890.64,651.99 L901.70,639.62 L901.70,611.34" stroke="#526d7d" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="812.825" y1="621.0625" x2="832.575" y2="621.0625" stroke="#3b586b" stroke-width="2.8" stroke-linecap="round" />
+<polygon points="893.80,656.40 913.55,656.40 911.58,640.50 893.80,642.27" fill="#f5cd70" stroke="#ae812a" stroke-width="1" opacity="1" stroke-linejoin="round"/>
+<polygon points="524.48,671.42 539.09,671.42 539.09,652.87 524.48,652.87" fill="#b94d48" stroke="#80332c" stroke-width="1" opacity="1" stroke-linejoin="round"/>
+<line x1="897.75" y1="663.4730263157895" x2="911.575" y2="663.4730263157895" stroke="#d99632" stroke-width="3" stroke-linecap="round" />
+<line x1="887.875" y1="598.0901315789474" x2="866.15" y2="590.1381578947369" stroke="#263848" stroke-width="2" stroke-linecap="round" />
+<path d="M 594.94 678.49 A 31.51 31.51 0 0 1 657.95 678.49" fill="none" stroke="#527f66" stroke-width="3"/>
+<path d="M 828.82 678.49 A 31.51 31.51 0 0 1 891.84 678.49" fill="none" stroke="#527f66" stroke-width="3"/>
+<line x1="909.5999999999999" y1="650.2197368421052" x2="909.5999999999999" y2="565.3986842105263" stroke="#527f66" stroke-width="2" stroke-linecap="round" />
+<line x1="538.3" y1="646.6855263157895" x2="538.3" y2="531.8236842105264" stroke="#527f66" stroke-width="2.4" stroke-linecap="round" />
+<line x1="569.9" y1="660.8223684210526" x2="862.2" y2="660.8223684210526" stroke="#527f66" stroke-width="1.8" stroke-linecap="round" />
+<line x1="626.4473684210526" y1="708.0040789473684" x2="626.4473684210526" y2="722.671052631579" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<line x1="860.328947368421" y1="708.0040789473684" x2="860.328947368421" y2="722.671052631579" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<line x1="626.4473684210526" y1="717.3697368421052" x2="860.328947368421" y2="717.3697368421052" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<text x="743.3881578947369" y="730" class="sm" text-anchor="middle" style="font-size:11px;fill:#657788">WB 4.50 m</text>
+<rect x="510" y="744" width="28" height="4" rx="2" fill="#527f66"/>
+<rect x="960" y="441" width="456" height="326" rx="13" fill="white" stroke="#d7e0e7"/>
+<text x="978" y="472" class="lab" >06  ASSEMBLED</text>
+<text x="978" y="494" class="sub" >All five component groups / reference silhouette</text>
+<line x1="982.6" y1="705.0" x2="1393.4" y2="705.0" stroke="#c7d2dc" stroke-width="1" stroke-linecap="round" />
+<polygon points="1012.23,683.34 1365.75,683.34 1365.75,671.01 1012.23,671.01" fill="#35485b" stroke="#344657" stroke-width="1.5" opacity="1" stroke-linejoin="round"/>
+<defs><mask id="mask-truck-5" maskUnits="userSpaceOnUse" x="960" y="441" width="456" height="326"><rect x="960" y="441" width="456" height="326" fill="white"/>
+<circle cx="1094.4473684210527" cy="678.4934210526316" r="29.50657894736842" fill="black"/>
+<circle cx="1328.328947368421" cy="678.4934210526316" r="29.50657894736842" fill="black"/>
+</mask></defs>
+<g mask="url(#mask-truck-5)">
+<polygon points="1255.15,671.42 1255.15,561.86 1270.95,537.12 1361.80,537.12 1381.55,549.49 1385.50,669.66" fill="#a5b8c8" stroke="#344657" stroke-width="1.5" opacity="1" stroke-linejoin="round"/>
+<polygon points="996.42,650.22 996.42,528.29 1247.25,528.29 1247.25,650.22" fill="#c3cdd5" stroke="#344657" stroke-width="1.5" opacity="1" stroke-linejoin="round"/>
+</g>
+<circle cx="1094.4473684210527" cy="678.4934210526316" r="26.50657894736842" fill="#303d49" stroke="#1c2933" stroke-width="1.3"/><circle cx="1094.4473684210527" cy="678.4934210526316" r="13.78342105263158" fill="#d5dee4" stroke="#768995" stroke-width="1.3"/><circle cx="1094.4473684210527" cy="678.4934210526316" r="3.975986842105263" fill="#536776"/>
+<circle cx="1328.328947368421" cy="678.4934210526316" r="26.50657894736842" fill="#303d49" stroke="#1c2933" stroke-width="1.3"/><circle cx="1328.328947368421" cy="678.4934210526316" r="13.78342105263158" fill="#d5dee4" stroke="#768995" stroke-width="1.3"/><circle cx="1328.328947368421" cy="678.4934210526316" r="3.975986842105263" fill="#536776"/>
+<polygon points="1270.95,600.74 1270.95,556.56 1357.85,556.56 1369.70,600.74" fill="#247d9a" stroke="#3d6374" stroke-width="1.4" opacity="1" stroke-linejoin="round"/>
+<path d="M1267.00,611.34 L1267.00,644.92 L1280.83,651.99 L1358.64,651.99 L1369.70,639.62 L1369.70,611.34" stroke="#526d7d" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="1280.825" y1="621.0625" x2="1300.575" y2="621.0625" stroke="#3b586b" stroke-width="2.8" stroke-linecap="round" />
+<polygon points="1361.80,656.40 1381.55,656.40 1379.58,640.50 1361.80,642.27" fill="#f5cd70" stroke="#ae812a" stroke-width="1" opacity="1" stroke-linejoin="round"/>
+<polygon points="992.48,671.42 1007.09,671.42 1007.09,652.87 992.48,652.87" fill="#b94d48" stroke="#80332c" stroke-width="1" opacity="1" stroke-linejoin="round"/>
+<line x1="1365.75" y1="663.4730263157895" x2="1379.575" y2="663.4730263157895" stroke="#d99632" stroke-width="3" stroke-linecap="round" />
+<line x1="1355.875" y1="598.0901315789474" x2="1334.15" y2="590.1381578947369" stroke="#263848" stroke-width="2" stroke-linecap="round" />
+<path d="M 1062.94 678.49 A 31.51 31.51 0 0 1 1125.95 678.49" fill="none" stroke="#536e68" stroke-width="2"/>
+<path d="M 1296.82 678.49 A 31.51 31.51 0 0 1 1359.84 678.49" fill="none" stroke="#536e68" stroke-width="2"/>
+<line x1="1377.6" y1="650.2197368421052" x2="1377.6" y2="565.3986842105263" stroke="#536e68" stroke-width="2" stroke-linecap="round" />
+<line x1="1006.3" y1="646.6855263157895" x2="1006.3" y2="531.8236842105264" stroke="#536e68" stroke-width="2.4" stroke-linecap="round" />
+<line x1="1037.9" y1="660.8223684210526" x2="1330.2" y2="660.8223684210526" stroke="#536e68" stroke-width="1.8" stroke-linecap="round" />
+<line x1="1094.4473684210527" y1="708.0040789473684" x2="1094.4473684210527" y2="722.671052631579" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<line x1="1328.328947368421" y1="708.0040789473684" x2="1328.328947368421" y2="722.671052631579" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<line x1="1094.4473684210527" y1="717.3697368421052" x2="1328.328947368421" y2="717.3697368421052" stroke="#8294a3" stroke-width="1" stroke-linecap="round" />
+<text x="1211.3881578947369" y="730" class="sm" text-anchor="middle" style="font-size:11px;fill:#657788">WB 4.50 m</text>
+<text x="978" y="750" class="sub" style="font-size:11px">Separate objects  /  shared pivots and attachment rules</text>
+<text x="30" y="804" class="sub" >Concept blueprint • Not a manufacturer CAD drawing • Side view only; use dimensions for 3D cross-sections.</text>
+</svg>

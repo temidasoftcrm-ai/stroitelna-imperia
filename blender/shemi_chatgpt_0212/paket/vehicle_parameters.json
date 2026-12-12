@@ -1,0 +1,81 @@
+{
+  "units": "meters",
+  "axes": {
+    "X": "forward",
+    "Y": "left",
+    "Z": "up"
+  },
+  "origin": "ground level at midpoint between axles",
+  "vehicle_types": [
+    {
+      "id": "sedan",
+      "name": "SEDAN",
+      "L": 4.65,
+      "W": 1.82,
+      "H": 1.45,
+      "WB": 2.75,
+      "RO": 1.0,
+      "R": 0.32,
+      "T": 1.56,
+      "front_overhang": 0.9,
+      "rear_axle_x": -1.375,
+      "front_axle_x": 1.375
+    },
+    {
+      "id": "hatchback",
+      "name": "HATCHBACK",
+      "L": 4.15,
+      "W": 1.78,
+      "H": 1.49,
+      "WB": 2.6,
+      "RO": 0.75,
+      "R": 0.31,
+      "T": 1.53,
+      "front_overhang": 0.8,
+      "rear_axle_x": -1.3,
+      "front_axle_x": 1.3
+    },
+    {
+      "id": "van",
+      "name": "VAN",
+      "L": 5.2,
+      "W": 2.0,
+      "H": 2.48,
+      "WB": 3.2,
+      "RO": 1.05,
+      "R": 0.36,
+      "T": 1.73,
+      "front_overhang": 0.95,
+      "rear_axle_x": -1.6,
+      "front_axle_x": 1.6
+    },
+    {
+      "id": "truck",
+      "name": "RIGID TRUCK / 4\u00d72",
+      "L": 7.6,
+      "W": 2.5,
+      "H": 3.4,
+      "WB": 4.5,
+      "RO": 2.0,
+      "R": 0.51,
+      "T": 2.05,
+      "front_overhang": 1.1,
+      "rear_axle_x": -2.25,
+      "front_axle_x": 2.25
+    },
+    {
+      "id": "wagon",
+      "name": "STATION WAGON",
+      "L": 4.75,
+      "W": 1.84,
+      "H": 1.52,
+      "WB": 2.8,
+      "RO": 1.05,
+      "R": 0.33,
+      "T": 1.58,
+      "front_overhang": 0.9,
+      "rear_axle_x": -1.4,
+      "front_axle_x": 1.4
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+# Атлас за НАШИЯ Капитолий (11.12.2026): бял мрамор, прозорци с фронтончета, купол с ребра. python3 nash_atlas_capitol.py
+from uni_atlas3 import *
+R = dict(fas=(0, 0, 768, 512), rust=(0, 520, 768, 200), kolona=(776, 0, 128, 640), friz=(912, 0, 512, 128), balust=(912, 136, 512, 64), fronton=(912, 208, 640, 160), baraban=(912, 376, 192, 384), gorbar=(1112, 376, 192, 320), kupol=(1312, 376, 256, 512), pokriv=(1576, 0, 256, 256), kap=(1840, 0, 128, 128), portal=(0, 728, 640, 384), stap=(1840, 136, 128, 128), treva=(1840, 272, 128, 128), ploch=(1576, 264, 256, 256), fenerche=(1576, 528, 192, 256), statuya=(1840, 408, 64, 64), zid=(648, 776, 256, 256), dyrvo=(1840, 480, 128, 128), flag=(1776, 616, 192, 128), oberl=(1112, 704, 192, 192))
+A = Atlas('capitol', R, seed=1800); rnd = A.rnd; K = Kam(A, (222, 218, 206), ((1, .95, .84), (1, .94, .82))); T = K.T; ST = (52, 62, 74); SV = (255, 208, 136)
+w, h, d, g, dd, dg = K.st('fas', 1.0, 32, 90, 3, .95)       # 6 оси: голям прозорец с фронтонче, малък горе, пиластри
+for i in range(6):
+    cx = (i + .5) * w / 6
+    for s in (-1, 1): x = cx + s * w / 12; dd.rectangle((x - 11, 18, x + 11, h), fill=t3(T, 1.1)); dd.line((x + 12, 18, x + 12, h), fill=t3(T, .68), width=3)
+    dd.rectangle((cx - 34, 186, cx + 34, h - 40), fill=t3(T, 1.12)); dd.rectangle((cx - 23, 200, cx + 23, h - 46), fill=ST); dg.rectangle((cx - 23, 200, cx + 23, h - 46), fill=SV)
+    for q, c in ((dd, t3(T, 1.05)), (dg, t3(SV, .3))): q.line((cx, 200, cx, h - 46), fill=c, width=4); [q.line((cx - 23, y, cx + 23, y), fill=c, width=4) for y in range(250, h - 50, 52)]
+    dd.polygon([(cx - 44, 184), (cx, 150), (cx + 44, 184)] if i % 2 else arka(cx - 42, 148, cx + 42, 184), fill=t3(T, 1.16)); dd.line((cx - 44, 187, cx + 44, 187), fill=t3(T, .62), width=4); dd.rectangle((cx - 40, h - 40, cx + 40, h - 30), fill=t3(T, 1.16)); dd.rectangle((cx - 40, h - 30, cx + 40, h - 26), fill=t3(T, .65))
+    dd.rectangle((cx - 28, 56, cx + 28, 118), fill=t3(T, 1.12)); dd.rectangle((cx - 20, 64, cx + 20, 112), fill=ST); dg.rectangle((cx - 20, 64, cx + 20, 112), fill=t3(SV, .85)); dd.line((cx, 64, cx, 112), fill=t3(T, 1.05), width=4)
+K.kr('fas', d, g, (.85, .6))
+w, h, d, g, dd, dg = K.st('rust', .97, 40, 96, 4, .74); [(dd.rectangle((x + 34, 52, x + 94, h - 30), fill=t3(T, 1.1)), dd.rectangle((x + 44, 62, x + 84, h - 34), fill=ST), dg.rectangle((x + 44, 62, x + 84, h - 34), fill=SV), dd.line((x + 64, 62, x + 64, h - 34), fill=t3(T), width=4)) for x in range(0, w, 128)]; K.kr('rust', d, g, (.8, .7))
+w, h, d, g, dd, dg = K.st('kolona', 1.06, 400, 400, 2); kaneli(d, T, 6, .34); K.kr('kolona', d, g, (1.05, .85))
+w, h, d, g, dd, dg = K.st('friz', 1.05, 200, 256, 2); relef(d, lambda dr: (dr.rectangle((0, 0, w, 22), fill=250), dr.rectangle((0, 28, w, 36), fill=190), [dr.rectangle((x, 42, x + 13, 58), fill=230) for x in range(0, w, 26)], dr.rectangle((0, 88, w, 96), fill=220), dr.rectangle((0, 110, w, 118), fill=210)), 2.6); K.kr('friz', d, g, (.9, .8))
+w, h, d, g, dd, dg = K.st('balust', 1.06, 100, 200, 2); [dd.rectangle((x + 8, 14, x + 17, h - 12), fill=(126, 126, 122)) for x in range(0, w, 20)]; dd.rectangle((0, 0, w, 10), fill=t3(T, 1.16)); K.kr('balust', d, g, (.9, .8))
+w, h, d, g, dd, dg = K.st('fronton', 1.0, 200, 300, 2); relef(d, lambda dr: (dr.polygon([(0, h), (w / 2, 0), (w, h)], fill=250), dr.polygon([(66, h - 16), (w / 2, 28), (w - 66, h - 16)], fill=70), [chovek(dr, w / 2 + s * k * 34, h - 18, 106 - k * 17, rnd, 235) for k in range(1, 6) for s in (-1, 1)], chovek(dr, w / 2, h - 18, 112, rnd, 245)), 3.2); K.kr('fronton', d, g, (1, .9))
+w, h, d, g, dd, dg = K.st('baraban', 1.0, 40, 100, 2); proz(dd, dg, w / 2 - 34, 80, w / 2 + 34, h - 50, T, ST, SV, 10, pr=1, red=5); dd.rectangle((0, 0, w, 20), fill=t3(T, 1.14)); K.kr('baraban', d, g, (1, .9))
+w, h, d, g, dd, dg = K.st('gorbar', 1.02, 40, 100, 2); proz(dd, dg, w / 2 - 28, 70, w / 2 + 28, h - 60, T, ST, SV, 9, pr=1, red=3); [(dd.rectangle((x - 13, 24, x + 13, h), fill=t3(T, 1.14)), dd.line((x + 14, 24, x + 14, h), fill=t3(T, .64), width=4)) for x in (14, w - 16)]; dd.rectangle((0, 0, w, 22), fill=t3(T, 1.16)); K.kr('gorbar', d, g, (1, .95))
+w, h, d, g, dd, dg = K.st('kupol', 1.05, 600, 600, 1)      # ребра и овални прозорчета
+relef(d, lambda dr: [(dr.rectangle((x - 12, 0, x + 12, h), fill=245), [dr.rectangle((x + 26, y, x + 102, y + 96), outline=200, width=9) for y in (150, 270)], dr.ellipse((x + 38, 388, x + 90, 464), fill=240)) for x in range(0, w + 1, 128)], 2.6, 2.0); dd = ImageDraw.Draw(d); [(dd.ellipse((x + 48, 400, x + 80, 452), fill=ST), dg.ellipse((x + 48, 400, x + 80, 452), fill=SV)) for x in (0, 128)]; K.kr('kupol', d, g, (1.05, .95))
+w, h, d, g, dd, dg, _ = A.cell('pokriv'); P_ = np.array((148, 156, 162)); A.shum(d, P_, 64, 32, 4, 3, .88); dd = ImageDraw.Draw(d); [(dd.rectangle((x, 0, x + 3, h), fill=t3(P_, 1.2)), dd.line((x + 5, 0, x + 5, h), fill=t3(P_, .72), width=2)) for x in range(0, w, 32)]; A.svetni(d, g, (0, 1), (.15, .1)); A.put('pokriv', d, g)
+w, h, d, g, dd, dg = K.st('kap', 1.05, 64, 128, 2); K.kr('kap', d, g, (.9, .8))
+w, h, d, g, dd, dg = K.st('zid', 1.0, 32, 90, 3, .94); K.kr('zid', d, g, (.8, .6))
+w, h, d, g, dd, dg = K.st('portal', .98, 40, 100, 3)         # стената под портика: врати и прозорци
+for i in range(5):
+    cx = (i + .5) * w / 5; dr_ = i == 2; W_ = 44 if dr_ else 28; dd.rectangle((cx - W_ - 12, 110, cx + W_ + 12, h), fill=t3(T, 1.12)); dd.polygon([(cx - W_ - 20, 110), (cx, 72), (cx + W_ + 20, 110)], fill=t3(T, 1.16)); dd.rectangle((cx - W_, 122, cx + W_, h if dr_ else h - 50), fill=(108, 78, 48) if dr_ else ST); dg.rectangle((cx - W_, 122, cx + W_, h if dr_ else h - 50), fill=(230, 160, 80) if dr_ else SV); [dd.line((cx - W_, y, cx + W_, y), fill=t3(T, .9), width=4) for y in range(170, h - 50, 50)]; dd.line((cx, 122, cx, h), fill=(70, 50, 32) if dr_ else t3(T), width=4); dd.rectangle((cx - 22, 20, cx + 22, 58), fill=ST); dg.rectangle((cx - 22, 20, cx + 22, 58), fill=SV)
+K.kr('portal', d, g, (1.1, .9))
+w, h, d, g, dd, dg = K.st('stap', .97, 200, 200, 1); [dd.rectangle((0, y, w, y + 4), fill=t3(T, .7)) for y in range(0, h, 16)]; K.kr('stap', d, g, (.5, .5))
+for n, c in (('treva', (88, 126, 60)), ('dyrvo', (60, 100, 46))): w, h, d, g, dd, dg, _ = A.cell(n); A.shum(d, np.array(c), 8, 8, 12, 7, 1); A.put(n, d, g)
+w, h, d, g, dd, dg, _ = A.cell('ploch'); A.shum(d, np.array((190, 180, 164)), 32, 32, 5, 3, .9); A.svetni(d, g, (0, 1), (.2, .2)); A.put('ploch', d, g)
+w, h, d, g, dd, dg = K.st('fenerche', 1.05, 60, 100, 2); [(dd.rectangle((x + 14, 40, x + 50, h - 24), fill=(70, 80, 90)), dg.rectangle((x + 14, 40, x + 50, h - 24), fill=(255, 226, 160))) for x in range(0, w, 64)]; K.kr('fenerche', d, g, (1, 1))
+w, h, d, g, dd, dg, _ = A.cell('statuya', (96, 104, 92)); dg.rectangle((0, 0, w, h), fill=(130, 124, 100)); A.put('statuya', d, g)
+w, h, d, g, dd, dg, _ = A.cell('flag', (236, 234, 228)); [dd.rectangle((0, y, w, y + 9), fill=(182, 40, 50)) for y in range(0, h, 20)]; dd.rectangle((0, 0, 80, 70), fill=(44, 60, 116)); [dd.ellipse((x, y, x + 6, y + 6), fill=(240, 240, 240)) for x in range(8, 76, 14) for y in range(8, 66, 14)]; g.paste(d.point(lambda v: int(v * .6))); A.put('flag', d, g)
+w, h, d, g, dd, dg, _ = A.cell('oberl', (120, 140, 152)); dg.rectangle((0, 0, w, h), fill=(170, 140, 90)); [(q.line((x, 0, x, h), fill=c, width=5), q.line((0, x, w, x), fill=c, width=3)) for q, c in ((dd, t3(T)), (dg, (60, 50, 34))) for x in range(0, w + 1, 32)]; A.put('oberl', d, g)
+A.zapishi(); webp('capitol')
