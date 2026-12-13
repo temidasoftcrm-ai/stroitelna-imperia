@@ -5,12 +5,12 @@
 import * as THREE from 'three';
 
 export const NASHI_ON = new URLSearchParams(location.search).get('nashi_sgradi') !== '0';
-// 🏢 panelki_iztok (13.12, ?panelki_iztok=1 — чака одобрение): извън БГ (Източна Европа, Русия — panelTilt 0,5) свалените панелни блокове
+// 🏢 panelki_iztok (13.12, ТОП ★ — по подразбиране, ?panelki_iztok=0 — свалените): извън БГ (Източна Европа, Русия — panelTilt 0,5) свалените панелни блокове
 // (sf-blk-soviet, sf-blk-panel12) → нашите панелки; другите сгради там не се пипат (cityOk = 'panel')
-// 🏢 panelki2 (13.12, ?panelki2=1 — чака одобрение; корекция от Дъската 202532_q): v2 от blender/nash_panelki2.py — калканите на единичните секции
+// 🏢 panelki2 (13.12, ТОП ★ — по подразбиране, ?panelki2=0 — v1; корекция от Дъската 202532_q): v2 от blender/nash_panelki2.py — калканите на единичните секции
 // и кулите с прозорци и истински тераси, на дългите — колона прозорци; отзад — истински тераси. Папка assets/nashi/panelki2 (v1 — panelki, непокътната)
-const PDIR = new URLSearchParams(location.search).get('panelki2') === '1' ? 'panelki2/' : 'panelki/';
-export const PANEL_IZ = NASHI_ON && new URLSearchParams(location.search).get('panelki_iztok') === '1';
+const PDIR = new URLSearchParams(location.search).get('panelki2') === '0' ? 'panelki/' : 'panelki2/';   // ТОП ★ 13.12 (211701_q) — v2 по подразбиране; ?panelki2=0 — v1
+export const PANEL_IZ = NASHI_ON && new URLSearchParams(location.search).get('panelki_iztok') !== '0';   // ТОП ★ 13.12 (заедно с v2) — по подразбиране; ?panelki_iztok=0 — свалените
 const BASE = 'assets/nashi/';   // генераторите: blender/nash_atlas_imperia.py, blender/nash_panelki.py (изходът им се копира тук)
 export const NASHI = [];   // [{ name, kind, w, d, h, tris }]
 let MAT = null; const LOD_D = 230;
