@@ -33,5 +33,6 @@
 | 2 ЖП инфр. | ТОП → по подразбиране | 9a85f51 | ТОП ★ 134456_q | стълб kn_stalb_beton, депо depo_naves_2; track-tile (1 × 0,75) НЕ — релсите на играта искат отделна проверка; останалото (сигнали, перони…) е процедурно |
 | 7 декор | ТОП → по подразбиране | 9a85f51 | ТОП ★ 134456_q | пейка, спирки (модерна/соц); ЛИПСВАТ: детски площадки, огради желязна/бетонна/модерна |
 | 6 сгради | (nashi_t1–t5 по подразбиране от v5.8.0) | | | остават: blocks 11, towers 2, shops 3, mid 3, stadium2 5… |
+| 6а блокове | ?nashi_blk=1 | (този комит) | чака | heavy/blocks (8: richmond, dbrick, brick, oldbld, gamecity, modoffice, asian, jade) + heavy/mid (midwhite, midglass) → gradski при зареждането (nashigrad.js BLK_ZA); __dbg.blkRow(); колаж docs/nashi_1312/blokove_kolazh.jpg. Остават: panel12/soviet извън БГ (→ панелки), towers/urban-tower + ru-blocks (towers.js), stalin, heavy/shops кафенета, Kenney building-*/Building_* |
 | забележителности | ТОП → по подразбиране (=0 старите) | e838ffc | ТОП ★ 140929_q | 34 наши (sgradi/unikalni); skytree, galata, mbs — още Meshy (нашите носят цял квартал → нужна версия само на сградата) |
 | 8 останало | — | | | lm/ останалите Meshy забележителности без наш модел, cars 75, statues 19, people/directors (Mixamo) |

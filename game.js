@@ -174,6 +174,7 @@ import { createMapLayers } from './maplayers.js';
 import { applyRoadLook, makeCrosswalks } from './roadlook.js';
 // №10 (55, bld-a-real): тухлената двуетажна (building-a, 2,0 × 0,79 × 0,6 — 2 етажа ~4 м + корниз) беше смалена до ~5,6 м (15,7 м дълга → в 15 м парцел);
 // в истинска височина 9,5 м е 24 × 7 м — реже се по дължината (секции 14 / 10,5 м) и влиза в парцела без смаляване
+if (NG_BLK) delete SECTIONS['sf-blk-richmond'];   // 🧱 nashi_blk: нашата сграда е цяла (секциите са рязане на сваления модел)
 if (feature('blk-more')) SECTIONS['b2-brooklyn'] = { H: 15, axis: 'x', cuts: [[['x', 0.15], ['z', -0.45]], [['x', 0.1], ['z', -0.4]]] };   // blk-more: бруклинският ред (66 × 20 м, 4 етажа с магазините) → 20 или 13 м отпред
 if (feature('bld-a-real')) SECTIONS['building-a'] = { H: 9.5, axis: 'x', cuts: [-0.3, -0.22] };   // от края с вратата
 // bld-ef-real (55): офисите building-e (6 етажа + мансарда, 2,0 × 0,78 × 1,02) и building-f (7–8 етажа, 2,0 × 0,89 × 1,73) бяха „2 етажа“ (6–7 м) —
@@ -248,7 +249,7 @@ import { initErrTelemetry, errPayload, sendErrors } from './errtelem.js';   // �
 import { pcGate, perfCheck } from './perfmeter.js';   // 🖥️ perf-meter (f9): играта е за компютър — екран за телефон/таблет и „Проверка на компютъра“
 import { NASHI_ON, loadNashi, nashiPick } from './nashisgradi.js';   // 🏢 nashi-sgradi (одобрено 1.12): нашите панелни блокове (blender/nash_panelki.py) в българските градове; ?nashi_sgradi=0 — старите
 import { NK_ON, loadKashti, kashtaPick, kashtaStil, kashtiMat } from './nashikashti.js';
-import { NG_ON, NG_T5, NG_FIRMA, ngPrepare, ngHas, ngLoad, ngOld, ngOnMat, ngTick, ngSetEnv, ngSetLoader } from './nashigrad.js';   // 🏙️ nashi-grad (одобрено 2.12, по подразбиране): нашите градски сгради, небостъргачи и арт деко — подмяна при зареждането (?nashi_grad=0 — свалените)   // 🏡 nashi-kashti (2.12): нашите къщи (3 стила по региона) вместо houses2/houses3
+import { NG_ON, NG_T5, NG_FIRMA, NG_BLK, ngPrepare, ngHas, ngLoad, ngOld, ngOnMat, ngTick, ngSetEnv, ngSetLoader } from './nashigrad.js';   // 🏙️ nashi-grad (одобрено 2.12, по подразбиране): нашите градски сгради, небостъргачи и арт деко — подмяна при зареждането (?nashi_grad=0 — свалените)   // 🏡 nashi-kashti (2.12): нашите къщи (3 стила по региона) вместо houses2/houses3
 import { createXrView } from './xrview.js';   // 🥽 xr-view (опит 29.11): градът като макет в Quest 3 (флаг или ?xr=1)
 
 const $ = id => document.getElementById(id);
@@ -907,8 +908,8 @@ let europe = null;
   // 🏢 mid-meshy (собственикът, 01.11 — 2 средни сгради от Meshy за средния пояс): бялата офис кула и стъклената с тухлените балкони (без надписите); нощем — nightdata (meshysky.js goldNight: етажи, рядко пали/гаси прозорец)
   // 🏢 mid-base (собственикът, 03.11: „да погледнем защо този модел няма основа“): midwhite2 — долните 5 м (разкъсани „капки“ и крака, кулата висеше над тревата)
   // са отрязани и заменени с партер (тъмен цокъл, остъклено фоайе с колони, плоча); скъсаният покрив — затворен (плоча с парапет, надстройка); черните овални „дупки“ — тъмно стъкло
-  if (feature('mid-meshy')) for (const k of ['midwhite', 'midglass']) jobs.push(load(`assets/heavy/mid/${k === 'midwhite' && feature('mid-base') ? 'midwhite2' : k}.glb`).then(g => { g.scene.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); meshyBakedNight(g.scene); A['sf-blk-' + k] = g; }).catch(() => {}));
-  for (const k of ['richmond', 'panel12', 'gamecity', 'soviet', 'oldbld', 'dbrick', 'brick', 'asian', 'modoffice', 'jade']) jobs.push(load(`assets/heavy/blocks/${k}.glb`).then(g => { g.scene.traverse(m => { if (m.isMesh && m.material && m.material.metalness > 0.5) m.material.metalness = 0.3; });
+  if (feature('mid-meshy')) for (const k of ['midwhite', 'midglass']) jobs.push(load(`assets/heavy/mid/${k === 'midwhite' && feature('mid-base') ? 'midwhite2' : k}.glb`).then(g => { g.scene.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); if (!g.scene.userData.nashiGrad) meshyBakedNight(g.scene); A['sf-blk-' + k] = g; }).catch(() => {}));
+  for (const k of ['richmond', 'panel12', 'gamecity', 'soviet', 'oldbld', 'dbrick', 'brick', 'asian', 'modoffice', 'jade']) jobs.push(load(`assets/heavy/blocks/${k}.glb`).then(g => { if (g.scene.userData.nashiGrad) { A['sf-blk-' + k] = g; return; }   /* 🧱 nashi_blk: нашата сграда — без поправките на сваления модел (покрив, LOD1, секции, нощна карта) */ g.scene.traverse(m => { if (m.isMesh && m.material && m.material.metalness > 0.5) m.material.metalness = 0.3; });
     if (feature('real-sizes')) { const lod1 = []; g.scene.traverse(m => { if (m.isMesh && /LOD1/.test(m.name)) lod1.push(m); }); lod1.forEach(m => m.removeFromParent()); }   // real-sizes (55): panel12 носи и второ копие (LOD1) на 32 м отзад — на снимката стояха два блока
     if (k === 'oldbld') {   // моделът е кух отгоре (само стени) — плосък покрив малко под ръба и няколко кутии на покрива
       g.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(g.scene), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), top = bb.max.y - sz.y * 0.035;
@@ -15091,6 +15092,11 @@ if (AUTOTEST) {
       if (city.lmRow) city.lmRow.removeFromParent(); const g = new THREE.Group(); let x = 0; const out = [];
       for (const k of kinds) { const o = buildLandmark0(k, {}); if (!o || !o.group) continue; o.group.position.set(x + 7.5, 0, 0); g.add(o.group); out.push(o.group); x += 15 + gap; }
       g.position.set(0, 0, z); scene.add(g); city.lmRow = g; showMap(false); $('panel')?.classList.add('hidden'); controls.target.set(x / 2, 22, z); camera.position.set(x / 2, 34, z + x * 0.78); controls.update(); fly = null; return out.length; },
+    blkRow(ks = ['richmond', 'dbrick', 'brick', 'oldbld', 'gamecity', 'modoffice', 'asian', 'jade', 'midwhite', 'midglass'], W = 22, gap = 8, z = 400) {   // 🧱 nashi_blk (13.12): блоковете в редица (основата ~W м, както на парцела) — колажът преди/след
+      if (city.blkRow) city.blkRow.removeFromParent(); const g = new THREE.Group(); let x = 0; const out = [];
+      for (const k of ks) { const a = A['sf-blk-' + k]; if (!a) continue; const c = a.scene.clone(true), w = new THREE.Group(); w.add(c); w.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(w), sz = b.getSize(new THREE.Vector3()), s = W / Math.max(sz.x, sz.z);
+        c.scale.multiplyScalar(s); c.position.set(-(b.min.x + b.max.x) / 2 * s, -b.min.y * s, -(b.min.z + b.max.z) / 2 * s); w.position.set(x + W / 2, 0, 0); g.add(w); out.push([k, a.scene.userData.ngName || 'свален', Math.round(sz.y * s)]); x += W + gap; }
+      g.position.set(0, 0, z); scene.add(g); city.blkRow = g; showMap(false); $('panel')?.classList.add('hidden'); controls.target.set(x / 2, 18, z); camera.position.set(x / 2, 30, z + x * 0.62); controls.update(); fly = null; return out; },
     nashiLook(gap = 4) {   // 🛤️🪑 zh_nashi / dekor_nashi (13.12): стълбът, депото, пейката и спирките в редица (за Дъската); без флаговете — старите
       if (city.nashiLook) city.nashiLook.removeFromParent(); const g = new THREE.Group(), L = []; let x = 0;
       const put = (o, nm) => { if (!o) return; const c = o.clone(true), b = new THREE.Box3().setFromObject(c), w = b.max.x - b.min.x; c.position.set(x - b.min.x, -b.min.y, -(b.min.z + b.max.z) / 2); g.add(c); x += w + gap; L.push(nm); };
