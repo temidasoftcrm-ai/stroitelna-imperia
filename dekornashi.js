@@ -1,10 +1,10 @@
-// dekornashi.js — 🪑 dekor_nashi (13.12, ?dekor_nashi=1 — чака одобрение): НАШИЯТ градски декор (Темида библиотеката dekor/grad, „декор град“)
+// dekornashi.js — 🪑 dekor_nashi (13.12, ТОП ★ — по подразбиране; ?dekor_nashi=0 — старите): НАШИЯТ градски декор (Темида библиотеката dekor/grad, „декор град“)
 // вместо свалените/процедурните: пейката в дворовете (yards-real: беше Sketchfab bench) и навесът на автобусните спирки (citybus.js: беше от кутии).
 // GLB-тата са без вградени текстури: всички части ползват общия атлас atlas_dekor_grad.webp (2048 px, flipY = false) + normal — зарежда се тук.
 // Спирката: модерна (dg_spirka_navess) на Запад/в големите градове, соц „пеперуда“ (dg_spirka_soc_peperuda) — на Изток (setShelterKind).
 // Липсват в библиотеката (трябват нови модели): детски площадки (люлки, кула, малка), огради — желязна, бетонна ажурна, модерна.
 import * as THREE from 'three';
-export const DK_ON = new URLSearchParams(location.search).get('dekor_nashi') === '1';
+export const DK_ON = new URLSearchParams(location.search).get('dekor_nashi') !== '0';   // ТОП ★ 13.12 — по подразбиране; ?dekor_nashi=0 — старите
 const DIR = 'assets/nashi/dekor/';
 let MAT = null;
 function atlasMat() {
