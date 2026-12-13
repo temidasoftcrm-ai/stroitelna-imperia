@@ -158,7 +158,7 @@ import { buildStationLot } from './infralots.js';
 import { createNotif2 } from './notif2.js';   // 🔔 notif2 (T2): известията на три нива, обобщения и дневник   // 🏗️ infra-lots (T2): парцелът на гарата откъм града
 import { createTrams, chain as tramChain } from './trams.js';   // 🚋 trams (T1): трамваите по линиите на истинската карта   // 🌳 station-area (T1): площадът и паркът около гарата   // 🛤️ depot2 (T1): разпределителният парк с маневрите
 import { createStopLife, createLotLife, lotOcc } from './citylife3.js';   // 🚏🚗 city-life3: хората на спирките и колите на паркингите по часа
-import { loadVehModels, carsFor, darkParked, busesFor, ARTIC, schoolBusFor, polVariants, fireVariants, lampsReal } from './vehmodels.js';   // fireVariants — 🚒 fire-titan / fire-cyber (f6): пожарната по града
+import { loadVehModels, carsFor, darkParked, busesFor, ARTIC, schoolBusFor, polVariants, fireVariants, lampsReal, AB_ON, AB_DIR, AB_COACH, abLamps } from './vehmodels.js';   // AB_* — 🚌 avtobusi_nashi (?avtobusi_nashi=1)   // fireVariants — 🚒 fire-titan / fire-cyber (f6): пожарната по града
 import { openGlobe } from './globe.js';
 import { clientName } from './names.js';
 import { createConquest } from './conquest.js';
@@ -864,7 +864,7 @@ let europe = null;
   // 🌳 trees-meshy (T2): дърветата и палмите на потребителя (Meshy, ~3 хил. △ всяко, 512 px) — като отделни дървета A['sf-…-mN'] с височина 1 (както splitTrees),
   // така влизат направо в niceTree/plan2Trees: широколистните (обикновено, слива, бреза) — в паркове и улици, елата — при боровете, палмите — при палмите и по брега
   // 🚌 hw-coach (T2): междуградските автобуси на потребителя (Meshy, логото пребоядисано) — по магистралата; осите се въртят (wheelR), фаровете/табелата светят
-  if (feature('hw-coach')) for (const k of ['a', 'b']) jobs.push(koliLoad(`assets/heavy/cars/coach-${k}.glb`).then(g => { g.scene.traverse(m => { if (/^axle_/.test(m.name)) m.userData.wheelR = 0.52; if (m.isMesh) { m.castShadow = true; if (/^(head|tail|dest)/.test(m.name)) { m.material = m.material.clone(); m.material.toneMapped = false; m.material.emissiveIntensity = /^dest/.test(m.name) ? 1.6 : 1.2; if (/^tail/.test(m.name)) m.userData.lamp = 'rear'; } } }); g.scene.userData.src = 'sf-coach-' + k; A['sf-coach-' + k] = { scene: g.scene }; }).catch(e => console.warn('hw-coach', k, e && e.message)));
+  if (feature('hw-coach')) for (const k of ['a', 'b']) jobs.push(koliLoad(AB_ON ? AB_DIR + AB_COACH[k] + '.glb' : `assets/heavy/cars/coach-${k}.glb`).then(g => { if (AB_ON) { abLamps(g.scene); g.scene.traverse(m => { if (/^wheel_/.test(m.name)) m.userData.wheelR = 0.52; }); } g.scene.traverse(m => { if (/^axle_/.test(m.name)) m.userData.wheelR = 0.52; if (m.isMesh) { m.castShadow = true; if (/^(head|tail|dest)/.test(m.name)) { m.material = m.material.clone(); m.material.toneMapped = false; m.material.emissiveIntensity = /^dest/.test(m.name) ? 1.6 : 1.2; if (/^tail/.test(m.name)) m.userData.lamp = 'rear'; } } }); g.scene.userData.src = 'sf-coach-' + k; A['sf-coach-' + k] = { scene: g.scene }; }).catch(e => console.warn('hw-coach', k, e && e.message)));
   // 🛵 motos (T2): скутерът и моторът на потребителя (Meshy) — в трафика на града
   if (feature('motos')) for (const k of ['scooter', 'bobber']) jobs.push(load(`assets/heavy/cars/moto-${k}.glb`).then(g => { A['moto-' + k] = g; }).catch(e => console.warn('motos', k, e && e.message)));
   // tree-m1 (сливата) — извадена (27.10, координаторът): назъбена корона от остри триъгълници отблизо

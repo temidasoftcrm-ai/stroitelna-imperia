@@ -66,6 +66,15 @@ export function litMats(root) {
     o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); });
   return root;
 }
+// 🚌 avtobusi_nashi (13.12, ?avtobusi_nashi=1 — чака одобрение): НАШИТЕ автобуси от Темида библиотеката (~/3D_biblioteka/nashi/prevozni/avtobusi, ТОП)
+// вместо свалените (Sketchfab CC-BY / Meshy). Копията — assets/nashi/avtobusi/<име>.glb (= _web, meshopt). В метри, нос към +Z, земя y = 0 → wrap(…, M_PER).
+// Светлините: lampa_far → lamp_head_C, lampa_stop → lamp_tail_C, lampa_migach_L/R → lamp_ind_L/R (realLamps). Съчлененият — цял (без двете секции на artic-bend).
+export const AB_ON = new URLSearchParams(location.search).get('avtobusi_nashi') === '1';
+export const AB_DIR = 'assets/nashi/avtobusi/';
+const AB_MAP = { Bus: 'niskopodov_12', artic: 'sachlenen_18', roaz: 'malak_80', trolley: 'troleibus_80', xd40: 'us_gradski_80', liaz: 'niskopodov_12', town: 'elektrobus_12', school: 'school65' };
+export const AB_COACH = { a: 'lukozen_mezhdugr', b: 'dvuetazhen_turist' };   // hw-coach (game.js)
+export function abLamps(sc) { sc.traverse(o => { if (/^lampa_far/.test(o.name)) o.name = 'lamp_head_C'; else if (/^lampa_stop/.test(o.name)) o.name = 'lamp_tail_C'; else if (/^lampa_migach_([LR])/.test(o.name)) o.name = 'lamp_ind_' + o.name.slice(-1);
+  else if (/^lampa_(gabarit|zaden_hod)/.test(o.name) && o.isMesh) for (const m of [].concat(o.material)) if (m && m.emissive) m.emissiveIntensity = 0; }); return sc; }   // габаритите/заден ход — денем не светят
 function loadMoreCars(load, A) {
   return Promise.all(Object.entries(CAR_POOL).map(([k, [len]]) => load('assets/heavy/cars/cv-' + k + '.glb').then(g => {
     litMats(g.scene); g.scene.traverse(o => { if (o.isMesh) { o.castShadow = false; if (o.material && o.material.metalness > 0.5) o.material.metalness = 0.3; } });
@@ -83,10 +92,10 @@ export const BUS_POOL = {
 // Украйна, Беларус… и малко в България; „Generic Town Bus“ (бял, червен покрив, жълто-червени ленти) — още един вариант навсякъде другаде
 if (feature('buses-more2')) Object.assign(BUS_POOL, { liaz: [12.0, { ru: 4, bg: 1 }], town: [12.0, { eu: 1, bg: 1, xx: 2, am: 1 }] });
 function loadMoreBuses(load, A) {
-  return Promise.all(Object.keys(BUS_POOL).map(k => load('assets/heavy/cars/bus-' + k + '.glb').then(g => {
-    g.scene.traverse(o => { if (o.isMesh) { o.castShadow = false; if (o.material && o.material.metalness > 0.5) o.material.metalness = 0.3; } });
+  return Promise.all(Object.keys(BUS_POOL).map(k => load(AB_ON && AB_MAP[k] ? AB_DIR + AB_MAP[k] + '.glb' : 'assets/heavy/cars/bus-' + k + '.glb').then(g => {
+    g.scene.traverse(o => { if (o.isMesh) { o.castShadow = false; if (o.material && o.material.metalness > 0.5) o.material.metalness = 0.3; } }); if (AB_ON && AB_MAP[k]) abLamps(g.scene);
     const sc = wrap(g.scene, 0, M_PER); addCarLights(sc, [0.38, 0.25]); A['sf-bus-' + k] = { scene: sc };
-  }).catch(e => console.warn('buses-more', k, e))).concat(['f', 'r'].map(h => load('assets/heavy/cars/bus-artic-' + h + '.glb').then(g => {   // bus-artic2 (55, №4): двете секции на съчленения
+  }).catch(e => console.warn('buses-more', k, e))).concat((AB_ON ? [] : ['f', 'r']).map(h => load('assets/heavy/cars/bus-artic-' + h + '.glb').then(g => {   // bus-artic2 (55, №4): двете секции на съчленения
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = false; if (o.material && o.material.metalness > 0.5) o.material.metalness = 0.3; } });
     const sc = wrap(g.scene, 0, M_PER); addCarLights(sc); const cut = []; sc.traverse(o => { const l = o.userData.lampReal ? null : o.userData.lamp, z = o.position.z; if (h === 'f' ? l === 'rear' || (l === 'blink' && z < 0) : l === 'front' || (l === 'blink' && z > 0) || (!l && o.isMesh && o.geometry?.type === 'PlaneGeometry' && z > 0)) cut.push(o); });
     cut.forEach(o => o.removeFromParent()); A['sf-bus-artic-' + h] = { scene: sc };   /* без стоповете при хармониката (предната) и без фаровете/лъча (задната) */
@@ -109,7 +118,7 @@ function schoolSign(txt) {
 function loadSchoolBuses(load, A) {
   const prep = g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = false; for (const m of [].concat(o.material)) { if (m.metalness > 0.5) m.metalness = 0.3; if (m.emissiveMap) { m.emissive?.setScalar(0.35); } } } }); return g; };   /* емисивната карта на американския (светлините) — не на пълна сила денем */
   return Promise.all([
-    load('assets/heavy/cars/bus-school.glb').then(g => { const sc = wrap(prep(g).scene, 0, M_PER); addCarLights(sc); A['sf-bus-school'] = { scene: sc }; }).catch(e => console.warn('school-bus', e)),
+    load(AB_ON ? AB_DIR + AB_MAP.school + '.glb' : 'assets/heavy/cars/bus-school.glb').then(g => { if (AB_ON) abLamps(g.scene); const sc = wrap(prep(g).scene, 0, M_PER); addCarLights(sc); A['sf-bus-school'] = { scene: sc }; }).catch(e => console.warn('school-bus', e)),
     load('assets/heavy/cars/bus-schoolvan.glb').then(g => { prep(g); for (const [r, txt] of Object.entries(SCHOOL_TXT)) {
       const sc = wrap(g.scene.clone(true), 0, M_PER); sc.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(sc), s = b.getSize(new THREE.Vector3()), mat = schoolSign(txt);
       for (const f of [1, -1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(s.x * 0.62, s.x * 0.155), mat); p.position.set((b.min.x + b.max.x) / 2, b.max.y - s.y * 0.07, f > 0 ? b.max.z - s.z * 0.115 : b.min.z - 0.02); if (f < 0) p.rotation.y = Math.PI; else p.rotation.x = -0.35; sc.add(p); }   /* отпред — над челното стъкло, леко наклонена; отзад — на вратите */
@@ -122,13 +131,13 @@ export const busesFor = (reg, A) => [...Object.entries(BUS_POOL).filter(([k, [, 
 export const carsFor = (reg, A) => Object.entries(CAR_POOL).filter(([k, [, w]]) => w[reg] && A['sf-cv-' + k]).map(([k, [, w]]) => ['sf-cv-' + k, w[reg]]);
 function loadRealCars(load, A) {
   const SIREN_FILES = new Set(['car-polsuv']);   // REAL_CARS с версия с лещи в cars/sirens (sirens-real) — иначе моделираната лента + процедурната = двойна
-  return Promise.all(Object.entries(REAL_CARS).map(([nm, [f, len]]) => load('assets/heavy/cars/' + (feature('sirens-real') && SIREN_FILES.has(f) ? 'sirens/' : '') + f + '.glb').then(g => {
-    litMats(g.scene); g.scene.traverse(o => { if (o.isMesh) o.castShadow = false; });
-    const sc = wrap(g.scene, 0, len * M_PER);
+  return Promise.all(Object.entries(REAL_CARS).map(([nm, [f, len]]) => { const ab = AB_ON && AB_MAP[nm]; return load(ab ? AB_DIR + ab + '.glb' : 'assets/heavy/cars/' + (feature('sirens-real') && SIREN_FILES.has(f) ? 'sirens/' : '') + f + '.glb').then(g => {
+    litMats(g.scene); g.scene.traverse(o => { if (o.isMesh) o.castShadow = false; }); if (ab) abLamps(g.scene);
+    const sc = wrap(g.scene, 0, ab ? M_PER : len * M_PER);   /* avtobusi_nashi: нашият е в метри */
     if (/^Police/.test(nm)) { sc.userData.lens = LENS[f] || null; addBeacons(sc, len * M_PER, 'police'); }
     addCarLights(sc);
     A['sf-car-' + nm] = { scene: sc };
-  }).catch(e => console.warn('real car', nm, e))));
+  }).catch(e => console.warn('real car', nm, e)); }));
 }
 // спешните коли за одобрение (Лабораторията → pol-*, fire-*, amb-*): одобрените заместват Police_Sedan / Firetruck / Ambulance,
 // всички с мигащи буркани; при няколко одобрени — A[...].variants (game.js model() може да ги редува)
