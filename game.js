@@ -247,7 +247,7 @@ import { buildMarket } from './markets.js';   // 🍉 markets (f9): сергии
 import { t, t as tr, fmtNum } from './i18n.js';   // 🌐 lang-en (f6): t() за надписите на платното, числата по езика
 import { initErrTelemetry, errPayload, sendErrors } from './errtelem.js';   // 🐞 err-telemetry (f9): грешките в буфер за изпращане (само със съгласие за анализи)
 import { pcGate, perfCheck } from './perfmeter.js';   // 🖥️ perf-meter (f9): играта е за компютър — екран за телефон/таблет и „Проверка на компютъра“
-import { NASHI_ON, loadNashi, nashiPick } from './nashisgradi.js';   // 🏢 nashi-sgradi (одобрено 1.12): нашите панелни блокове (blender/nash_panelki.py) в българските градове; ?nashi_sgradi=0 — старите
+import { NASHI_ON, loadNashi, nashiPick, PANEL_IZ } from './nashisgradi.js';   // 🏢 nashi-sgradi (одобрено 1.12): нашите панелни блокове (blender/nash_panelki.py) в българските градове; ?nashi_sgradi=0 — старите
 import { NK_ON, loadKashti, kashtaPick, kashtaStil, kashtiMat } from './nashikashti.js';
 import { NG_ON, NG_T5, NG_FIRMA, NG_BLK, ngPrepare, ngHas, ngLoad, ngOld, ngOnMat, ngTick, ngSetEnv, ngSetLoader } from './nashigrad.js';   // 🏙️ nashi-grad (одобрено 2.12, по подразбиране): нашите градски сгради, небостъргачи и арт деко — подмяна при зареждането (?nashi_grad=0 — свалените)   // 🏡 nashi-kashti (2.12): нашите къщи (3 стила по региона) вместо houses2/houses3
 import { createXrView } from './xrview.js';   // 🥽 xr-view (опит 29.11): градът като макет в Quest 3 (флаг или ?xr=1)
@@ -2291,7 +2291,7 @@ function lmPlazaTick() {
 function placeBuilding(lot, n, rot = 0) {
   if (MH_RETIRED.has(n)) n = 'building-type-a';   // старите записи с изваден модел (mh-modern1) → текуща къща за региона (houseOf по парцела)
   n = blockOf(houseOf(n, lot.id), lot.id); const n0 = n; n = jpLook(n, lot); n = tyrgSwap(A, lot, n); n = ofisSwap(A, lot, n, mallFits(lot));   /* 🏢 nashi-ofis: офисите и молът */ /* 🏪 nashi-tyrg: свалените магазини → нашите само при рисуването (записът пази n0) */   // tokyo-look: японските къщи (записът пази n0)
-  const NP = NASHI_ON ? nashiPick(n, lot.id, lot.plan ? Math.min(lot.w, lot.d) - 1.5 : 15 * lotK(lot), S && panelTilt(S.cityId) >= 1) : null; if (NP) n = NP[0];   // 🏢 nashi-sgradi: панелен блок, който се побира (записът пази n0)
+  const NP = NASHI_ON ? nashiPick(n, lot.id, lot.plan ? Math.min(lot.w, lot.d) - 1.5 : 15 * lotK(lot), S && (panelTilt(S.cityId) >= 1 || (PANEL_IZ && panelTilt(S.cityId) > 0 ? 'panel' : false))) : null; if (NP) n = NP[0];   // 🏢 nashi-sgradi: панелен блок, който се побира (записът пази n0)
   const NKP = !NP && isNkHouse(n) ? kashtaPick(lot.id, lot.plan ? Math.min(lot.w, lot.d) - 0.6 : 15 * lotK(lot), nkStil()) : null; if (NKP) n = NKP[0];   // 🏡 nashi-kashti: наша къща по стила на региона (записът пази n0)
   if (n === 'shop-mall' && !mallFits(lot)) n = 'building-c';   // 🏪 shops-meshy: молът от поръчката не се побира на тесния парцел — обикновен магазин
   if (n === 'shop-petrol' && !petrolFits(lot)) n = 'building-c';   // ⛽ houses-sf: бензиностанцията — само на дълъг парцел

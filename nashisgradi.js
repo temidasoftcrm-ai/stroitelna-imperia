@@ -5,6 +5,9 @@
 import * as THREE from 'three';
 
 export const NASHI_ON = new URLSearchParams(location.search).get('nashi_sgradi') !== '0';
+// 🏢 panelki_iztok (13.12, ?panelki_iztok=1 — чака одобрение): извън БГ (Източна Европа, Русия — panelTilt 0,5) свалените панелни блокове
+// (sf-blk-soviet, sf-blk-panel12) → нашите панелки; другите сгради там не се пипат (cityOk = 'panel')
+export const PANEL_IZ = NASHI_ON && new URLSearchParams(location.search).get('panelki_iztok') === '1';
 const BASE = 'assets/nashi/';   // генераторите: blender/nash_atlas_imperia.py, blender/nash_panelki.py (изходът им се копира тук)
 export const NASHI = [];   // [{ name, kind, w, d, h, tris }]
 let MAT = null; const LOD_D = 230;
@@ -33,6 +36,7 @@ const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^
 // → [име, мащаб] или null: блок, който се побира на парцела (maxW м), по хеш на парцела
 export function nashiPick(n, lotId, maxW, cityOk) {
   if (!NASHI_ON || !cityOk || !NASHI.length || !(SWAP.has(n) || n.startsWith('np-'))) return null;
+  if (cityOk === 'panel' && n !== 'sf-blk-soviet' && n !== 'sf-blk-panel12' && !n.startsWith('np-')) return null;   // panelki_iztok: само панелните
   if (n.startsWith('np-')) { const b = NASHI.find(q => q.name === n); return b ? [n, Math.min(1, maxW / Math.max(b.w, b.d))] : null; }
   const fit = NASHI.filter(b => Math.max(b.w, b.d) <= maxW * 1.08), L = fit.length ? fit : NASHI.filter(b => Math.max(b.w, b.d) <= 18);
   const b = L[hash('np:' + lotId + ':' + n) % L.length];

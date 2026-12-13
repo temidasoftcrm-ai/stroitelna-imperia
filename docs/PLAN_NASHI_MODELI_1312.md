@@ -34,5 +34,6 @@
 | 7 декор | ТОП → по подразбиране | 9a85f51 | ТОП ★ 134456_q | пейка, спирки (модерна/соц); ЛИПСВАТ: детски площадки, огради желязна/бетонна/модерна |
 | 6 сгради | (nashi_t1–t5 по подразбиране от v5.8.0) | | | остават: blocks 11, towers 2, shops 3, mid 3, stadium2 5… |
 | 6а блокове | ТОП → по подразбиране (=0 свалените) | 69bc567 | ТОП ★ 194825_q | heavy/blocks (8: richmond, dbrick, brick, oldbld, gamecity, modoffice, asian, jade) + heavy/mid (midwhite, midglass) → gradski при зареждането (nashigrad.js BLK_ZA); __dbg.blkRow(); колаж docs/nashi_1312/blokove_kolazh.jpg. Остават: panel12/soviet извън БГ (→ панелки), towers/urban-tower + ru-blocks (towers.js), stalin, heavy/shops кафенета, Kenney building-*/Building_* |
+| 6б панелки извън БГ | ?panelki_iztok=1 | (този комит) | чака | Източна Европа/Русия (panelTilt 0,5): sf-blk-soviet/panel12 → нашите панелки (nashiPick cityOk='panel'; другите сгради — не); проба Букурещ __dbg.bldOn; там почти всичко на парцелите вече е наше — стари: кафенето cafe-corner2, ind-building-* |
 | забележителности | ТОП → по подразбиране (=0 старите) | e838ffc | ТОП ★ 140929_q | 34 наши (sgradi/unikalni); skytree, galata, mbs — още Meshy (нашите носят цял квартал → нужна версия само на сградата) |
 | 8 останало | — | | | lm/ останалите Meshy забележителности без наш модел, cars 75, statues 19, people/directors (Mixamo) |
