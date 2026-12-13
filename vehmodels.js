@@ -73,7 +73,10 @@ export const AB_ON = new URLSearchParams(location.search).get('avtobusi_nashi') 
 export const AB_DIR = 'assets/nashi/avtobusi/';
 const AB_MAP = { Bus: 'niskopodov_12', artic: 'sachlenen_18', roaz: 'malak_80', trolley: 'troleibus_80', xd40: 'us_gradski_80', liaz: 'niskopodov_12', town: 'elektrobus_12', school: 'school65' };
 export const AB_COACH = { a: 'lukozen_mezhdugr', b: 'dvuetazhen_turist' };   // hw-coach (game.js)
-export function abLamps(sc) { sc.traverse(o => { if (/^lampa_far/.test(o.name)) o.name = 'lamp_head_C'; else if (/^lampa_stop/.test(o.name)) o.name = 'lamp_tail_C'; else if (/^lampa_migach_([LR])/.test(o.name)) o.name = 'lamp_ind_' + o.name.slice(-1);
+// колелата wheel_* — в Float32 (_web файловете са с KHR_mesh_quantization: Int16 normalized; hubWheels() мести геометрията → three реже до [-1, 1] и колелото „отлита“)
+function abF32(o) { const g = o.geometry; if (!g || g.userData.f32) return; for (const [n, at] of Object.entries(g.attributes)) { if (at.array instanceof Float32Array && !at.normalized && !at.isInterleavedBufferAttribute) continue;
+  const f = new Float32Array(at.count * at.itemSize); for (let i = 0; i < at.count; i++) for (let c = 0; c < at.itemSize; c++) f[i * at.itemSize + c] = c === 0 ? at.getX(i) : c === 1 ? at.getY(i) : c === 2 ? at.getZ(i) : at.getW(i); g.setAttribute(n, new THREE.BufferAttribute(f, at.itemSize)); } g.userData.f32 = 1; }
+export function abLamps(sc) { sc.traverse(o => { if (o.isMesh && /^wheel_/.test(o.name)) abF32(o); if (/^lampa_far/.test(o.name)) o.name = 'lamp_head_C'; else if (/^lampa_stop/.test(o.name)) o.name = 'lamp_tail_C'; else if (/^lampa_migach_([LR])/.test(o.name)) o.name = 'lamp_ind_' + o.name.slice(-1);
   else if (/^lampa_(gabarit|zaden_hod)/.test(o.name) && o.isMesh) for (const m of [].concat(o.material)) if (m && m.emissive) m.emissiveIntensity = 0; }); return sc; }   // габаритите/заден ход — денем не светят
 function loadMoreCars(load, A) {
   return Promise.all(Object.entries(CAR_POOL).map(([k, [len]]) => load('assets/heavy/cars/cv-' + k + '.glb').then(g => {
@@ -95,11 +98,41 @@ function loadMoreBuses(load, A) {
   return Promise.all(Object.keys(BUS_POOL).map(k => load(AB_ON && AB_MAP[k] ? AB_DIR + AB_MAP[k] + '.glb' : 'assets/heavy/cars/bus-' + k + '.glb').then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = false; if (o.material && o.material.metalness > 0.5) o.material.metalness = 0.3; } }); if (AB_ON && AB_MAP[k]) abLamps(g.scene);
     const sc = wrap(g.scene, 0, M_PER); addCarLights(sc, [0.38, 0.25]); A['sf-bus-' + k] = { scene: sc };
-  }).catch(e => console.warn('buses-more', k, e))).concat((AB_ON ? [] : ['f', 'r']).map(h => load('assets/heavy/cars/bus-artic-' + h + '.glb').then(g => {   // bus-artic2 (55, №4): двете секции на съчленения
+  }).catch(e => console.warn('buses-more', k, e))).concat(AB_ON ? [articNashi(load, A)] : []).concat((AB_ON ? [] : ['f', 'r']).map(h => load('assets/heavy/cars/bus-artic-' + h + '.glb').then(g => {   // bus-artic2 (55, №4): двете секции на съчленения
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = false; if (o.material && o.material.metalness > 0.5) o.material.metalness = 0.3; } });
-    const sc = wrap(g.scene, 0, M_PER); addCarLights(sc); const cut = []; sc.traverse(o => { const l = o.userData.lampReal ? null : o.userData.lamp, z = o.position.z; if (h === 'f' ? l === 'rear' || (l === 'blink' && z < 0) : l === 'front' || (l === 'blink' && z > 0) || (!l && o.isMesh && o.geometry?.type === 'PlaneGeometry' && z > 0)) cut.push(o); });
+    articSec(g.scene, h, A); }).catch(e => console.warn('bus-artic2', h, e)))));
+}
+// секция на съчленения: wrap (метри × M_PER), светлините; предната — без стоповете при хармониката, задната — без фаровете/лъча
+function articSec(scene, h, A) {
+    const sc = wrap(scene, 0, M_PER); addCarLights(sc); const cut = []; sc.traverse(o => { const l = o.userData.lampReal ? null : o.userData.lamp, z = o.position.z; if (h === 'f' ? l === 'rear' || (l === 'blink' && z < 0) : l === 'front' || (l === 'blink' && z > 0) || (!l && o.isMesh && o.geometry?.type === 'PlaneGeometry' && z > 0)) cut.push(o); });
     cut.forEach(o => o.removeFromParent()); A['sf-bus-artic-' + h] = { scene: sc };   /* без стоповете при хармониката (предната) и без фаровете/лъча (задната) */
-  }).catch(e => console.warn('bus-artic2', h, e)))));
+}
+// 🚌 avtobusi_nashi — пречупването (13.12, потребителят: „да се пречупва автобус“): нашият sachlenen_18 има възел zglob (ставата, z = −0,85 м) —
+// под него е задната секция (karoseria_b, sekcia_b, wheel_R*, стопове). Предната = моделът без zglob (с хармониката), задната = поддървото на zglob.
+// ARTIC (метри) се смята от кутиите: f/r — дължините, pf/pr — шарнирът спрямо центъра на всяка секция (като на стария Volvo).
+// мешовете на F (освен хармониката) — по z на ставата: триъгълник с център < hz → в R (светът е общ: и двете са в координатите на модела)
+function abCutZ(F, R, hz) {
+  F.updateMatrixWorld(true); const todo = []; F.traverse(m => { if (m.isMesh && !/^garmonika/.test(m.name)) todo.push(m); });
+  for (const m of todo) { abF32(m); const g0 = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrixWorld), P = g0.attributes.position, n = P.count / 3, back = [];
+    for (let t = 0; t < n; t++) if ((P.getZ(t * 3) + P.getZ(t * 3 + 1) + P.getZ(t * 3 + 2)) / 3 < hz) back.push(t); if (!back.length) continue;
+    const bs = new Set(back), part = keep => { const tris = []; for (let t = 0; t < n; t++) if (bs.has(t) !== keep) tris.push(t); const out = new THREE.BufferGeometry();
+      for (const [nm, at] of Object.entries(g0.attributes)) { const k = at.itemSize, arr = new Float32Array(tris.length * 3 * k); tris.forEach((t, i) => { for (let v = 0; v < 3; v++) for (let c = 0; c < k; c++) arr[(i * 3 + v) * k + c] = at.array[(t * 3 + v) * k + c]; }); out.setAttribute(nm, new THREE.BufferAttribute(arr, k)); }
+      return tris.length ? out : null; };
+    const gf = part(true), gb = part(false), mk = g => { const q = new THREE.Mesh(g, m.material); q.name = m.name; q.castShadow = m.castShadow; return q; };
+    if (gb) R.add(mk(gb)); if (gf) F.add(mk(gf)); m.removeFromParent(); }
+}
+function articNashi(load, A) {
+  return load(AB_DIR + AB_MAP.artic + '.glb').then(g => {
+    const root = g.scene; root.traverse(o => { if (o.isMesh) { o.castShadow = false; if (o.material && o.material.metalness > 0.5) o.material.metalness = 0.3; } }); abLamps(root); root.updateMatrixWorld(true);
+    const z0 = root.getObjectByName('zglob'); if (!z0) return;
+    const hz = new THREE.Vector3().setFromMatrixPosition(z0.matrixWorld).z;
+    const F = root.clone(true); F.getObjectByName('zglob').removeFromParent();
+    const R = new THREE.Group(), zr = root.clone(true).getObjectByName('zglob'); zr.removeFromParent(); zr.position.copy(new THREE.Vector3().setFromMatrixPosition(z0.matrixWorld)); R.add(zr); R.updateMatrixWorld(true); for (const c of [...zr.children]) R.attach(c); zr.removeFromParent();   /* плоско (колелата wheel_R* — преки деца, като в предната) */
+    abCutZ(F, R, hz);   /* общите мешове (detajli — огледала, калници за двете половини) — триъгълниците зад ставата → задната секция */
+    const bF = new THREE.Box3().setFromObject(F), bR = (R.updateMatrixWorld(true), new THREE.Box3().setFromObject(R));
+    Object.assign(ARTIC, { f: bF.max.z - bF.min.z, r: bR.max.z - bR.min.z, pf: hz - (bF.min.z + bF.max.z) / 2, pr: hz - (bR.min.z + bR.max.z) / 2, len: Math.max(bF.max.z, bR.max.z) - Math.min(bF.min.z, bR.min.z) });
+    articSec(F, 'f', A); articSec(R, 'r', A);
+  }).catch(e => console.warn('avtobusi_nashi artic', e));
 }
 // bus-artic2 (55, №4): съчлененият Volvo на 2 секции (Blender: срязан в средата на хармониката, всяка половина стига 0,4 м отвъд шарнира — застъпват се).
 // A['sf-bus-artic-f'] / A['sf-bus-artic-r'] — центрирани като другите (wrap: център по x/z, основа y=0, +z напред); в метри × M_PER.
