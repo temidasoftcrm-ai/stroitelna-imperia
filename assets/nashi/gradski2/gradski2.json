@@ -1,0 +1,73 @@
+[
+ {
+  "name": "kafene_aglovo_eu",
+  "rol": "kafene",
+  "w": 14.2,
+  "d": 14.2,
+  "h": 14.6,
+  "tris0": 900,
+  "tris1": 89,
+  "zamenya": [
+   "shops/cafe-corner2",
+   "shops/cafe-corner"
+  ],
+  "region": "eu",
+  "floors": 2,
+  "seed": 11,
+  "budzhet": [
+   3000,
+   800
+  ],
+  "obr0": 0.0,
+  "obr1": 0.0,
+  "kb": 23.7,
+  "kb_lod1": 4.7
+ },
+ {
+  "name": "kafene_nisko",
+  "rol": "kafene",
+  "w": 11.36,
+  "d": 9.5,
+  "h": 5.25,
+  "tris0": 440,
+  "tris1": 52,
+  "zamenya": [
+   "shops/cafe-prosa"
+  ],
+  "region": "all",
+  "floors": 1,
+  "seed": 12,
+  "budzhet": [
+   1500,
+   500
+  ],
+  "obr0": 0.0,
+  "obr1": 0.0,
+  "kb": 12.0,
+  "kb_lod1": 3.3
+ },
+ {
+  "name": "stalinska_kula",
+  "rol": "stalinska_visoka",
+  "w": 41.0,
+  "d": 32.7,
+  "h": 95.75,
+  "tris0": 2312,
+  "tris1": 418,
+  "zamenya": [
+   "blocks/stalin"
+  ],
+  "region": "ru",
+  "floors": 26,
+  "seed": 13,
+  "nad_budzheta": "забележима доминанта ~95 м: вижда се от целия град и отблизо — стъпала, пинакли, корона, шпил със звезда; затова таван ≤ 6 000 / 1 500 △ вместо 3 000 / 800 (реално ~2 300 / ~420 — детайлите са в атласа)",
+  "budzhet": [
+   6000,
+   1500
+  ],
+  "obr0": 0.0,
+  "obr1": 0.0,
+  "kb": 43.2,
+  "kb_lod1": 10.4
+ }
+]

@@ -14,10 +14,13 @@ export const NG_FIRMA = NG_ON && P.get('nashi_firma') !== '0';   // офисът
 export const NG_GARI = NG_ON && P.get('nashi_gari') !== '0';   // гарите (5 етапа) — одобрено 2.12, по подразбиране; ?nashi_gari=0 — свалените
 // 🧱 nashi_blk (13.12, ТОП ★ — по подразбиране; ?nashi_blk=0 — свалените): останалите свалени блокове (heavy/blocks — Sketchfab, heavy/mid — Meshy) → нашите градски сгради
 // (gradski: тухлени жилищни, офиси, средни/високи). panel12/soviet не са тук — в БГ вече са нашите панелки (nashisgradi.js), извън БГ — следваща партида.
+// ☕🏛️ nashi_kafe (13.12, ?nashi_kafe=1 — чака одобрение): група gradski2 (blender/nash_gradski2.py) — ъгловото кафене, ниското кафене, сталинската кула
+// вместо свалените shops/cafe-corner(2), shops/cafe-prosa, blocks/stalin (zamenya в gradski2.json); свалените са в heavy/ (не в _svaleni)
+export const NG_KAF = NG_ON && P.get('nashi_kafe') === '1';
 export const NG_BLK = NG_ON && P.get('nashi_blk') !== '0';   // ТОП ★ 13.12 (194825_q) — по подразбиране; ?nashi_blk=0 — свалените
 const BLK_ZA = { 'blocks/richmond': 'walkup_us_01', 'blocks/dbrick': 'zhilishtna_eu_01', 'blocks/brick': 'zhilishtna_eu_02', 'blocks/oldbld': 'gradska_kashta_eu_01',
   'blocks/gamecity': 'ofis_01', 'blocks/modoffice': 'ofis_02', 'blocks/asian': 'sredna_02', 'blocks/jade': 'sredna_01', 'mid/midwhite2': 'visoka_01', 'mid/midwhite': 'visoka_01', 'mid/midglass': 'visoka_02' };   // по ръста: jade 27 м → 28, asian 35 → 47, midwhite 47 → 50, midglass 46 → 76 (единствената по-висока)
-const NG_TF = { 3: NG_T3, 4: NG_T4, 5: NG_T5, f: NG_FIRMA, g: NG_GARI };
+const NG_TF = { 3: NG_T3, 4: NG_T4, 5: NG_T5, f: NG_FIRMA, g: NG_GARI, k: NG_KAF };   // k — nashi_kafe
 const BASE = 'assets/nashi/';
 const GROUPS = {
   gradski: { json: 'gradski.json', atlas: 'atlas_gradski', winK: 0.95, key: 'zamenya' },
@@ -31,6 +34,7 @@ const GROUPS = {
   stadioni: { json: 'stadioni.json', atlas: 'atlas_stadioni', winK: 1.3, rel: true, t: 5 },
   letishte: { json: 'letishte.json', atlas: 'atlas_letishte', winK: 1.2, rel: true, t: 5 },
   ofis: { json: 'ofis.json', atlas: 'atlas_ofis', winK: 1.3, rel: true, t: 'f' },
+  gradski2: { json: 'gradski2.json', atlas: 'atlas_gradski2', winK: 1.2, rel: true, t: 'k' },   // ☕🏛️ nashi_kafe
   gari: { json: 'gari.json', atlas: 'atlas_gari', winK: 1.2, rel: true, t: 'g' },   // ЖП гарите: спирка → централна (blender/nash_gari.py)   // офисът на фирмата на играча, 10 нива (blender/nash_ofis.py)
 };
 // неботстъргачите: кой свален файл → коя наша (по роля; от доклада на генератора)
@@ -76,7 +80,7 @@ export async function ngPrepare() {   // таблицата на подмени�
 }
 const rel = url => { const m = /assets\/(?:heavy|_svaleni)\/(.+)\.glb$/.exec(url); return m ? m[1] : null; };
 export const ngHas = url => { const r = rel(url), m = MAPS.get(r); if (m && BLK_ZA[r]) return NG_BLK;   /* 🧱 nashi_blk: само с флага */ return !!m && NG_ON && (!GROUPS[m[0]].t || NG_TF[GROUPS[m[0]].t]); };   // групите на т.3 — и по ?nashi_t3
-export const ngOld = url => MAPS.has(rel(url)) && !BLK_ZA[rel(url)] && !ngHas(url) ? url.replace('assets/heavy/', 'assets/_svaleni/') : url;   // ?nashi_grad=0 / ?nashi_t3=0: свалените са в _svaleni
+export const ngOld = url => MAPS.has(rel(url)) && !BLK_ZA[rel(url)] && GROUPS[MAPS.get(rel(url))[0]].t !== 'k' && !ngHas(url) ? url.replace('assets/heavy/', 'assets/_svaleni/') : url;   // ?nashi_grad=0 / ?nashi_t3=0: свалените са в _svaleni
 const BASEG = new Map();
 // ⚡ авиационните светлини: всички avia_* на сградата → 1 обект (1 рисуване вместо до 10); в далечния LOD — махнати
 function aviaMerge(s) {
