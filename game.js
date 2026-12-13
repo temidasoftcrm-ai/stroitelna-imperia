@@ -72,7 +72,7 @@ import { createDemolition2, machineWork, craneLift, loadSiteRigs, rigPlay, swapR
 import { TN_ON, loadTehnika, tnUnits, tnRig } from './tehnikanashi.js';
 import { DN_ON, loadDarvetaNashi } from './darvetanashi.js';
 import { DK_ON, DK, loadDekorNashi } from './dekornashi.js';   // 🪑 dekor_nashi (?dekor_nashi=1): нашата пейка и спирка
-const TRAM_NASHI = new URLSearchParams(location.search).get('tramvai_nashi') === '1';
+const TRAM_NASHI = new URLSearchParams(location.search).get('tramvai_nashi') !== '0';   // ТОП ★ 13.12 (162832_q) — по подразбиране; ?tramvai_nashi=0 — старият
 const ZH_NASHI = new URLSearchParams(location.search).get('zh_nashi') !== '0';   // ТОП ★ 13.12 — по подразбиране; ?zh_nashi=0 — старите   // 🛤️ zh_nashi: нашата ЖП инфраструктура (стълб, депо)   // 🚋 tramvai_nashi: нашият трамвай   // 🌳 darveta_nashi (?darveta_nashi=1): нашите дървета от библиотеката   // 🚜 tehnika_nashi (одобрено 8.12, по подразбиране; ?tehnika_nashi=0 — старите): НАШАТА строителна техника (багер, автокран, самосвал, валяк, грейдер, бетоновоз, булдозер, товарачи, автовоз) и пожарната
 import { createDistricts, parkLayout, parkMesh } from './districts.js';   // 🏡 districts-look (55): дворове, паркове и площадки в кварталите на плана v2
 import { siteK, realScaleK, REAL_BLD, TOO_LONG, kidK, SECTIONS, sectName, pickSection } from './scale.js';   // 🏗️ флаг site-anim: истински кран при събаряне, машините работят, кранът вдига
@@ -851,7 +851,7 @@ let europe = null;
   for (const n of GAS_KINDS) jobs.push((NASHI_SGR2 ? loadBenz(load, BENZ_VAR[n]).then(g => { tyrgNight(); A[n] = g; }) : load(`assets/_svaleni/gas/${n}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); A[n] = g; prepNightFloors(g.scene, n); })).catch(() => {}));   // бензиностанции (всяка — свое „✓ OK“); нощем — навесът и магазинът (nightfloors 'gas')
   if (feature('wh-levels2')) for (let k = 1; k <= 10; k++) jobs.push(load(`assets/heavy/wh2/wh-l${k}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); A['wh2-l' + k] = g; prepNightFloors(g.scene, 'wh2-l' + k); if (!g.scene.userData.nashiGrad) blkSections('wh2-l' + k); }).catch(() => {}));   /* №18: секциите на халетата */   // 📦 складовете 1–10 (Sketchfab, CC-BY — assets/heavy/wh2/CREDITS.txt)
   if (feature('trams') && !TRAM_NASHI) jobs.push(load('assets/heavy/trams/tram-silver.glb').then(g => { A['tram-silver'] = g; }).catch(() => {}));
-  // 🚋 tramvai_nashi (13.12, ?tramvai_nashi=1 — чака одобрение): НАШИЯТ трамвай (библиотеката prevozni/vlakove/gradski/tramvai_star, 14,9 м, нос +Z, метри) вместо Meshy tram-silver:
+  // 🚋 tramvai_nashi (13.12, ТОП ★ — по подразбиране; ?tramvai_nashi=0 — старият Meshy): НАШИЯТ трамвай (библиотеката prevozni/vlakove/gradski/tramvai_star, 14,9 м, нос +Z, метри) вместо Meshy tram-silver:
   // две секции по 14 м (trams.js SEC) — tramB отпред, tramA отзад (обърната: кабината гледа назад); собственият пантограф само отпред (proto.userData.ownPanto — без процедурния)
   if (feature('trams') && TRAM_NASHI) jobs.push(load('assets/nashi/tramvai/tramvai_star.glb').then(g => { const sc = new THREE.Group();
     const sec = (nm, back) => { const m = g.scene.clone(true), w = new THREE.Group(); w.add(m); w.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(w), k = 14 / (b.max.z - b.min.z), c = b.getCenter(new THREE.Vector3());
