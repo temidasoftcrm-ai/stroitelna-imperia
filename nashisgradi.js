@@ -7,6 +7,9 @@ import * as THREE from 'three';
 export const NASHI_ON = new URLSearchParams(location.search).get('nashi_sgradi') !== '0';
 // 🏢 panelki_iztok (13.12, ?panelki_iztok=1 — чака одобрение): извън БГ (Източна Европа, Русия — panelTilt 0,5) свалените панелни блокове
 // (sf-blk-soviet, sf-blk-panel12) → нашите панелки; другите сгради там не се пипат (cityOk = 'panel')
+// 🏢 panelki2 (13.12, ?panelki2=1 — чака одобрение; корекция от Дъската 202532_q): v2 от blender/nash_panelki2.py — калканите на единичните секции
+// и кулите с прозорци и истински тераси, на дългите — колона прозорци; отзад — истински тераси. Папка assets/nashi/panelki2 (v1 — panelki, непокътната)
+const PDIR = new URLSearchParams(location.search).get('panelki2') === '1' ? 'panelki2/' : 'panelki/';
 export const PANEL_IZ = NASHI_ON && new URLSearchParams(location.search).get('panelki_iztok') === '1';
 const BASE = 'assets/nashi/';   // генераторите: blender/nash_atlas_imperia.py, blender/nash_panelki.py (изходът им се копира тук)
 export const NASHI = [];   // [{ name, kind, w, d, h, tris }]
@@ -21,8 +24,8 @@ export function nashiMat() {
 }
 // load(url) → Promise<gltf> (зареждачът на играта); A — моделите на играта
 export async function loadNashi(load, A) {
-  const list = await (await fetch(BASE + 'panelki/panelki.json', { cache: 'no-store' })).json(), mat = nashiMat();
-  await Promise.all(list.map(b => load(BASE + 'panelki/' + b.name + '.glb').then(g => {
+  const list = await (await fetch(BASE + PDIR + 'panelki.json', { cache: 'no-store' })).json(), mat = nashiMat();
+  await Promise.all(list.map(b => load(BASE + PDIR + b.name + '.glb').then(g => {
     g.scene.traverse(m => { if (m.isMesh) { m.material = mat; m.castShadow = m.receiveShadow = true; } });
     const l0 = g.scene.getObjectByName('LOD0'), l1 = g.scene.getObjectByName('LOD1');   // LOD1: без терасите и входовете — отдалеч (> LOD_D м)
     if (l0 && l1) { const lod = new THREE.LOD(); l0.removeFromParent(); l1.removeFromParent(); l1.castShadow = false; lod.addLevel(l0, 0); lod.addLevel(l1, LOD_D); lod.userData.keep = true; g.scene.add(lod); }   // keep: citycull не ги слива (иначе двете нива се рисуват заедно)
