@@ -71,7 +71,8 @@ function tame(obj) { obj.traverse(m => { if (m.isMesh && m.material) for (const 
 
 export function loadTrainModels(base = 'assets/heavy/trains/') {
   if (loading) return loading;
-  const L = new GLTFLoader(), get = f => new Promise((res, rej) => L.load(base + f, g => { locoLights(g.scene); res(g.scene); }, undefined, rej));
+  // vlakove_nashi (по подразбиране): старите файлове НЕ се теглят (−48 MB) — на тяхно място кутия-заместител; loadNashi() подменя всеки ключ (VN_MAP покрива всички)
+  const L = new GLTFLoader(), get = f => VN ? Promise.resolve(vnStub()) : new Promise((res, rej) => L.load(base + f, g => { locoLights(g.scene); res(g.scene); }, undefined, rej));
   loading = Promise.all([
     get('gp38.glb').then(sc => {
       // по x: платформа (< −0.885), бункер (−0.885…−0.33), локомотив (> −0.33); предницата на локомотива е към +x
@@ -172,12 +173,13 @@ function rackLoad(o, seed) {
   for (const [mi, slots] of by) for (const pt of M[mi]) { const im = new THREE.InstancedMesh(pt.geo, pt.mat, slots.length); slots.forEach((S, j) => im.setMatrixAt(j, T.multiplyMatrices(S, pt.mtx))); im.computeBoundingSphere(); near.add(im); }
   const lod = new THREE.LOD(); lod.addLevel(near, 0); lod.addLevel(far, 150); par.add(lod);
 }
-// 🚆 vlakove_nashi (13.12, ?vlakove_nashi=1 — чака одобрение): НАШИТЕ влакове от Темида библиотеката (~/3D_biblioteka/nashi/prevozni/vlakove, ТОП 09–10.12)
+// 🚆 vlakove_nashi (13.12, ТОП ★ — по подразбиране; ?vlakove_nashi=0 — старите): НАШИТЕ влакове от Темида библиотеката (~/3D_biblioteka/nashi/prevozni/vlakove, ТОП 09–10.12)
 // вместо свалените (Sketchfab/Meshy). Копията — assets/nashi/vlakove/<име>.glb (= <име>_web.glb: meshopt). Моделите са в метри, нос към +Z, земя y = 0 →
 // normalize() ги свежда до ширина W без разтягане (истинските пропорции). Заменят се само ключовете, които старият набор вече е заредил (същите флагове).
 // Светлините: материалите light_front/light_rear/light_cab/light_window → нощем (NF_MATS), денем 0; възлите lampa_far/lampa_stop → headlight_/taillight_ (ореолите, обърнатата опашка).
-const VN = new URLSearchParams(location.search).get('vlakove_nashi') === '1';
+const VN = new URLSearchParams(location.search).get('vlakove_nashi') !== '0';   // ТОП ★ 13.12 (Дъската) — по подразбиране; ?vlakove_nashi=0 — старите
 const VN_DIR = 'assets/nashi/vlakove/';
+const vnStub = () => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(2.8, 4, 15), new THREE.MeshStandardMaterial()); m.name = 'vn_stub'; g.add(m); return g; };
 const VN_MAP = { loco: 'dizel_road_switcher', gpLoco: 'dizel_road_switcher', hopper: 'hoper_zarno_us', hopX: 'hoper_zarno_us', flat: 'kontejnerovoz_evro',
   ave: 'strela_glava', iceLead: 'strela_glava', hsw: 'strela_vagon', iceMid: 'strela_vagon', oeLoco: 'paren_evropeyski_1e1t', oeCar: 'patnicheski',
   paxLoco: 'elektro_evropeyski', el2Loco: 'elektro_evropeyski', paxCar: 'patnicheski', silverCar: 'patnicheski', nightCar: 'patnicheski', ddCar: 'patnicheski', el2Car: 'patnicheski',

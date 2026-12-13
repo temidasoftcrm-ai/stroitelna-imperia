@@ -66,10 +66,10 @@ export function litMats(root) {
     o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); });
   return root;
 }
-// 🚌 avtobusi_nashi (13.12, ?avtobusi_nashi=1 — чака одобрение): НАШИТЕ автобуси от Темида библиотеката (~/3D_biblioteka/nashi/prevozni/avtobusi, ТОП)
+// 🚌 avtobusi_nashi (13.12, ТОП ★ — по подразбиране; ?avtobusi_nashi=0 — старите): НАШИТЕ автобуси от Темида библиотеката (~/3D_biblioteka/nashi/prevozni/avtobusi, ТОП)
 // вместо свалените (Sketchfab CC-BY / Meshy). Копията — assets/nashi/avtobusi/<име>.glb (= _web, meshopt). В метри, нос към +Z, земя y = 0 → wrap(…, M_PER).
 // Светлините: lampa_far → lamp_head_C, lampa_stop → lamp_tail_C, lampa_migach_L/R → lamp_ind_L/R (realLamps). Съчлененият — цял (без двете секции на artic-bend).
-export const AB_ON = new URLSearchParams(location.search).get('avtobusi_nashi') === '1';
+export const AB_ON = new URLSearchParams(location.search).get('avtobusi_nashi') !== '0';   // ТОП ★ 13.12 (Дъската) — по подразбиране; ?avtobusi_nashi=0 — старите
 export const AB_DIR = 'assets/nashi/avtobusi/';
 const AB_MAP = { Bus: 'niskopodov_12', artic: 'sachlenen_18', roaz: 'malak_80', trolley: 'troleibus_80', xd40: 'us_gradski_80', liaz: 'niskopodov_12', town: 'elektrobus_12', school: 'school65' };
 export const AB_COACH = { a: 'lukozen_mezhdugr', b: 'dvuetazhen_turist' };   // hw-coach (game.js)

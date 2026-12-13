@@ -1,11 +1,11 @@
-// darvetanashi.js — 🌳 darveta_nashi (13.12, ?darveta_nashi=1 — чака одобрение): НАШИТЕ дървета от Темида библиотеката (~/3D_biblioteka/nashi/priroda/darveta,
+// darvetanashi.js — 🌳 darveta_nashi (13.12, ТОП ★ — по подразбиране; ?darveta_nashi=0 — старите): НАШИТЕ дървета от Темида библиотеката (~/3D_biblioteka/nashi/priroda/darveta,
 // процедурните от „Клетва от пепел“ — дъб, бук, бреза, върба, бор, смърч, кипарис + 6 палми) вместо свалените (Sketchfab CC-BY) и Meshy дърветата.
 // Копията — assets/nashi/darveta/: <вид>_<N>.glb = _lod2 (1,4–2,5 хил. △ — колкото Meshy, ~3 хил.), палмите — LOD0 (под 1 хил. △).
 // GLB-тата са без вградени текстури: материалът носи extras.baseColor (<вид>_kora_c.webp / <вид>_lista_c.webp, flipY = false) — зарежда се тук;
 // листата — alphaTest 0,45, двустранни. (darvo_buk_5 НЕ — в библиотеката е без листа: голо зимно дърво.) Нормалите (_n) не се ползват (градът се гледа отдалеч — пести ~3 MB).
 // Заместват същите ключове A['sf-…'] (unitTree: височина 1) → niceTree/plan2Trees/курортите не знаят разликата; броят ключове остава същият.
 import * as THREE from 'three';
-export const DN_ON = new URLSearchParams(location.search).get('darveta_nashi') === '1';
+export const DN_ON = new URLSearchParams(location.search).get('darveta_nashi') !== '0';   // ТОП ★ 13.12 (Дъската) — по подразбиране; ?darveta_nashi=0 — старите
 const DIR = 'assets/nashi/darveta/';
 const SETS = {
   tree: ['darvo_dab_0', 'darvo_buk_1', 'darvo_breza_2', 'darvo_dab_4', 'darvo_varba_0', 'darvo_buk_6', 'darvo_breza_5', 'darvo_dab_7', 'darvo_buk_3', 'darvo_varba_3'],
