@@ -96,7 +96,7 @@ export function createTrams(o) {
     const win = []; for (const sd of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(SEC - 3, 0.75), nightM); own.push(w.geometry); w.rotation.y = sd * Math.PI / 2; w.position.set(sd * 1.31, 2.0, 0); s.add(w); win.push(w); }
     { const rg = new THREE.PlaneGeometry(0.9, 1.6); own.push(rg); for (let k = -2; k <= 2; k++) { const r = new THREE.Mesh(rg, roofM); r.rotation.x = -Math.PI / 2; r.position.set(0, 3.92, k * 2.3); s.add(r); win.push(r); } }   // нощем: мека светла ивица отгоре (над покрива) — вижда се от високата камера
     const lt = []; for (const sd of [-0.7, 0.7]) { const h = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), front ? headM : tailM); own.push(h.geometry); h.position.set(sd, 0.9, (front ? 1 : -1) * (SEC / 2 - 0.1)); s.add(h); lt.push(h); }
-    if (front) {   // пантографът над средата на първата секция
+    if (front && !proto.userData.ownPanto) {   // пантографът над средата на първата секция (tramvai_nashi: моделът си има собствен)
       const P2 = new THREE.Group(); P2.position.set(0, 3.55, -1.5); const arm = (x0, y0, z0, x1, y1, z1, r = 0.05) => { const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), L = a.distanceTo(b), mm = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 5), pantoM); own.push(mm.geometry); mm.position.copy(a).add(b).multiplyScalar(0.5); mm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); P2.add(mm); };
       arm(0, 0, -0.9, 0, 0.75, 0.2); arm(0, 0.75, 0.2, 0, 1.45, -0.6); arm(-0.85, 1.45, -0.6, 0.85, 1.45, -0.6, 0.04); arm(-0.5, 0, -1, 0.5, 0, -1, 0.06); s.add(P2); }
     g.add(s); return { s, win, lt }; };
