@@ -594,10 +594,10 @@ Object.assign(GLB_LM, { brandenburg2: { h: 15, fit: 28.6, plate: 0xcfc6b4, matte
 GLB_LM.brandenburg2 = { ...GLB_LM.brandenburg2, file: 'brandenburg3', fit: 25.8 }; delete GLB_LM.brandenburg2.matte;
 // lm-ndk (T2): НДК (Meshy, „Temidasoft“) — ~200 × 200 м, 44 м; нощем фасадата свети топло
 if (feature('lm-ndk')) { GLB_LM.ndk = { h: 15, fit: 41.7, plate: 0xbdb8ae, floodK: 1.6 }; LANDMARK_NM.ndk = 'Национален дворец на културата (НДК)'; }
-// 🗽 lm_nashi (13.12, ?lm_nashi=1 — чака одобрение): НАШИТЕ уникални сгради (Темида библиотеката sgradi/unikalni, ТОП 11–12.12) вместо Meshy/свалените.
+// 🗽 lm_nashi (13.12, ТОП ★ 140929_q — по подразбиране; ?lm_nashi=0 — старите): НАШИТЕ уникални сгради (Темида библиотеката sgradi/unikalni, ТОП 11–12.12) вместо Meshy/свалените.
 // Истински пропорции и мащаб (метри), собствен атлас + нощна карта (emissiveTexture) → без ry/crop/cut/matte/onLoad на старите; мащабът — по основата (fit, както game.js мести
 // по парцела), а ръстът (lmH) = fit × LM_ASP — истинските пропорции. Нощем: нощната карта като прожектор (flood).
-export const LM_NASHI = new URLSearchParams(location.search).get('lm_nashi') === '1';
+export const LM_NASHI = new URLSearchParams(location.search).get('lm_nashi') !== '0';   // ТОП ★ 13.12 — по подразбиране; ?lm_nashi=0 — старите
 export const LM_MAP = {burj: 'burj', cntower: 'cntower', liberty: 'liberty', redeemer: 'hristos', stbasil: 'vasiliy', opera: 'opera', opera2: 'opera', colosseo: 'kolizeum', colosseo3: 'kolizeum', colosseo4: 'kolizeum', empire2: 'empire', chrysler2: 'chrysler', onewtc: 'onewtc', radiocity2: 'radio', rockefeller2: 'rokfeler', grandcentral2: 'grand', stpatrick2: 'patrick', arc2: 'arka', sagrada: 'sagrada', bigben2: 'bigben', londoneye2: 'oko', petronas: 'petronas', whitehouse: 'whitehouse', whitehouse2: 'whitehouse', capitol: 'capitol', capitol2: 'capitol', eiffel: 'ayfel', hagia: 'sofia', notredame: 'notredame', bellagio: 'bellagio', nevsky: 'nevsky', duomo: 'duomo', parthenon: 'partenon', tokyotower: 'tokio', brandenburg2: 'vrata', ndk: 'ndk'};
 export const lmNash = kind => LM_NASHI && !!LM_MAP[kind];
 const LM_BYH = new Set(['liberty', 'redeemer']);   // нашият модел носи и острова/планината → по ръста (C.h), основата — до 2,2 × fit
