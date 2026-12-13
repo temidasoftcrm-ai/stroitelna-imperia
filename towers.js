@@ -9,6 +9,9 @@ import * as THREE from 'three';
 import { feature } from './lab/feature.js';
 const TWG = feature('tw-night2'), CALM = feature('dist-calm');   // 🌙 tw-night2 (потребителят: „можем ли по-добре да осветим този блок“): прозорците по истинските отвори, фасадата не е черна
 
+// 🏢 kuli_nashi (13.12, ?kuli_nashi=1 — чака одобрение): вместо двата Meshy модела — НАШИТЕ панелни кули (panelki2/panelka_kula_s1–s3, ~43 м, 16 ет.,
+// с тераси и прозорци отвсякъде; общият атлас на панелките — нощем светят от нощната карта, без шейдъра на Meshy). Моделите идват от играта (A['np-…'])
+export const TW_NASHI = new URLSearchParams(location.search).get('kuli_nashi') === '1';
 export const TOWER_FILES = { 'tw-urban': 'towers/urban-tower.glb', 'tw-ru': 'towers/ru-blocks.glb' };
 const EAST = new Set(['🇧🇬', '🇷🇸', '🇷🇴', '🇲🇰', '🇬🇷', '🇲🇪', '🇧🇦', '🇦🇱', '🇽🇰', '🇭🇷', '🇲🇩', '🇵🇱', '🇭🇺', '🇸🇰', '🇨🇿', '🇱🇹', '🇱🇻', '🇪🇪', '🇬🇪', '🇦🇲']), RU = new Set(['🇷🇺', '🇺🇦', '🇧🇾']);
 export const towerKinds = cc => RU.has(cc) ? ['tw-ru', 'tw-ru', 'tw-urban#0', 'tw-urban#2'] : EAST.has(cc) ? ['tw-urban#0', 'tw-urban#1', 'tw-urban#2'] : null;
@@ -53,8 +56,14 @@ function winShader(mt, geo, k, seed, tint) {
 }
 
 // веднъж: дългата страна — по x (лицето +z — към улицата), основата — на земята; нощем прозорците светят (win — dayNight.winMats)
-export function towerPrep(M, win) {
+export function towerPrep(M, win, ours = null) {
   const V = {};
+  if (ours && ours.length) {   // 🏢 kuli_nashi: истински размер (метри), дългата страна по x, основата на земята
+    const prepN = src => { const o = src.clone(true); o.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); const g = new THREE.Group(); g.add(o); let b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3());
+      if (s.z > s.x) { o.rotation.y = Math.PI / 2; o.updateMatrixWorld(true); b = new THREE.Box3().setFromObject(o); s = b.getSize(new THREE.Vector3()); }
+      const c = b.getCenter(new THREE.Vector3()); o.position.set(-c.x, -b.min.y, -c.z); const w = new THREE.Group(); w.add(g); w.userData.L = s.x; w.userData.D = s.z; w.userData.nashi = true; return w; };
+    TINT.forEach((t, i) => { V['tw-urban#' + i] = prepN(ours[i % ours.length]); }); V['tw-ru'] = prepN(ours[ours.length - 1]); return V;
+  }
   const prep = (src, k, tint) => {
     const o = src.clone(true); o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; m.material = m.material.clone(); const mt = m.material;
       mt.metalness = 0; mt.metalnessMap = null; mt.roughnessMap = null; mt.normalMap = null; mt.roughness = 0.85;   // Meshy: металността без env map — почти черна фасада денем

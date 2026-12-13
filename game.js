@@ -224,7 +224,7 @@ import { roundDeco } from './roundabout.js';   // 🌊 bg-rivers (T2): Дуна�
 import { createPostFx } from './postfx.js';
 import { DEMO, DEMO_LV, STORE_URL } from './edition.js';
 import { MESHY_SKY, MESHY_SKY_NY, MESHY_SKY_H, MESHY_SKY_CITIES, meshySkyPrep, MESHY_SKY_BRICK, MESHY_SKY_BRICK_CITIES, meshyBakedNight } from './meshysky.js';   // 🏙️ meshy-sky2 (f6): златният и синият небостъргач (Meshy) в градовете със стъклени кули
-import { TOWER_FILES, towerKinds, towerPrep, towerNear } from './towers.js';   // 🏢 meshy-tower (f6): високите блокове (Meshy) в центъра на балканските и източноевропейските градове   // 🇮🇹 rome-bld (f9): Рим отблизо — италианските сгради; it-bld — и в другите италиански градове
+import { TOWER_FILES, towerKinds, towerPrep, towerNear, TW_NASHI } from './towers.js';   // 🏢 meshy-tower (f6): високите блокове (Meshy) в центъра на балканските и източноевропейските градове   // 🇮🇹 rome-bld (f9): Рим отблизо — италианските сгради; it-bld — и в другите италиански градове
 import { STATUE_FILES, statuePrep, meshyFor } from './statues.js';   // ⛲ statues (f9): фонтани и статуи в градовете
 import { GFX, GFX_ORDER, gfx, gfxLevel, setGfx, gfxAutoWhy, gfxStill, gfxWeakGpu, gfxOwn, gfxAutoOn, gfxAutoOk, gfxAutoResume } from './gfxpresets.js';   // 🎨 gfx-presets (f9): графиката Ниско / Средно / Високо
 import { createGfxAuto } from './gfxauto.js';   // 🤖 gfx-auto: графиката сама по кадрите (от „Ниско“, до „Средно“)
@@ -1108,8 +1108,8 @@ if (feature('river-boats')) for (const id of RIVER_CITIES) Object.assign(PLAN2_M
 // 🏢 meshy-tower (f6): високите блокове в истински размер в центъра (towers.js); моделите — при първия такъв град (~3 MB)
 const towerOn = id => feature('meshy-tower') && !!cityById(id) && !!towerKinds(cityById(id).cc || '🇧🇬');   /* без cc — България */
 const twNear = id => { const r = { V: plan2.twV || null, fn: towerNear, o: { keys: towerKinds(cityById(id)?.cc || '🇧🇬'), seed: hashStr(id) } };
-  if (!plan2.twV) (plan2.twLoad ||= Promise.all(Object.entries(TOWER_FILES).map(([k, u]) => plan2.models[k] ? 0 : (ngHas('assets/heavy/' + u) ? ngLoad('assets/heavy/' + u, load0) : new GLTFLoader().loadAsync(ngOld('assets/heavy/' + u))).then(g => { plan2.models[k] = g.scene; }).catch(() => {})))
-    .then(() => { plan2.twV = towerPrep(plan2.models, m => dayNight.winMats.add(m)); })).then(() => { r.V = plan2.twV; });
+  if (!plan2.twV) (plan2.twLoad ||= Promise.all(Object.entries(TOWER_FILES).map(([k, u]) => plan2.models[k] || TW_NASHI ? 0 : (ngHas('assets/heavy/' + u) ? ngLoad('assets/heavy/' + u, load0) : new GLTFLoader().loadAsync(ngOld('assets/heavy/' + u))).then(g => { plan2.models[k] = g.scene; }).catch(() => {})))
+    .then(() => { plan2.twV = towerPrep(plan2.models, m => dayNight.winMats.add(m), TW_NASHI ? ['np-panelka_kula_s1', 'np-panelka_kula_s2', 'np-panelka_kula_s3'].map(n => A[n]?.scene).filter(Boolean) : null); })).then(() => { r.V = plan2.twV; });
   return r; };
 const itBldOn = id => feature('it-bld') && id !== 'rome' && cityById(id)?.cc === '🇮🇹';
 // 🗽 ny-tenements (T2): в Ню Йорк около камерата (до ~220 м) — тухлените жилищни сгради на собственика вместо кутиите: ниските (12–34 м, не в Мидтаун/ФиДи) — tenement-1,
