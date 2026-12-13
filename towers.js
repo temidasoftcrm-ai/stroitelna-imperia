@@ -9,9 +9,9 @@ import * as THREE from 'three';
 import { feature } from './lab/feature.js';
 const TWG = feature('tw-night2'), CALM = feature('dist-calm');   // 🌙 tw-night2 (потребителят: „можем ли по-добре да осветим този блок“): прозорците по истинските отвори, фасадата не е черна
 
-// 🏢 kuli_nashi (13.12, ?kuli_nashi=1 — чака одобрение): вместо двата Meshy модела — НАШИТЕ панелни кули (panelki2/panelka_kula_s1–s3, ~43 м, 16 ет.,
+// 🏢 kuli_nashi (13.12, ТОП ★ — по подразбиране; ?kuli_nashi=0 — Meshy): вместо двата Meshy модела — НАШИТЕ панелни кули (panelki2/panelka_kula_s1–s3, ~43 м, 16 ет.,
 // с тераси и прозорци отвсякъде; общият атлас на панелките — нощем светят от нощната карта, без шейдъра на Meshy). Моделите идват от играта (A['np-…'])
-export const TW_NASHI = new URLSearchParams(location.search).get('kuli_nashi') === '1';
+export const TW_NASHI = new URLSearchParams(location.search).get('kuli_nashi') !== '0';   // ТОП ★ 13.12 (214810_q) — по подразбиране; ?kuli_nashi=0 — Meshy
 export const TOWER_FILES = { 'tw-urban': 'towers/urban-tower.glb', 'tw-ru': 'towers/ru-blocks.glb' };
 const EAST = new Set(['🇧🇬', '🇷🇸', '🇷🇴', '🇲🇰', '🇬🇷', '🇲🇪', '🇧🇦', '🇦🇱', '🇽🇰', '🇭🇷', '🇲🇩', '🇵🇱', '🇭🇺', '🇸🇰', '🇨🇿', '🇱🇹', '🇱🇻', '🇪🇪', '🇬🇪', '🇦🇲']), RU = new Set(['🇷🇺', '🇺🇦', '🇧🇾']);
 export const towerKinds = cc => RU.has(cc) ? ['tw-ru', 'tw-ru', 'tw-urban#0', 'tw-urban#2'] : EAST.has(cc) ? ['tw-urban#0', 'tw-urban#1', 'tw-urban#2'] : null;
