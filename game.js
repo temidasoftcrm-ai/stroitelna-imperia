@@ -15087,6 +15087,10 @@ if (AUTOTEST) {
     railTest(prog) { S.rails = [{ a: S.cityId, b: 'pleven', km: 158, days: 6, prog, built: prog >= 1 }]; setSpeed(0); showMap(true); openHwView(`rail:${S.cityId}-pleven`); },
     age(days) { for (const o of est().owned) { o.since = (o.since ?? S.day) - days; } wearOwned(days); refreshEstateSigns(); renderPanel(); return est().owned.map(o => [o.kind, Math.round(condOf(o)), ageOf(o)]); },
     owned: () => est().owned,
+    lmRow(kinds, gap = 6, z = 400) {   // 🗽 lm_nashi (13.12): забележителностите в редица (за колажа преди/след); kinds — масив от ключове на GLB_LM
+      if (city.lmRow) city.lmRow.removeFromParent(); const g = new THREE.Group(); let x = 0; const out = [];
+      for (const k of kinds) { const o = buildLandmark0(k, {}); if (!o || !o.group) continue; o.group.position.set(x + 7.5, 0, 0); g.add(o.group); out.push(o.group); x += 15 + gap; }
+      g.position.set(0, 0, z); scene.add(g); city.lmRow = g; showMap(false); $('panel')?.classList.add('hidden'); controls.target.set(x / 2, 22, z); camera.position.set(x / 2, 34, z + x * 0.78); controls.update(); fly = null; return out.length; },
     nashiLook(gap = 4) {   // 🛤️🪑 zh_nashi / dekor_nashi (13.12): стълбът, депото, пейката и спирките в редица (за Дъската); без флаговете — старите
       if (city.nashiLook) city.nashiLook.removeFromParent(); const g = new THREE.Group(), L = []; let x = 0;
       const put = (o, nm) => { if (!o) return; const c = o.clone(true), b = new THREE.Box3().setFromObject(c), w = b.max.x - b.min.x; c.position.set(x - b.min.x, -b.min.y, -(b.min.z + b.max.z) / 2); g.add(c); x += w + gap; L.push(nm); };

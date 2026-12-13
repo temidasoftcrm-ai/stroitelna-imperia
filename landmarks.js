@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { canvasTex, drawable } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';   // 🗽 lm_nashi: нашите _web.glb са с meshopt
 import { prepNightFloors } from './nightfloors.js';
 import { empireNight, CHRYSLER } from './empirenight.js';   // 🌃 empire-night3, chrysler-night3
 import { lmNight } from './lmnight.js';   // 🌃 lm-night-*: процедурната нощ (Токийската кула, Скайтри…)
@@ -593,6 +594,15 @@ Object.assign(GLB_LM, { brandenburg2: { h: 15, fit: 28.6, plate: 0xcfc6b4, matte
 GLB_LM.brandenburg2 = { ...GLB_LM.brandenburg2, file: 'brandenburg3', fit: 25.8 }; delete GLB_LM.brandenburg2.matte;
 // lm-ndk (T2): НДК (Meshy, „Temidasoft“) — ~200 × 200 м, 44 м; нощем фасадата свети топло
 if (feature('lm-ndk')) { GLB_LM.ndk = { h: 15, fit: 41.7, plate: 0xbdb8ae, floodK: 1.6 }; LANDMARK_NM.ndk = 'Национален дворец на културата (НДК)'; }
+// 🗽 lm_nashi (13.12, ?lm_nashi=1 — чака одобрение): НАШИТЕ уникални сгради (Темида библиотеката sgradi/unikalni, ТОП 11–12.12) вместо Meshy/свалените.
+// Истински пропорции и мащаб (метри), собствен атлас + нощна карта (emissiveTexture) → без ry/crop/cut/matte/onLoad на старите; мащабът — по основата (fit, както game.js мести
+// по парцела), а ръстът (lmH) = fit × LM_ASP — истинските пропорции. Нощем: нощната карта като прожектор (flood).
+export const LM_NASHI = new URLSearchParams(location.search).get('lm_nashi') === '1';
+export const LM_MAP = {burj: 'burj', cntower: 'cntower', liberty: 'liberty', redeemer: 'hristos', stbasil: 'vasiliy', opera: 'opera', opera2: 'opera', colosseo: 'kolizeum', colosseo3: 'kolizeum', colosseo4: 'kolizeum', empire2: 'empire', chrysler2: 'chrysler', onewtc: 'onewtc', radiocity2: 'radio', rockefeller2: 'rokfeler', grandcentral2: 'grand', stpatrick2: 'patrick', arc2: 'arka', sagrada: 'sagrada', bigben2: 'bigben', londoneye2: 'oko', petronas: 'petronas', whitehouse: 'whitehouse', whitehouse2: 'whitehouse', capitol: 'capitol', capitol2: 'capitol', eiffel: 'ayfel', hagia: 'sofia', notredame: 'notredame', bellagio: 'bellagio', nevsky: 'nevsky', duomo: 'duomo', parthenon: 'partenon', tokyotower: 'tokio', brandenburg2: 'vrata', ndk: 'ndk'};
+export const lmNash = kind => LM_NASHI && !!LM_MAP[kind];
+const LM_BYH = new Set(['liberty', 'redeemer']);   // нашият модел носи и острова/планината → по ръста (C.h), основата — до 2,2 × fit
+// НЕ са в LM_MAP (13.12): skytree, galata, mbs — нашите носят цял квартал/площад около сградата; трябва версия само на сградата
+const LM_ASP = {ayfel: 2.5203, arka: 0.9321, bellagio: 0.3256, bigben: 3.7694, burj: 3.0026, capitol: 0.3666, chrysler: 5.241, cntower: 3.9569, duomo: 0.4552, empire: 3.2517, galata: 0.585, grand: 0.3078, hristos: 0.3009, kolizeum: 0.2424, liberty: 0.545, mbs: 0.3272, ndk: 0.3428, nevsky: 0.5887, notredame: 0.6001, oko: 1.028, onewtc: 4.2291, opera: 0.3702, partenon: 0.2712, patrick: 0.7523, petronas: 1.6274, radio: 1.7071, rokfeler: 2.2061, sagrada: 1.3483, skytree: 1.588, sofia: 0.5379, tokio: 3.3351, vasiliy: 1.2056, vrata: 0.3698, whitehouse: 0.1491};   // височина / по-голямата страна на основата (измерено 13.12) — lmH преди зареждането
 const EM_KEEP = /^(radiocity2|lv[a-z0-9]*|bellagio|luxor|vegassign|haydarpasa2)$/;   // нарочните нощни карти (неон, надписи)
 const glbCache = {};
 export const preloadLm = kind => { if (GLB_LM[kind]) loadLm(kind); };   // 🇸🇬 тежкият модел — още при влизането в града (Марина Бей Сандс: заместителят стоеше ~30 s)
@@ -637,6 +647,7 @@ function silverize(root, k = 1.25) {
   } });
 }
 function loadLm(kind) {
+  if (lmNash(kind)) return glbCache[kind] || (glbCache[kind] = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`assets/nashi/unikalni/${LM_MAP[kind]}.glb`).then(gl => { gl.scene.userData.nash = true; return gl.scene; }).catch(e => { console.warn('lm_nashi', kind, e && e.message); return null; }));
   const EN3 = kind === 'empire2' && feature('empire-night3');   // 🌃 empire-night3: същият модел + изпечената нощ (empirenight.js)
   const CN3 = kind === 'chrysler2' && feature('chrysler-night3');   // 🌃 chrysler-night3: chrysler.glb + изпечената нощ
   return glbCache[kind] || (glbCache[kind] = new GLTFLoader().loadAsync(`assets/heavy/lm/${EN3 ? 'empire3' : CN3 ? 'chrysler3' : GLB_LM[kind]?.file || kind}.glb`).then(gl => {
@@ -730,7 +741,7 @@ function cropLm(w, m, [x0, x1, z0, z1]) {
 // размерът на забележителност от модел (GLB_LM.fit — основата ѝ след зареждането); null за процедурните (те са готови веднага)
 export const hasLandmark = kind => !!BUILD[kind];   // има ли модел (иначе buildLandmark дава Галата)
 export const lmFit = kind => (GLB_LM[kind] && GLB_LM[kind].fit) || null;
-export const lmH = kind => (GLB_LM[kind] && GLB_LM[kind].h) || null;   // височината на модела (след зареждането)
+export const lmH = kind => lmNash(kind) && GLB_LM[kind] && !LM_BYH.has(kind) ? GLB_LM[kind].fit * LM_ASP[LM_MAP[kind]] : (GLB_LM[kind] && GLB_LM[kind].h) || null;   // lm_nashi: ръстът на нашия модел при основа = fit   // височината на модела (след зареждането)
 function glbLm(kind) {
   const C = GLB_LM[kind], g = new THREE.Group(), flood = [];
   const plate = box(g, 15, 0.3, 15, mat(C.plate ?? 0x9a9a92, 0.95), 0, 0.15, 0);
@@ -739,6 +750,13 @@ function glbLm(kind) {
   g.userData.flood = flood;
   loadLm(kind).then(src => {
     g.remove(ph); if (!src) return;
+    if (src.userData.nash) {   // 🗽 lm_nashi
+      const m = src.clone(true), w = new THREE.Group(); w.add(m); const b = new THREE.Box3().setFromObject(w), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+      const k = LM_BYH.has(kind) ? Math.min(C.h / s.y, 2.2 * C.fit / Math.max(s.x, s.z)) : C.fit / Math.max(s.x, s.z), y0 = feature('lm-ground') && !plate.visible ? 0 : 0.3;
+      m.position.set(-c.x, -b.min.y, -c.z); w.scale.setScalar(k); w.position.y = y0 + (C.lift || 0);
+      w.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; for (const mt of [].concat(o.material)) if (mt && mt.emissiveMap && !flood.includes(mt)) { mt.emissive.set(0xffffff); mt.emissiveIntensity = 0; mt.userData.floodK = C.floodK || 1.4; flood.push(mt); } });
+      g.add(w); if (g.userData.sign) g.userData.sign.position.y = s.y * k + 4 + (C.lift || 0); return;
+    }
     const m = C.grid ? gridOf(src) : src.clone(true), w = new THREE.Group(); w.add(m); if (C.rx) m.rotation.x = C.rx; if (C.ry) m.rotation.y = C.ry;
     if (C.crop) cropLm(w, m, C.crop);
     if (C.cut) cutLm(w, m, C.cut);
