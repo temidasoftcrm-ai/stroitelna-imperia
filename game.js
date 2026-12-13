@@ -69,7 +69,8 @@ import { createResorts, RESORTS, seasonOf, monthName } from './resorts.js';
 import { buildResortView, RESORT_MODELS } from './resortview.js';
 import { createDemolition } from './demolish.js';
 import { createDemolition2, machineWork, craneLift, loadSiteRigs, rigPlay, swapRig } from './sitework.js';
-import { TN_ON, loadTehnika, tnUnits, tnRig } from './tehnikanashi.js';   // 🚜 tehnika_nashi (одобрено 8.12, по подразбиране; ?tehnika_nashi=0 — старите): НАШАТА строителна техника (багер, автокран, самосвал, валяк, грейдер, бетоновоз, булдозер, товарачи, автовоз) и пожарната
+import { TN_ON, loadTehnika, tnUnits, tnRig } from './tehnikanashi.js';
+import { DN_ON, loadDarvetaNashi } from './darvetanashi.js';   // 🌳 darveta_nashi (?darveta_nashi=1): нашите дървета от библиотеката   // 🚜 tehnika_nashi (одобрено 8.12, по подразбиране; ?tehnika_nashi=0 — старите): НАШАТА строителна техника (багер, автокран, самосвал, валяк, грейдер, бетоновоз, булдозер, товарачи, автовоз) и пожарната
 import { createDistricts, parkLayout, parkMesh } from './districts.js';   // 🏡 districts-look (55): дворове, паркове и площадки в кварталите на плана v2
 import { siteK, realScaleK, REAL_BLD, TOO_LONG, kidK, SECTIONS, sectName, pickSection } from './scale.js';   // 🏗️ флаг site-anim: истински кран при събаряне, машините работят, кранът вдига
 import { createEvents } from './events.js';
@@ -914,7 +915,8 @@ let europe = null;
   await loadConstruct(load, A);
   if (feature('site-merge')) window.__siteMerge = mergeProps(A, ['crane-tower', 'container-office-green', 'container-office-red', 'toilet-portable', 'planks-wood-a', 'box-stack-brown', 'container-rubble-red', 'barrel']);   // ⚡ site-merge (sitemerge.js): частите на неподвижния реквизит на строежите по материал (2 строежа ~226 → ? рисувания)
   if (feature('site-anim')) await loadSiteRigs(load, A).catch(() => {});
-  if (TN_ON) await loadTehnika(load, A).catch(e => console.warn('tehnika', e));   // 🚜 tehnika_nashi: замества sf-*-rig и sf-* (след старите)
+  if (TN_ON) await loadTehnika(load, A).catch(e => console.warn('tehnika', e));
+  if (DN_ON) await loadDarvetaNashi(load, A, unitTree, ttTree).catch(e => console.warn('darveta_nashi', e));   // 🌳 darveta_nashi: нашите дървета на мястото на свалените/Meshy (същите ключове)   // 🚜 tehnika_nashi: замества sf-*-rig и sf-* (след старите)
   if (feature('mats-truck2')) for (const k of ['box', 'flat']) jobs.push(load(`assets/heavy/gear/mats-${k}.glb`).then(g => { g.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); A['sf-mats-' + k] = g; }).catch(() => {}));   // 🚚 mats-truck2: камионите за материалите (trucks.js build2)   // 🏗️ кранът и багерът с истински стави (Blender)   // строежите: кулокран, контейнери, тоалетна, материали, самосвали, бетоновоз — истинските (construct.js) под старите имена
   await loadIndustry(load, A);   // истинските заводи, водни кули, турбини и соларни панели (industry.js) — заместват детските 'ind-*' (Лабораторията → ind-real)
   // GLTFLoader оставя parser-а (вкл. JSON и кешовете на dependency-тата) в резултата.
@@ -15066,6 +15068,9 @@ if (AUTOTEST) {
     railTest(prog) { S.rails = [{ a: S.cityId, b: 'pleven', km: 158, days: 6, prog, built: prog >= 1 }]; setSpeed(0); showMap(true); openHwView(`rail:${S.cityId}-pleven`); },
     age(days) { for (const o of est().owned) { o.since = (o.since ?? S.day) - days; } wearOwned(days); refreshEstateSigns(); renderPanel(); return est().owned.map(o => [o.kind, Math.round(condOf(o)), ageOf(o)]); },
     owned: () => est().owned,
+    treeGrid(rx = /^sf-(tree|pine|pinesnow|palm)-|^sf-cypress-0$/, per = 8, h = 10) {   // 🌳 darveta_nashi (13.12): дърветата на решетка пред камерата — за сравнението на Дъската (по ред на вид)
+      if (city.treeGrid) city.treeGrid.removeFromParent(); const g = new THREE.Group(), ks = Object.keys(A).filter(k => rx.test(k)).sort(); ks.forEach((k, i) => { const t = model(k, h); t.position.set((i % per) * 9, 0, Math.floor(i / per) * 11); g.add(t); });
+      g.position.set(0, 0, 300); scene.add(g); city.treeGrid = g; showMap(false); $('panel')?.classList.add('hidden'); const W = (per - 1) * 9, D = Math.floor((ks.length - 1) / per) * 11; controls.target.set(W / 2, 3, 300 + D / 2); camera.position.set(W / 2, 26 + D * 0.6, 300 + D + 52); controls.update(); fly = null; return ks; },
     treeRow() { const ks = Object.keys(A).filter(k => k.startsWith('sf-')); ks.forEach((k, i) => { const t = model(k, 10); t.position.set(i * 9, 0, 300); scene.add(t); }); showMap(false); controls.target.set(ks.length * 4.5, 5, 300); camera.position.set(ks.length * 4.5, 22, 345); controls.update(); fly = null; return ks; },
     treeInfo(k = 'sf-palm-0') { const r = []; A[k].scene.traverse(o => { if (o.isMesh) { const n = o.geometry.attributes.normal, p = o.geometry.attributes.position; r.push({ nm: o.name, vis: o.visible, n: n && [n.array.constructor.name, n.getX(0), n.getY(0), n.getZ(0)], p: [p.array.constructor.name, p.normalized, p.getX(0), p.getY(0)], at: o.material.alphaTest, em: o.material.emissiveIntensity, op: o.material.opacity }); } }); return r; },
     setDay(d, f) { S.day = d; if (f != null) S.dayT = DAY_SEC * f; return seasonOf(S.day); },
