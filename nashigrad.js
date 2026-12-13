@@ -12,9 +12,9 @@ export const NG_T4 = NG_ON && P.get('nashi_t4') !== '0';
 export const NG_T5 = NG_ON && P.get('nashi_t5') !== '0';   // т.5 (хотели/курорти, стадиони, летища) — одобрено 2.12, по подразбиране; ?nashi_t5=0 — свалените
 export const NG_FIRMA = NG_ON && P.get('nashi_firma') !== '0';   // офисът на фирмата по нива (ofis_l1…l10) — одобрено 2.12, по подразбиране; ?nashi_firma=0 — свалените
 export const NG_GARI = NG_ON && P.get('nashi_gari') !== '0';   // гарите (5 етапа) — одобрено 2.12, по подразбиране; ?nashi_gari=0 — свалените
-// 🧱 nashi_blk (13.12, ?nashi_blk=1 — чака одобрение): останалите свалени блокове (heavy/blocks — Sketchfab, heavy/mid — Meshy) → нашите градски сгради
+// 🧱 nashi_blk (13.12, ТОП ★ — по подразбиране; ?nashi_blk=0 — свалените): останалите свалени блокове (heavy/blocks — Sketchfab, heavy/mid — Meshy) → нашите градски сгради
 // (gradski: тухлени жилищни, офиси, средни/високи). panel12/soviet не са тук — в БГ вече са нашите панелки (nashisgradi.js), извън БГ — следваща партида.
-export const NG_BLK = NG_ON && P.get('nashi_blk') === '1';
+export const NG_BLK = NG_ON && P.get('nashi_blk') !== '0';   // ТОП ★ 13.12 (194825_q) — по подразбиране; ?nashi_blk=0 — свалените
 const BLK_ZA = { 'blocks/richmond': 'walkup_us_01', 'blocks/dbrick': 'zhilishtna_eu_01', 'blocks/brick': 'zhilishtna_eu_02', 'blocks/oldbld': 'gradska_kashta_eu_01',
   'blocks/gamecity': 'ofis_01', 'blocks/modoffice': 'ofis_02', 'blocks/asian': 'sredna_02', 'blocks/jade': 'sredna_01', 'mid/midwhite2': 'visoka_01', 'mid/midwhite': 'visoka_01', 'mid/midglass': 'visoka_02' };   // по ръста: jade 27 м → 28, asian 35 → 47, midwhite 47 → 50, midglass 46 → 76 (единствената по-висока)
 const NG_TF = { 3: NG_T3, 4: NG_T4, 5: NG_T5, f: NG_FIRMA, g: NG_GARI };
