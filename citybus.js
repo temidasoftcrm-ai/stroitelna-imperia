@@ -8,13 +8,17 @@
 import * as THREE from 'three';
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { pointOn } from './junctionpaths.js';
+import { DK_ON, DK } from './dekornashi.js';   // 🪑 dekor_nashi: нашият навес на спирката
 
+let SH_SOC = false;   // dekor_nashi: соц спирката на Изток (deps.soc())
 const DWELL = 12, MAIN = /^(blvd|avenue|ring)$/;
 const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 });
 
 // навес: покрив, задно стъкло, стълбчета, табела с „BUS“; предната страна (+z) — към платното
 let SIGN = null;
+// 🪑 dekor_nashi: нашият навес (dekornashi.js) вместо кутиите — лицето към +z (платното), основата в 0
 function shelter() {
+  if (DK_ON && (DK.spirka || DK.spirkaSoc)) { const src = (SH_SOC && DK.spirkaSoc) || DK.spirka || DK.spirkaSoc, g = new THREE.Group(), o = src.clone(true); g.add(o); return g; }
   const g = new THREE.Group(), roof = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.12, 1.7), mat(0x3a4a5a)); roof.position.set(0, 2.55, 0); g.add(roof);
   const glass = new THREE.Mesh(new THREE.BoxGeometry(3.5, 2.3, 0.05), new THREE.MeshStandardMaterial({ color: 0xbfe0f0, transparent: true, opacity: 0.35, roughness: 0.1 })); glass.position.set(0, 1.3, -0.8); g.add(glass);
   for (const x of [-1.7, 1.7]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.5, 0.08), mat(0x2b2f36)); p.position.set(x, 1.25, -0.78); g.add(p); }
@@ -39,7 +43,7 @@ export function createCityBus(deps) {
     }
     return out;
   }
-  function build() {
+  function build() { SH_SOC = !!(deps.soc && deps.soc());
     clear(); A = deps.agents(); if (!A) return false; if (deps.life) deps.life.removeKind('bus'); G = new THREE.Group(); G.name = 'cityBus'; A.group.add(G);
     const cands = deps.lanes().filter(l => l.kind === 'lane' && l.ring == null && !l.enter && !l.leave && l.len >= 60 && l.edge && (MAIN.test(l.edge.cls) || (l.edge.w || 0) >= 6) && l.laneI === (l.nLanes || 1) - 1)   /* и улиците с една лента (оттам завива на всички страни) */
       .map((p, i) => { const s = p.len / 2, q = pointOn(p, s); return { i, p, s, x: q.x, z: q.z }; });
