@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';   // vlakove_nashi: нашите са сгъстени (EXT_meshopt_compression)
 import { feature } from './lab/feature.js';
 import { NF_MATS } from './nightfloors.js';   // нощем daynight.js вдига emissiveIntensity на тези материали
 
@@ -99,7 +100,7 @@ export function loadTrainModels(base = 'assets/heavy/trains/') {
       get('loco040.glb').then(sc => { tame(sc); P.loco040 = normalize(sc, 0); }),
       get('tank-ussr.glb').then(sc => { tame(sc); P.tankUssr = wsize(normalize(sc, 0), 13); }),
     ].map(p => p.catch(e => console.warn('rail-depot', e))) : []),
-  ]).then(() => { ready = true; }).catch(e => { console.warn('trainmodels', e); ready = false; });
+  ]).then(() => VN ? loadNashi(P) : null).then(() => { ready = true; }).catch(e => { console.warn('trainmodels', e); ready = false; });
   return loading;
 }
 // 🚆 trains-variety (T1): влаковете на потребителя (Meshy AI, Темидасофт — заварени, основата на 0, олекотени): пътнически — сребрист вагон,
@@ -170,6 +171,32 @@ function rackLoad(o, seed) {
   const T = new THREE.Matrix4();
   for (const [mi, slots] of by) for (const pt of M[mi]) { const im = new THREE.InstancedMesh(pt.geo, pt.mat, slots.length); slots.forEach((S, j) => im.setMatrixAt(j, T.multiplyMatrices(S, pt.mtx))); im.computeBoundingSphere(); near.add(im); }
   const lod = new THREE.LOD(); lod.addLevel(near, 0); lod.addLevel(far, 150); par.add(lod);
+}
+// 🚆 vlakove_nashi (13.12, ?vlakove_nashi=1 — чака одобрение): НАШИТЕ влакове от Темида библиотеката (~/3D_biblioteka/nashi/prevozni/vlakove, ТОП 09–10.12)
+// вместо свалените (Sketchfab/Meshy). Копията — assets/nashi/vlakove/<име>.glb (= <име>_web.glb: meshopt). Моделите са в метри, нос към +Z, земя y = 0 →
+// normalize() ги свежда до ширина W без разтягане (истинските пропорции). Заменят се само ключовете, които старият набор вече е заредил (същите флагове).
+// Светлините: материалите light_front/light_rear/light_cab/light_window → нощем (NF_MATS), денем 0; възлите lampa_far/lampa_stop → headlight_/taillight_ (ореолите, обърнатата опашка).
+const VN = new URLSearchParams(location.search).get('vlakove_nashi') === '1';
+const VN_DIR = 'assets/nashi/vlakove/';
+const VN_MAP = { loco: 'dizel_road_switcher', gpLoco: 'dizel_road_switcher', hopper: 'hoper_zarno_us', hopX: 'hoper_zarno_us', flat: 'kontejnerovoz_evro',
+  ave: 'strela_glava', iceLead: 'strela_glava', hsw: 'strela_vagon', iceMid: 'strela_vagon', oeLoco: 'paren_evropeyski_1e1t', oeCar: 'patnicheski',
+  paxLoco: 'elektro_evropeyski', el2Loco: 'elektro_evropeyski', paxCar: 'patnicheski', silverCar: 'patnicheski', nightCar: 'patnicheski', ddCar: 'patnicheski', el2Car: 'patnicheski',
+  vl82: 'dizel_tovaren_moderen', upLoco: 'dizel_tovaren_moderen', boxcar: 'hladilen_evro', hopper2: 'hoper_zarno_evro', elLoco: 'elektro_obtekaem_30',
+  steamLoco: 'paren_440_zapad', steam2Loco: 'paren_282_tovaren', srrCar: 'zatvoren_vagon', wmCoal: 'otkrit_vagon_us', silverLoco: 'dizel_streamliner_30',
+  jpEmu: 'motrisa', greenLoco: 'paren_sachlenen_4884', umbLoco: 'dizel_patnicheski_a', umbB: 'dizel_patnicheski_b', loco040: 'paren_manevren_060t',
+  tankUssr: 'cisterna', cistern: 'cisterna', timber: 'platforma_trupi', gondola: 'otkrit_vagon_evro', autorack: 'vagon_koli_us' };
+const VN_K = { light_front: 3.2, light_rear: 2.2, light_cab: 0.8, light_window: 1.2 };
+function vnLights(sc) {
+  const seen = new Set();
+  sc.traverse(m => { if (/^lampa_far/.test(m.name)) m.name = 'headlight_' + m.name; else if (/^lampa_stop/.test(m.name)) m.name = 'taillight_' + m.name;
+    if (!m.isMesh || !m.material) return; for (const mt of [].concat(m.material)) { const k = VN_K[mt.name]; if (k === undefined || seen.has(mt)) continue; seen.add(mt);
+      if (!mt.emissive || !mt.emissive.getHex()) mt.emissive = new THREE.Color(0xffc078); mt.emissiveIntensity = 0; mt.userData.nfK = k; NF_MATS.add(mt); } });
+}
+function loadNashi(P) {
+  const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = new Map();
+  const want = Object.keys(VN_MAP).filter(k => P[k]);
+  for (const k of want) { const f = VN_MAP[k]; if (!files.has(f)) files.set(f, new Promise((res, rej) => L.load(VN_DIR + f + '.glb', g => { vnLights(g.scene); res(g.scene); }, undefined, rej))); }
+  return Promise.all(want.map(k => files.get(VN_MAP[k]).then(sc => { P[k] = normalize(sc.clone(true), 0); }).catch(e => console.warn('vlakove_nashi', k, e))));
 }
 export const trainModelsReady = () => ready;
 export const hasTrainModel = k => ready && !!P[k === 'aveTail' ? 'ave' : k === 'iceTail' ? 'iceLead' : k];   // опашките — обърнатият челен вагон
