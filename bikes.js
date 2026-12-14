@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { feature } from './lab/feature.js';
 const BGAP = feature('bike-gap'), NOCLIP = feature('no-clip');
-import { PN_KOLELO, PN_KOLELO_URL, PN_KOLOEZDACH_URL } from './prevozninashi.js';
+import { PN_KOLELO, PN_KOLELO_URL, PN_KOLOEZDACH_URL, PN_KOLOEZDACH_FAR_URL, PN_TROTINETIST_URL } from './prevozninashi.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';   // 🚲 nashi_kolela (14.12 — по подразбиране; ?nashi_kolela=0 — bicycle.glb): нашето kolelo_gradsko_v1 (човекът — още cyclist.glb)
 import { gfxLevel } from './gfxpresets.js';   // bikes-real: на „Ниско“/„Много ниско“ — процедурните части (без GLB)
 
@@ -76,7 +76,7 @@ let glbP = null;
 function loadBikeGlb() {
   return glbP || (glbP = (async () => {
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), L = new GLTFLoader();
-    const [b, c] = await Promise.all([L.loadAsync(PN_KOLELO ? PN_KOLELO_URL : 'assets/vehicles/bicycle.glb'), L.loadAsync('assets/people/cyclist.glb')]);
+    const [b, c] = await Promise.all([L.loadAsync(PN_KOLELO ? PN_KOLELO_URL : 'assets/vehicles/bicycle.glb'), L.loadAsync(PN_KOLELO ? PN_KOLOEZDACH_FAR_URL : 'assets/people/cyclist.glb')]);   // 🚲 nashi_kolela: човекът — нашият koloezdach_v2 (LOD2), cyclist.glb изобщо не се тегли
     b.scene.updateMatrixWorld(true); c.scene.updateMatrixWorld(true);
     // част от колелото в собствената си ос (с подчастите — педалите към курбела), цветовете на материалите — в цвят на върха (-1 = боята на рамката → цвят на инстанцията)
     const bpart = (name, paint) => { const n = b.scene.getObjectByName(name), inv = n.matrixWorld.clone().invert(), G = [];
@@ -84,6 +84,8 @@ function loadBikeGlb() {
       return { geo: merged(G).scale(BK, BK, BK), at: n.getWorldPosition(new THREE.Vector3()).multiplyScalar(BK) }; };
     const NB = PN_KOLELO ? nashBike(b.scene) : null;   // 🚲 nashi_kolela: рамката (ramka + kormilo), колелото, курбелите с педалите — по материала (lak → боята на инстанцията)
     const frame = NB ? NB.frame : bpart('frame', 0xffffff), wheel = NB ? NB.wheel : bpart('wheel_front', 0x9aa0a6), crank = NB ? NB.crank : bpart('crank', 0x9aa0a6);
+    if (PN_KOLELO) { const kz = kzPhases(c), tr = await L.loadAsync(PN_TROTINETIST_URL).then(trotParts).catch(e => { console.warn('nashi_kolela: trotinetist26', e); return null; });   // 🛴 тротинетистът (ТОП 14.12)
+      if (kz) return { frame: frame.geo, wheel: wheel.geo, crank: crank.geo, wF: NB.wF, wR: NB.wR, bb: crank.at, pedR: NB.pedR, nb: NB, kz, tr }; throw new Error('koloezdach_v2: няма pedal_cycle'); }
     // човекът: цветовете на текстурата по триъгълници
     const cn = n => c.scene.getObjectByName(n), mesh = n => { let m = null; cn(n).traverse(o => { if (o.isMesh && !m) m = o; }); return m; }, img = mesh('torso').material.map.image;
     const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0); const px = cx.getImageData(0, 0, img.width, img.height).data;
@@ -123,6 +125,78 @@ function loadBikeGlb() {
 // човекът (cyclist.glb × RK) педалите. Части: рамка = ramka + kormilo (без предното колело), колело = kolelo_predno (ос X), курбели = pedali (+ педалите);
 // цветът — от материала (lak → 0xffffff × боята на инстанцията, както стария). Ръкохватките и седалката — от геометрията.
 const NK = 0.9;
+// 🚲 nashi_kolela: далечните колоездачи — нашият koloezdach_v2 (LOD2, само тялото: кожа, коса, дрехи, обувки), изпечен в 4 пози от pedal_cycle
+// (t = 0 / 0,25 / 0,5 / 0,75 — SkeletonUtils не трябва: скелетът на заредения модел, applyBoneTransform → обикновена мрежа); текстурите → цвят на върха;
+// × NK, началото — на земята под колелото (като рамката от nashBike). drawGlb избира позата по r.cr и завърта курбела точно на нея (краката стоят на педалите).
+const TAU = Math.PI * 2;
+// разнообразие (14.12): маска по върховете от оригиналните материали — 1 горнище, 2 панталон (male_casualsuit02 по костите: краката и под таза), 3 коса;
+// маскираните пазят само светлината на текстурата (яркост / средната яркост на областта) × цвета на колоездача (r.top / r.pants / r.hair — същите палитри)
+const KZ_LEG = /(UpLeg|Leg|Foot|ToeBase)$/, KZ_PX = new Map(), LUM = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+let kzCv = null, CAPG = null;
+const kzPix = im => { let e = KZ_PX.get(im); if (!e) { const cv = kzCv || (kzCv = document.createElement('canvas')), cx = cv.getContext('2d', { willReadFrequently: true }); cv.width = im.width; cv.height = im.height; cx.drawImage(im, 0, 0); e = { w: im.width, h: im.height, d: cx.getImageData(0, 0, im.width, im.height).data }; KZ_PX.set(im, e); } return e; };
+function kzMaskOf(m) {
+  const mt = m.material, nm = (mt.name || '') + ' ' + m.name, g = m.geometry, P = g.attributes.position, n = P.count, uv = g.attributes.uv, T = mt.map && mt.map.image ? kzPix(mt.map.image) : null;
+  const kind = /short02|kosa/i.test(nm) ? 3 : /suit/i.test(nm) ? 1 : 0, col = new Float32Array(n * 3), mk = new Float32Array(n), cc = new THREE.Color(), v = new THREE.Vector3();
+  let hipsY = -1e9, leg = null; const si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+  if (kind === 1 && m.skeleton && si && sw) { const S = m.skeleton, hi = S.bones.findIndex(b => /Hips$/.test(b.name)); if (hi >= 0) hipsY = new THREE.Matrix4().copy(S.boneInverses[hi]).invert().elements[13]; leg = S.bones.map(b => KZ_LEG.test(b.name)); }
+  const GW = ['getX', 'getY', 'getZ', 'getW'];
+  for (let i = 0; i < n; i++) { if (T && uv) { let u = uv.getX(i), w = uv.getY(i); u -= Math.floor(u); w -= Math.floor(w); const o = (Math.min(T.h - 1, (w * T.h) | 0) * T.w + Math.min(T.w - 1, (u * T.w) | 0)) * 4; cc.setRGB(T.d[o] / 255, T.d[o + 1] / 255, T.d[o + 2] / 255, THREE.SRGBColorSpace); } else cc.setRGB(1, 1, 1);
+    if (mt.color) cc.multiply(mt.color); cc.toArray(col, i * 3);
+    let k = kind; if (leg) { let bi = 0, bw = -1; for (const f of GW) { const w = sw[f](i); if (w > bw) { bw = w; bi = si[f](i); } } v.fromBufferAttribute(P, i).applyMatrix4(m.bindMatrix); if (leg[bi] || v.y < hipsY) k = 2; }
+    mk[i] = k; }
+  return { col, mk };
+}
+const kzRefs = L => { const s = [0, 0, 0, 0], c = [0, 0, 0, 0]; for (const { col, mk } of L) for (let i = 0; i < mk.length; i++) { const k = mk[i]; if (k) { s[k] += LUM([col[i * 3], col[i * 3 + 1], col[i * 3 + 2]]); c[k]++; } } return s.map((v, k) => c[k] ? v / c[k] : 1); };
+// каската: върху костта Head (нагоре по главата ~0,1 м), в координатите на модела
+const kzHelm = sc => { let h = null; sc.traverse(o => { if (!h && o.isBone && /Head$/.test(o.name)) h = o; }); if (!h) return null; const p = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3(); h.matrixWorld.decompose(p, q0, s0);
+  return { bone: h, w: new THREE.Matrix4().compose(p, q0, new THREE.Vector3(1, 1, 1)).multiply(new THREE.Matrix4().makeTranslation(0, 0.1, 0.005)).multiply(new THREE.Matrix4().makeScale(0.9, 0.9, 0.9)) }; };
+function kzPhases(g) {
+  const sc = g.scene, clip = g.animations.find(a => a.name === 'pedal_cycle'); if (!clip) return null;
+  const mx = new THREE.AnimationMixer(sc); mx.clipAction(clip).play();
+  const SK = []; sc.traverse(o => { if (o.isSkinnedMesh && !/^(migli|vezhdi|oci)/.test(o.name)) SK.push(o); });
+  const v = new THREE.Vector3(), MK = SK.map(kzMaskOf), REF = kzRefs(MK);
+  const COL = MK.map(({ col, mk }) => { const out = col.slice(); for (let i = 0; i < mk.length; i++) if (mk[i]) { const f = Math.max(0.25, Math.min(1.8, LUM([col[i * 3], col[i * 3 + 1], col[i * 3 + 2]]) / REF[mk[i]])); out[i * 3] = out[i * 3 + 1] = out[i * 3 + 2] = f; } return out; });
+  const NKM = new THREE.Matrix4().makeScale(NK, NK, NK);
+  return [0, 0.25, 0.5, 0.75].map(t => { mx.setTime(t * clip.duration); sc.updateMatrixWorld(true);
+    const G = SK.map((m, k) => { m.skeleton.update(); const P = m.geometry.attributes.position, n = P.count, pos = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld); v.toArray(pos, i * 3); }
+      const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g2.setAttribute('color', new THREE.BufferAttribute(COL[k], 3)); g2.setAttribute('tintMask', new THREE.BufferAttribute(MK[k].mk, 1)); if (m.geometry.index) g2.setIndex(Array.from(m.geometry.index.array)); return g2; });
+    const g3 = mergeGeometries(G); g3.computeVertexNormals(); g3.scale(NK, NK, NK); const H = kzHelm(sc); g3.userData.helm = H ? NKM.clone().multiply(H.w) : null; return g3; });
+}
+// 🛴 trotinetist26 (ТОП 14.12, LOD1, в метри, земя y = 0 под гумите): тротинетката (daska + kormilo + far + stop, по материалите — като nashBike part()),
+// колелото wheel_F (опора в оста, въртене около X), изпеченият човек chovek — цвят по върховете от атласа + маска по височина и цвят
+// (панталон 0,25–1,08 м, горнище 1,0–1,62 м, коса над 1,75 м — по преобладаващия цвят в пояса) → kzFarMat като далечните колоездачи
+function trotParts(g) {
+  const R = g.scene; R.updateMatrixWorld(true); const node = n => R.getObjectByName(n), inv = R.matrixWorld.clone().invert();
+  const geoOf = (o, base) => { const g2 = o.geometry.clone().applyMatrix4((base ? base.matrixWorld.clone().invert() : inv.clone()).multiply(o.matrixWorld)); for (const a of Object.keys(g2.attributes)) if (a !== 'position' && a !== 'normal') g2.deleteAttribute(a); const m = Array.isArray(o.material) ? o.material[0] : o.material; return tint(g2, m && m.color ? m.color.getHex() : 0x888888); };
+  const under = (o, top, re) => { for (let q = o; q && q !== top; q = q.parent) if (re.test(q.name)) return true; return false; };   // възлите с няколко материала са групи от мрежи
+  const meshes = (n, skip, base) => { const top = node(n), G2 = []; if (top) top.traverse(o => { if (o.isMesh && !(skip && under(o, top, skip))) G2.push(geoOf(o, base)); }); return G2; };
+  const G = [...meshes('daska'), ...meshes('kormilo', /^wheel_F/), ...meshes('stop')];
+  const wf = node('wheel_F'), wr = node('wheel_R'), far = node('far'), stop = node('stop'), ch = node('chovek'), P = v => v.getWorldPosition(new THREE.Vector3());
+  // човекът
+  const hg = ch.geometry.clone().applyMatrix4(inv.clone().multiply(ch.matrixWorld)), pos = hg.attributes.position, uv = hg.attributes.uv, n = pos.count, mt = ch.material, T = mt.map && mt.map.image ? kzPix(mt.map.image) : null, col = new Float32Array(n * 3), cc = new THREE.Color();
+  for (let i = 0; i < n; i++) { if (T && uv) { let u = uv.getX(i), w = uv.getY(i); u -= Math.floor(u); w -= Math.floor(w); const o = (Math.min(T.h - 1, (w * T.h) | 0) * T.w + Math.min(T.w - 1, (u * T.w) | 0)) * 4; cc.setRGB(T.d[o] / 255, T.d[o + 1] / 255, T.d[o + 2] / 255, THREE.SRGBColorSpace); } else cc.setRGB(0.7, 0.7, 0.7); cc.toArray(col, i * 3); }
+  const C = i => [col[i * 3], col[i * 3 + 1], col[i * 3 + 2]], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const mode = (lo, hi) => { const h = new Map(); for (let i = 0; i < n; i++) { const y = pos.getY(i); if (y < lo || y > hi) continue; const c = C(i), k = c.map(v => Math.round(v * 10)).join(); let e = h.get(k); if (!e) h.set(k, e = { n: 0, s: [0, 0, 0] }); e.n++; e.s[0] += c[0]; e.s[1] += c[1]; e.s[2] += c[2]; } let b = null; for (const e of h.values()) if (!b || e.n > b.n) b = e; return b ? b.s.map(v => v / b.n) : [1, 0, 1]; };
+  const mP = mode(0.45, 0.95), mT = mode(1.2, 1.5), mH = mode(1.87, 1.93), mk = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const y = pos.getY(i), c = C(i); mk[i] = y > 0.25 && y < 1.08 && dist(c, mP) < 0.22 ? 2 : y > 1.0 && y < 1.62 && dist(c, mT) < 0.22 ? 1 : y > 1.75 && dist(c, mH) < 0.18 ? 3 : 0; }
+  const REF = kzRefs([{ col, mk }]); for (let i = 0; i < n; i++) if (mk[i]) { const f = Math.max(0.25, Math.min(1.8, LUM(C(i)) / REF[mk[i]])); col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = f; }
+  for (const a of Object.keys(hg.attributes)) if (a !== 'position' && a !== 'normal') hg.deleteAttribute(a); hg.setAttribute('color', new THREE.BufferAttribute(col, 3)); hg.setAttribute('tintMask', new THREE.BufferAttribute(mk, 1));
+  return { trot: merged(G), twheel: merged(meshes('wheel_F', null, wf)), tF: P(wf), tR: P(wr), tFar: new THREE.Box3().setFromObject(far).getCenter(new THREE.Vector3()), tStop: new THREE.Box3().setFromObject(stop).getCenter(new THREE.Vector3()), rider: hg };
+}
+function kzFarMat() {   // далечните: цвят на върха × (горнище — instanceColor, панталон — aPants, коса — aHair)
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, vertexColors: true });
+  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float tintMask;\nattribute vec3 aPants;\nattribute vec3 aHair;')
+    .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n  vColor = color.xyz * (tintMask < 0.5 ? vec3(1.0) : tintMask < 1.5 ? instanceColor.xyz : tintMask < 2.5 ? aPants : aHair);\n#endif'); };
+  m.customProgramCacheKey = () => 'kz-far'; return m;
+}
+function kzNearMat(m0, U) {   // близките: текстурата остава; маскираните — яркостта ѝ × цвета (същата формула като далечните — без скок при прехода)
+  const m = m0.clone(); m.onBeforeCompile = s => { Object.assign(s.uniforms, U);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float tintMask;\nvarying float vMask;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMask = tintMask;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vMask;\nuniform vec3 uTop;\nuniform vec3 uPants;\nuniform vec3 uHair;\nuniform vec3 uRef;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\nif (vMask > 0.5) { float L = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = vMask < 1.5 ? uTop * clamp(L / uRef.x, 0.25, 1.8) : vMask < 2.5 ? uPants * clamp(L / uRef.y, 0.25, 1.8) : uHair * clamp(L / uRef.z, 0.25, 1.8); }'); };
+  m.customProgramCacheKey = () => 'kz-near-' + m0.name; return m;
+}
 function nashBike(root) {
   root.updateMatrixWorld(true);
   const node = re => { let n = null; root.traverse(o => { if (!n && re.test(o.name)) n = o; }); return n; };
@@ -149,7 +223,9 @@ const NEAR_R = 16, NEAR_MAX = 3;   // ~35 рисувания на колоезд
 let kzP = null;
 const loadKz = () => kzP || (kzP = import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(PN_KOLOEZDACH_URL)).then(g => {
   g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-  return { scene: g.scene, pedal: g.animations.find(a => a.name === 'pedal_cycle'), idle: g.animations.find(a => a.name === 'bike_idle') }; }).catch(e => { console.warn('nashi_kolela: koloezdach_v2', e); return null; }));
+  const SK = []; g.scene.traverse(o => { if (o.isSkinnedMesh && !/^(migli|vezhdi|oci)/.test(o.name)) SK.push(o); }); const MK = SK.map(kzMaskOf), REF = kzRefs(MK);   // маската — на геометрията (общата за копията)
+  SK.forEach((m, k) => m.geometry.setAttribute('tintMask', new THREE.BufferAttribute(MK[k].mk, 1))); g.scene.updateMatrixWorld(true); const H = kzHelm(g.scene);
+  return { REF, helmL: H ? H.bone.matrixWorld.clone().invert().multiply(H.w) : null, scene: g.scene, pedal: g.animations.find(a => a.name === 'pedal_cycle'), idle: g.animations.find(a => a.name === 'bike_idle') }; }).catch(e => { console.warn('nashi_kolela: koloezdach_v2', e); return null; }));
 function riderMat() {   // MeshStandardMaterial + маската: цвят на върха, горнище (цвят на инстанцията), панталон/кожа/коса/брада (атрибути на инстанцията)
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, vertexColors: true });
   m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float tintMask;\nattribute vec3 aPants;\nattribute vec3 aSkin;\nattribute vec3 aHair;\nattribute vec3 aBeard;')
@@ -206,7 +282,12 @@ export function createBikes(deps) {
     const im = (geo, mat, n, cast = true) => { const o = new THREE.InstancedMesh(geo, mat, n); o.count = 0; o.castShadow = cast; o.frustumCulled = false; G.add(o); return o; };
     const dark = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.6 }), wh = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
     MG = false;
-    if (REAL && glb) { MG = true; const vc = (roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness, metalness, vertexColors: true }), rm = riderMat();
+    if (REAL && glb) { MG = true; const vc = (roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness, metalness, vertexColors: true }), rm = glb.kz ? null : riderMat();
+      if (glb.kz) { const km = vc(0.8), K = { wheel: im(glb.wheel.clone(), vc(0.55, 0.3), CAP * 2), frame: im(glb.frame.clone(), vc(0.4, 0.2), CAP), crank: im(glb.crank.clone(), vc(0.4, 0.5), CAP),   /* 🚲 nashi_kolela: 4 пози на нашия колоездач */
+        lampF: im(new THREE.SphereGeometry(0.045, 6, 4), new THREE.MeshBasicMaterial({ color: 0xfff6d8, toneMapped: false }), CAP, false), lampR: im(new THREE.SphereGeometry(0.035, 6, 4), new THREE.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false }), CAP, false) };
+        const fm = kzFarMat(); glb.kz.forEach((g, k) => { g = g.clone(); for (const a of ['aPants', 'aHair']) g.setAttribute(a, new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3)); K['kz' + k] = im(g, fm, CAP); }); K.cap = im(realGeo().cap, vc(0.35), CAP);
+        if (glb.tr) { const t = glb.tr, rg = t.rider.clone(); for (const a of ['aPants', 'aHair']) rg.setAttribute(a, new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3)); K.trot = im(t.trot.clone(), vc(0.45, 0.3), CAP); K.twheel = im(t.twheel.clone(), vc(0.6, 0.2), CAP * 2); K.trider = im(rg, fm, CAP); }   /* 🛴 */
+        return K; }   /* разнообразие: дрехи, коса, каска */
       const rim = (geo, n) => { geo = geo.clone(); for (const a of ['aPants', 'aSkin', 'aHair', 'aBeard']) geo.setAttribute(a, new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)); return im(geo, rm, n); };
       return { wheel: im(glb.wheel.clone(), vc(0.55, 0.3), CAP * 2), swheel: im(new THREE.TorusGeometry(0.1, 0.03, 5, 12).rotateY(Math.PI / 2), dark, CAP * 2), frame: im(glb.frame.clone(), vc(0.4, 0.2), CAP), crank: im(glb.crank.clone(), vc(0.4, 0.5), CAP),
         scoot: im(scooterGeo(), wh, CAP), torso: rim(glb.torso, CAP), thigh: rim(glb.thigh, CAP * 2), shin: rim(glb.shin, CAP * 2), upper: rim(glb.upper, CAP * 2), fore: rim(glb.fore, CAP * 2), cap: im(realGeo().cap, vc(0.35), CAP),
@@ -230,7 +311,7 @@ export function createBikes(deps) {
     let py = -vz, pz = vy; if (pz < 0) { py = -py; pz = -pz; } out.set(H.x + D.x / 2, H.y + D.y / 2 + py * h, H.z + D.z / 2 + pz * h); return out; };
   function spawn(N, tgt, near) {
     const L = N.lanes.filter(ln => { const [x, z] = at(ln, (ln.s0 + ln.s1) / 2); return Math.hypot(x + N.ox - tgt.x, z + N.oz - tgt.z) < (near ? RR * 0.7 : RR); }); if (!L.length) return null;
-    const ln = L[(Math.random() * L.length) | 0], scoot = Math.random() < 0.22;
+    const ln = L[(Math.random() * L.length) | 0], scoot = Math.random() < 0.22;   /* 🚲 nashi_kolela: тротинетките — чак с наш човек за тях (стария cyclist.glb вече го няма) */
     const pk = a => a[(Math.random() * a.length) | 0];
     return { ln, s: ln.s0 + Math.random() * (ln.s1 - ln.s0), v: scoot ? 5 + Math.random() * 1.5 : 3.8 + Math.random() * 2.2, scoot, cr: Math.random() * 6.28, top: TOPS[(Math.random() * TOPS.length) | 0], fr: FRAMES[(Math.random() * FRAMES.length) | 0], skin: SKIN[(Math.random() * SKIN.length) | 0], tr: null, x: 0, z: 0, h: 0,
       wa: 0, lean: 0, pants: pk(PANTS), hair: pk(HAIR), shoe: pk(SHOE), helmet: Math.random() < 0.45 ? pk(HELMET) : null, beard: Math.random() < 0.35, shorts: Math.random() < 0.3, sleeve: Math.random() < 0.5, tall: 0.94 + Math.random() * 0.12 };   // bikes-real: облекло и ръст
@@ -323,7 +404,16 @@ export function createBikes(deps) {
     const at = o.geometry.attributes, i3 = o.count * 3; for (const [k, hex] of [['aPants', r.pants], ['aSkin', r.skin], ['aHair', r.hair], ['aBeard', r.beard ? r.hair : r.skin]]) { col.setHex(hex); at[k].array[i3] = col.r; at[k].array[i3 + 1] = col.g; at[k].array[i3 + 2] = col.b; }
     o.count++; }
   function drawGlb(r, night) {
-    q.setFromEuler(eu.set(0, r.h, -r.lean, 'YXZ')); m4.compose(v.set(r.x, 0.06, r.z), q, sc.set(1, 1, 1));
+    q.setFromEuler(eu.set(0, r.h, -r.lean, 'YXZ')); m4.compose(v.set(r.x, r.by ?? 0.06, r.z), q, sc.set(1, 1, 1));   // r.by — гумите на платното (gndY)
+    if (glb.kz && r.scoot) { const t = glb.tr; if (!t || !M.trot) return; m4.compose(v.set(r.x, (r.by ?? 0.06) + (glb.tireB || 0), r.z), q, sc.set(1, 1, 1));   // 🛴 гумите — на земята (y = 0 в модела)
+      put(M.trot, 0, 0, 0); const wa = r.wa * 0.34 / 0.112; putR(M.twheel, t.tF.x, t.tF.y, t.tF.z, wa); putR(M.twheel, t.tR.x, t.tR.y, t.tR.z, wa);
+      const o = M.trider, i3 = o.count * 3, at2 = o.geometry.attributes; put(o, 0, 0, 0, r.top); col.setHex(r.pants).toArray(at2.aPants.array, i3); col.setHex(r.hair).toArray(at2.aHair.array, i3);
+      const ls = night > 0.2 ? 1 : 0.001; put(M.lampF, t.tFar.x, t.tFar.y, t.tFar.z + 0.02, null, ls); put(M.lampR, t.tStop.x, t.tStop.y, t.tStop.z - 0.02, null, ls); return; }
+    if (glb.kz) { if (r.scoot) return; const k = Math.round(((((r.cr + Math.PI) % TAU) + TAU) % TAU) / TAU * 4) % 4;   // 🚲 nashi_kolela: позата по фазата; курбелът — точно на нея
+      put(M.frame, 0, 0, 0, r.fr); putR(M.wheel, glb.wR.x, glb.wR.y, glb.wR.z, r.wa); putR(M.wheel, glb.wF.x, glb.wF.y, glb.wF.z, r.wa); putR(M.crank, glb.bb.x, glb.bb.y, glb.bb.z, k / 4 * TAU - Math.PI);
+      const o = M['kz' + k], i3 = o.count * 3, at2 = o.geometry.attributes; put(o, 0, 0, 0, r.top); col.setHex(r.pants).toArray(at2.aPants.array, i3); col.setHex(r.helmet != null ? r.helmet : r.hair).toArray(at2.aHair.array, i3);   // под каската — косата в цвета ѝ (не стърчи)
+      const hm = o.geometry.userData.helm; if (r.helmet != null && hm) { M.cap.setMatrixAt(M.cap.count, m4c.multiplyMatrices(m4, hm)); M.cap.setColorAt(M.cap.count, col.setHex(r.helmet)); M.cap.count++; }
+      const ls = night > 0.2 ? 1 : 0.001; put(M.lampF, 0, glb.nb.lampY, glb.wF.z - 0.13, null, ls); put(M.lampR, 0, glb.wR.y + 0.26, glb.wR.z - 0.27, null, ls); return; }
     const s = RK * r.tall, feet = [], grips = [];
     if (r.scoot) {
       put(M.scoot, 0, 0, 0, 0x2a2d31); put(M.swheel, 0, 0.1, -0.36); put(M.swheel, 0, 0.1, 0.42);
@@ -365,6 +455,18 @@ export function createBikes(deps) {
     for (const sx of [-0.17, 0.17]) { A.set(sx, Sh.y - 0.05, Sh.z); B.set(sx * 1.3, Hb.y, Hb.z); seg(M.arm, A, B, r.top); }
     const ls = night > 0.2 ? 1 : 0.001; put(M.lampF, 0, r.scoot ? 0.98 : 0.95, r.scoot ? 0.52 : 0.42, null, ls); put(M.lampR, 0, r.scoot ? 0.16 : 0.66, r.scoot ? -0.42 : -0.64, null, ls);
   }
+  // 🚲 височината на платното под алеята: платната в града са на 0,07–0,12 м (различни слоеве) — колелото на 0,06 потъваше до 5 см.
+  // Лъч надолу само срещу плоските големи мрежи на земята (събрани веднъж), по 3 точки на алея (най-високата), в кеш по алеята
+  let GND = null; const GH = new Map(), RC = new THREE.Raycaster(), GB = new THREE.Box3(), GO = new THREE.Vector3(), GDN = new THREE.Vector3(0, -1, 0);
+  const gndList = () => { if (GND) return GND; let R = deps.parent(); while (R.parent) R = R.parent; R.updateMatrixWorld(true); GND = [];
+    R.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.visible || !o.geometry) return; for (let p = o; p; p = p.parent) if (p === G) return;
+      GB.setFromObject(o); if (GB.min.y > -0.05 && GB.max.y < 0.3 && Math.max(GB.max.x - GB.min.x, GB.max.z - GB.min.z) > 6) GND.push(o); }); return GND; };
+  let GBUD = 0; const laneY = (N, ln) => { let y = GH.get(ln.key); if (y != null) return y; if (GBUD-- <= 0) return null; /* до 3 нови алеи на кадър */ const L = gndList(), P = deps.parent(), py = P.getWorldPosition(GB.min).y; y = [];
+    for (let s = ln.s0; s <= ln.s1 + 0.01; s += 4) { const [x, z] = at(ln, Math.min(s, ln.s1)); GO.set(x + N.ox, 0, z + N.oz); P.localToWorld(GO); GO.y += 3; RC.set(GO, GDN); RC.far = 3.5;   // по 4 м по алеята
+      const h = RC.intersectObjects(L, false).find(h => h.point.y < 0.4); y.push(h ? Math.max(0.07, h.point.y - py) : 0.07); }   // не под платното (0,07): по-ниските слоеве (0,04) са под асфалта
+    GH.set(ln.key, y); return y; };
+  const ySeg = (Y, ln, s) => { const f = Math.max(0, Math.min(Y.length - 1, (s - ln.s0) / 4)), i = Math.floor(f), j = Math.min(Y.length - 1, i + 1); return Math.max(Y[i], Y[j]); };   // по-високата от двете съседни точки — без потъване
+  const gndY = r => { if (!net || !r.ln) return 0.07; const T = r.tr, ln = T && T.nl && T.t > 0.5 ? T.nl : r.ln, Y = laneY(net, ln); if (Y == null) return null; return ySeg(Y, ln, T ? (ln === r.ln ? ln.s1 : ln.s0) : r.s); };   // null — още не е измерена
   function update(dt, tgt) {
     const Pl = deps.on() ? deps.plan() : null;
     if (!Pl || !tgt) { clear(); return; }
@@ -387,14 +489,19 @@ export function createBikes(deps) {
     for (const [r, o] of NEAR) if (!near.has(r)) { o.obj.removeFromParent(); o.mx.stopAllAction(); NEAR.delete(r); }
     for (const r of near) { let o = NEAR.get(r);
       if (!o) { const obj = skClone(KZ.scene); obj.scale.setScalar(NK); const mx = new THREE.AnimationMixer(obj), P = mx.clipAction(KZ.pedal), I = KZ.idle ? mx.clipAction(KZ.idle) : null; P.play(); P.timeScale = 0; if (I) { I.play(); I.setEffectiveWeight(0); }
+        const U = { uTop: { value: new THREE.Color(r.top) }, uPants: { value: new THREE.Color(r.pants) }, uHair: { value: new THREE.Color(r.helmet != null ? r.helmet : r.hair) }, uRef: { value: new THREE.Vector3(KZ.REF[1], KZ.REF[2], KZ.REF[3]) } };   // същите цветове като инстанцията
+        obj.traverse(q => { if (!q.isMesh) return; if (q.isSkinnedMesh && q.geometry.attributes.tintMask) q.material = kzNearMat(q.material, U); else if (q.material && q.material.name === 'lak') { q.material = q.material.clone(); q.material.color.setHex(r.fr); } });
+        if (r.helmet != null && KZ.helmL) { let hb = null; obj.traverse(q => { if (!hb && q.isBone && /Head$/.test(q.name)) hb = q; }); if (hb) { const hm = new THREE.Mesh(CAPG || (CAPG = realGeo().cap), new THREE.MeshStandardMaterial({ color: r.helmet, roughness: 0.35, vertexColors: true })); hm.matrixAutoUpdate = false; hm.matrix.copy(KZ.helmL); hm.castShadow = true; hb.add(hm); } }
         o = { obj, mx, P, I, ph: (((r.cr + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI), w: 1, px: r.x, pz: r.z }; obj.name = 'koloezdach_v2'; G.add(obj); NEAR.set(r, o); }
       const dist = Math.hypot(r.x - o.px, r.z - o.pz); o.px = r.x; o.pz = r.z; o.ph = (o.ph + dist / (4.398 * NK)) % 1;   // педалите — по изминатото (колелата се въртят точно колкото е пътят)
       const tw = d > 0 && dist / d > 0.4 ? 1 : 0; o.w += (tw - o.w) * Math.min(1, d * 3); o.P.setEffectiveWeight(o.I ? o.w : 1); if (o.I) o.I.setEffectiveWeight(1 - o.w);
       o.P.time = o.ph * o.P.getClip().duration; o.mx.update(d);
-      o.obj.position.set(r.x, 0.06, r.z); o.obj.rotation.set(0, r.h, -r.lean, 'YXZ'); }
+      o.obj.position.set(r.x, r.by ?? 0.06, r.z); o.obj.rotation.set(0, r.h, -r.lean, 'YXZ'); }
+    if (glb) { const tb = glb.tireB ?? (glb.wheel.computeBoundingBox(), glb.tireB = glb.wF.y + glb.wheel.boundingBox.min.y);   // 🚲 гумите — на платното +1 см (долната точка на гумата след мащаба, не на око)
+      GBUD = 3; for (const r of riders) { const g = gndY(r); if (g == null) { if (r.by == null) r.by = 0.08 - tb; continue; } const t = g + 0.01 - tb; r.by = r.by == null ? t : r.by + (t - r.by) * Math.min(1, d * 4); } }
     const night = deps.night(); for (const r of riders) if (!near.has(r)) draw(r, night);
-    for (const o of Object.values(M)) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; if (o.geometry.attributes.aPants) for (const k of ['aPants', 'aSkin', 'aHair', 'aBeard']) o.geometry.attributes[k].needsUpdate = true; }
+    for (const o of Object.values(M)) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; if (o.geometry.attributes.aPants) for (const k of ['aPants', 'aSkin', 'aHair', 'aBeard']) if (o.geometry.attributes[k]) o.geometry.attributes[k].needsUpdate = true; }
   }
-  function clear() { riders.length = 0; for (const o of NEAR.values()) o.mx.stopAllAction(); NEAR.clear(); if (G) { G.parent && G.parent.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } G = null; M = null; net = null; netP = null; }
+  function clear() { GND = null; GH.clear(); riders.length = 0; for (const o of NEAR.values()) o.mx.stopAllAction(); NEAR.clear(); if (G) { G.parent && G.parent.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } G = null; M = null; net = null; netP = null; }
   return { update, clear, info: () => ({ lanes: net ? net.lanes.length : 0, riders: riders.length, scoot: riders.filter(r => r.scoot).length, arc: riders.filter(r => r.tr && r.tr.arc).length, at: riders.slice(0, 3).map(r => [Math.round(r.x), Math.round(r.z)]) }), riders: () => riders };
 }

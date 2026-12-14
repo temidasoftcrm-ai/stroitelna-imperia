@@ -6,7 +6,7 @@
 //                          mb207 → van78 (ретро), transit → van_gradski22 (без клипове за вратите — vanDoors() връща null, както при буса без анимация)
 //   ?nashi_motori=0  — A6: моторите в трафика (motos.js): moto-scooter → motor_skuter_v1, moto-bobber → motor_roker_v1;
 //                          A13: падналият мотор при инцидент → motor_enduro_v1 (nashiind.js NI_MOTO_ON)
-//   ?nashi_kolela=0  — Б6: колелото на колоездачите (bikes.js): bicycle.glb → kolelo_gradsko_v1 (човекът — още стария cyclist.glb, виж bikes.js)
+//   ?nashi_kolela=0  — Б6: колелото на колоездачите (bikes.js): bicycle.glb → kolelo_gradsko_v1 (човекът — koloezdach_v2: близките скелетни, далечните — 4 изпечени пози; cyclist.glb — само с =0)
 // Пожарните (A5), строежите (A11) — nashiind.js (NI_FIRE / NI_STROEZH); леките коли (A1) — game.js (nashi_koli / savremenni).
 // Нашите са в метри, Y нагоре, носът към +Z, земя y = 0 — wrap()/crewVan() ги центрират и мащабират както старите.
 import * as THREE from 'three';
@@ -19,7 +19,8 @@ export const PN_TAXI = on('nashi_taksi'), PN_VAN = on('nashi_van'), PN_MOTO = on
 export const PN_KOLI2 = on('nashi_koli2');
 const D = 'assets/nashi/';
 const K2 = D + 'koli2/';
-export const PN_CV = PN_KOLI2 ? { sienna: K2 + 'minivan26_v2_lod2.glb' /* 5,1 м */, kenworth: K2 + 'vlekach_us26_v2_lod2.glb' /* 3 оси */ } : {};   // vehmodels.js CAR_POOL (loadMoreCars)
+export const PN_CV = PN_KOLI2 ? { sienna: K2 + 'minivan26_v2_lod2.glb' /* 5,1 м */, kenworth: K2 + 'vlekach_us26_v2_lod2.glb' /* 3 оси */,
+  uaz: K2 + 'teren_vis26_v2_lod2.glb' /* висок теренен 4,11 м, 8 хил. △ (ТОП 14.12) */, wrangler: K2 + 'teren_otkrit26_v2_lod2.glb' /* открит теренен с рол-бар (ТОП 14.12) */ } : {};   // vehmodels.js CAR_POOL (loadMoreCars)
 // vehmodels.js REAL_CARS: име → файл (в метри — wrap(…, M_PER), не len × M_PER)
 export const PN_REAL = { ...(PN_TAXI ? { Taxi: D + 'sluzhebni/taksi_city_cab_lod1.glb' /* 5,14 м, LOD1 18,9 хил. △ */, Pickup: D + 'savremenni/chukar22_lod1.glb' /* 5,31 м, 25,9 хил. △ */ } : {}),
   ...(PN_KOLI2 ? { Limousine: K2 + 'limuzina26_v2_lod2.glb' /* 7,6 м */, Truck: K2 + 'kamionche_furgon26_v2_lod2.glb' /* 6,54 м */ } : {}) };
@@ -30,6 +31,8 @@ export const PN_VANS = { sprinter: D + 'vanove/van_tovaren25_v2_lod2.glb', ducat
 export const PN_MOTOS = { scooter: D + 'motori/motor_skuter_v1_lod1.glb' /* 2,05 м, 9,5 хил. △ */, bobber: D + 'motori/motor_roker_v1_lod1.glb' /* 2,42 м, 18,1 хил. △ */ };
 export const pnMotoUrl = k => PN_MOTO && PN_MOTOS[k] ? PN_MOTOS[k] : `assets/heavy/cars/moto-${k}.glb`;
 export const PN_KOLOEZDACH_URL = D + 'kolela/koloezdach_v2_lod1.glb';   // 🚲 v2 (ТОП 14.12): колоездачът на колелото — скелет adam, клипове pedal_cycle (1 s = 1 оборот) и bike_idle; LOD1 12,4 хил. △ — само близките (bikes.js)
+export const PN_KOLOEZDACH_FAR_URL = D + 'kolela/koloezdach_v2_lod2.glb';   // далечните (инстанциите, bikes.js kzPhases): LOD2 — тялото 3,2 хил. △
+export const PN_TROTINETIST_URL = D + 'kolela/trotinetist26_lod1.glb';   // 🛴 ТОП 14.12: тротинетка + изпечен човек (без meshopt — bikes.js чете геометрията)
 export const PN_KOLELO_URL = D + 'kolela/kolelo_gradsko_v1_lod1.glb';   // 1,87 м, LOD1 4,7 хил. △ (без meshopt — bikes.js чете геометрията направо)
 // ops картите (opsrebuild / opsflood / opsaid): стар файл → наш (opskit place() ги мащабира по len)
 const OPS = { 'car-hilux': PN_TAXI && D + 'savremenni/chukar22_lod1.glb', 'car-taxi': PN_TAXI && D + 'sluzhebni/taksi_city_cab_lod1.glb', 'van-transit': PN_VAN && PN_VANS.transit,

@@ -5,6 +5,7 @@
 // проверяват дворовете (червено-бялата лента изчезва), автобусите връщат хората, нощем прозорците светят, когато има парно.
 import { openOpsScene, THREE } from './opskit.js';
 import { hn2Prop, hn2Hammer } from './horanashi2.js';   // 🦺 nashi_hora2: сапьорите и строителите — нашият сапьор (K.sap(), оранжев; лопата / количка)
+import { onAmb } from './opsnashi.js';   // 🚨 nashi_ops (ТОП 14.12, по подразбиране; ?nashi_ops=0 — старата): линейката — нашата lineika23_eu
 import { pnOps } from './prevozninashi.js';   // 🚕🚐🚌🚛 третата вълна (14.12): пикапът, бусът, автобусът, самосвалът — нашите (=0 във флага — старите)
 
 const CARS = 'assets/heavy/cars/', RIVER_Z = -30, BR_X = 20, ROAD_Z = 34;
@@ -18,7 +19,7 @@ export function openOpsRebuild(ops, o = {}) {
       sapper: [{ model: pnOps('assets/heavy/vans/van-transit.glb'), len: 5.2, path: [[-220, ROAD_Z], [-46, ROAD_Z], [-46, ROAD_Z - 8]] }],
       power: [{ model: pnOps(CARS + 'car-hilux.glb'), kind: 'utility', len: 5.6, path: [[220, ROAD_Z], [SUB[0] - 10, ROAD_Z], [SUB[0] - 10, SUB[1] - 10]] }],
       build: [{ model: pnOps('assets/heavy/gear/dump.glb'), len: 7, path: [[-220, ROAD_Z + 3], [-20, ROAD_Z + 3]] }, { model: pnOps(CARS + 'car-truck.glb'), len: 7, path: [[220, ROAD_Z + 3], [60, ROAD_Z + 3]], delay: 0.03 }],
-      med: [{ model: CARS + 'amb-eu.glb', kind: 'ambulance', len: 7.2, path: [[-220, ROAD_Z], [HOSP[0] + 10, ROAD_Z], [HOSP[0] + 10, HOSP[1] - 12]] }],
+      med: [{ ...onAmb('eu'), kind: 'ambulance', path: [[-220, ROAD_Z], [HOSP[0] + 10, ROAD_Z], [HOSP[0] + 10, HOSP[1] - 12]] }],
       bridge: [{ model: pnOps(CARS + 'car-truck.glb'), len: 7, path: [[220, ROAD_Z - 3], [BR_X + 10, ROAD_Z - 3], [BR_X + 10, RIVER_Z + 20]] }],
       bus: [{ model: pnOps(CARS + 'bus-citaro.glb'), len: 11.5, path: [[-220, ROAD_Z + 3], [STOP[0], ROAD_Z + 3]] }],
     },
@@ -46,7 +47,7 @@ function build(K) {
   let fixed = null; place('assets/heavy/bridge/stone.glb', { len: 34 }, b => { b.position.set(BR_X, -0.6, RIVER_Z); b.rotation.y = Math.PI / 2; b.visible = false; scene.add(b); fixed = b; });
   // ---- блоковете: материали за „повреда“, дупки по фасадата, развалини, скеле
   const blocks = BLOCKS.map(([x, z, kind], i) => { const B0 = { x, z, mats: [], base: [], hole: null, rubble: new THREE.Group(), scaf: new THREE.Group(), win: [], h: 20, w: 18 };
-    K.load(`assets/heavy/blocks/${kind}.glb`).then(g => { if (!g || K.shut()) return; const b = K.fitTo(g.scene.clone(true), { h: 24 + (i % 3) * 3 }); if (b.userData.sz.x > 24) { const k = 24 / b.userData.sz.x; b.scale.setScalar(k); for (const ax of ['x', 'y', 'z']) b.userData.sz[ax] *= k; }   /* по височина (като в града), не по-широк от парцела */ b.position.set(x, 0, z); b.rotation.y = z > 30 ? 0 : Math.PI; scene.add(b); K.shadows(b);
+    K.load(`assets/heavy/blocks/${kind}.glb`).then(g => { if (!g || K.shut()) return; const b = K.fitTo(g.scene.clone(true), { h: 24 + (i % 3) * 3 }); if (b.userData.sz.x > 24) { const k = 24 / b.userData.sz.x; b.scale.setScalar(k); for (const ax of ['x', 'y', 'z']) b.userData.sz[ax] *= k; }   /* по височина (като в града), не по-широк от парцела */ b.position.set(x, 0, z); b.rotation.y = z > 30 ? 0 : Math.PI; scene.add(b); K.shadows(b); B0.box = new THREE.Box3().setFromObject(b);   /* 🦺 кутията — за пътя на сапьорите (само пред фасадата) */
       B0.h = b.userData.sz.y; B0.w = b.userData.sz.x; const d = b.userData.sz.z; b.traverse(q => { if (q.isMesh) { q.material = own(q.material.clone()); B0.mats.push(q.material); B0.base.push(q.material.color.clone()); } });
       const fz = z > 30 ? z - d / 2 - 0.05 : z + d / 2 + 0.05, hm = mat(0x1a1715);
       B0.hole = new THREE.Group(); scene.add(B0.hole); for (let k = 0; k < 3; k++) { const hb = box(3 + rnd() * 4, 2.5 + rnd() * 3, 0.3, hm, x - B0.w / 2 + 3 + rnd() * (B0.w - 6), B0.h * (0.35 + rnd() * 0.55), fz, B0.hole); }
@@ -75,6 +76,12 @@ function build(K) {
   const glass = new THREE.Color(), grassBase = grassM.color.clone();
   // ---- хора: сапьорите (в дворовете), жителите (от спирката към блоковете), строителите
   const sappers = [], residents = [], workers = [];
+  // 🦺 пътят на сапьорите: отсечка успоредно на фасадата, пред развалините (~5 м) + 1,5 м отстъп, от край до край на блока минус 1,5 м;
+  // точката — извън кутиите на всички блокове (+1 м). Докато блокът не е зареден — null (стоят на началната точка).
+  const SAP_OFF = 6.5, inBox = (x, z) => blocks.some(B => B.box && x > B.box.min.x - 1 && x < B.box.max.x + 1 && z > B.box.min.z - 1 && z < B.box.max.z + 1);
+  const sapSeg = j => { const B = blocks[j]; if (!B || !B.box) return null; const front = B.z > 30 ? B.box.min.z - SAP_OFF : B.box.max.z + SAP_OFF, x0 = B.box.min.x + 1.5, x1 = B.box.max.x - 1.5;
+    return inBox(x0, front) || inBox(x1, front) ? null : { x0, x1, z: front }; };
+
   return {
     update(m, tt, dt) {
       nT.offset.x = (tt * 0.03) % 1;
@@ -94,7 +101,10 @@ function build(K) {
       tapes.forEach((t, i) => { t.visible = m.safe < (i + 1) * 100 / tapes.length; });
       const sw = on('sapper') && m.safe < 100 ? 4 : 0; while (P0.length && sappers.length < sw) { const P = person(K.sap() || K.ff() || P0[0], { tint: 0x4b6b3a }); const B0 = BLOCKS[sappers.length * 2 % BLOCKS.length]; P.at(B0[0], B0[1] > 30 ? B0[1] - 16 : B0[1] + 16, 0, 0); P.dig = P.src.nashi2 === 'sapper' && sappers.length % 2 === 1 && !!hn2Prop(P.body, 'lopata'); if (P.src.nashi2 === 'sapper' && !P.dig) hn2Prop(P.body, 'kolichka'); P.anim(P.dig ? 'Kopae' : P.src.nashi2 === 'sapper' ? 'Buta' : 'Walk'); P.home = [P.x, P.z]; sappers.push(P); }
       while (sappers.length > sw) drop(sappers.pop());
-      for (const [i, P] of sappers.entries()) { if (P.dig) continue; const a = tt * 0.35 + i; walkTo(P, P.home[0] + Math.cos(a) * 9, P.home[1] + Math.sin(a * 1.3) * 3, 0.9, dt); }
+      for (const [i, P] of sappers.entries()) { const S0 = P.seg || (P.seg = sapSeg(i * 2 % BLOCKS.length)); if (!S0) continue;   /* 🦺 само пред фасадата (не през стените) */
+        if (P.dig) { if (!P.placed) { P.placed = 1; P.at(S0.x0 + (S0.x1 - S0.x0) * (0.3 + 0.4 * ((i * 0.37) % 1)), S0.z, blocks[i * 2 % BLOCKS.length].z > 30 ? 0 : Math.PI, 0); } continue; }   // копачът — на място пред блока, с лице към него
+        if (!P.onSeg) { if (walkTo(P, S0.x0, S0.z, 0.9, dt)) { P.onSeg = 1; P.dir = 1; } continue; }   // първо стига до отсечката (по права пред блока)
+        if (walkTo(P, P.dir > 0 ? S0.x1 : S0.x0, S0.z, 0.9, dt)) P.dir = -P.dir; }   // напред-назад по отсечката (с количката)
       flag.visible = !!(m.event && m.event.id === 'uxo');
       // жителите (до 30): от спирката към блоковете, остават пред входовете
       const want = Math.min(30, Math.round(m.home / 20));

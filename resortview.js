@@ -13,7 +13,9 @@ import { loadLift, liftPart } from './liftmodel.js';
 import { dk2CraneRig, DK2_CRANE_TOP } from './dekor2nashi.js';   // 🏗️ nashi_dekor2: нашият кулокран (real-crane) — въртенето на горната част
 
 import { loadMountains, mtnModel } from './mtn.js';
-import { createBeachPeople } from './beachpeople.js';   // 🏖️ resort-beach2: курортният плаж (хората, шезлонгите, чадърите, плувците — beachpeople.js)
+import { createBeachPeople } from './beachpeople.js';
+import { k2Ours } from './kam2nashi.js';   // ⛵ nashi_kam2 (ТОП 14.12, по подразбиране; ?nashi_kam2=0 — старата): гребната лодка lodka_grebna26 — в истински метри (мащаб 1,0, не 1,4)
+import { P3B_KURORT } from './p3bnashi.js';   // 🏖️ nashi_p3b (ТОП 14.12, по подразбиране; ?nashi_p3b=0): Дубровник и фарът на Гребени — нашите (kurort_star_grad, kurort_far)   // 🏖️ resort-beach2: курортният плаж (хората, шезлонгите, чадърите, плувците — beachpeople.js)
 
 const RB2 = feature('resort-beach2');
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...o });
@@ -104,8 +106,8 @@ function skierMesh(jacket, helmet, seed) {
 // side — най-голямата хоризонтална мярка в метри, at — място, rot — завъртане, y — височина на основата
 const RESORT_LM = {
   dubrovnik: [
-    { url: 'assets/heavy/resort/grebeni.glb', skip: /^more_/, side: 110, at: [-150, -175], rot: 0.4, y: -1.2 },   // фарът на остров Гребени
-    { url: 'assets/heavy/resort/dubrovnik.glb', skip: /^material$/, side: 62, at: [-150, 55], rot: -0.6, y: -3 },   // старият град: каменни къщи с червени покриви и кафене
+    { url: P3B_KURORT.grebeni || 'assets/heavy/resort/grebeni.glb', skip: /^more_/, side: 110, at: [-150, -175], rot: 0.4, y: -1.2 },   // фарът на остров Гребени
+    { url: P3B_KURORT.dubrovnik || 'assets/heavy/resort/dubrovnik.glb', skip: /^material$/, side: 62, at: [-150, 55], rot: -0.6, y: -3 },   // старият град: каменни къщи с червени покриви и кафене
   ],
 };
 const lmCache = {};
@@ -133,12 +135,12 @@ function yacht(k, len, onReady) {
   });
   return g;
 }
-function addResortLm(g, id) {
+function addResortLm(g, id, lmN = null) {   // lmN — нощните материали на нашите (emissiveMap): update(t, prog, night) ги пали
   for (const L of RESORT_LM[id] || []) {
     (lmCache[L.url] = lmCache[L.url] || new Promise(res => new GLTFLoader().load(L.url, gl => res(gl.scene), undefined, () => res(null)))).then(src => {
       if (!src) return;
       const o = src.clone(true), drop = [];
-      o.traverse(m => { if (!m.isMesh) return; if (L.skip && L.skip.test(m.material?.name || '')) drop.push(m); else { m.castShadow = m.receiveShadow = true; } });
+      o.traverse(m => { if (!m.isMesh) return; if (L.skip && L.skip.test(m.material?.name || '')) drop.push(m); else { m.castShadow = m.receiveShadow = true; if (lmN) for (const mt of [].concat(m.material)) if (mt && mt.emissiveMap) { mt.emissive.setRGB(1, 1, 1); mt.emissiveIntensity = 0; lmN.add(mt); } } });   /* 🏖️ nashi_p3b: фенерът на фара и прозорците — нощем */
       drop.forEach(m => m.parent.remove(m));
       const w = new THREE.Group(); w.add(o);
       const bb = new THREE.Box3().setFromObject(w), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
@@ -152,6 +154,7 @@ export function buildResortView(A, r, st, season, deps) {
   const g = new THREE.Group(), rand = rnd(7 + r.id.length * 131);
   const summer = r.kind === 'summer', spa = r.kind === 'spa', inSeason = spa || season === r.kind, snowy = r.kind === 'winter' && inSeason;
   const stage = st ? st.stage : null;
+  const lmN = new Set();   // 🏖️ nashi_p3b: нощните материали на забележителностите (addResortLm)
   const anim = { waves: null, foam: null, chairs: [], flakes: null, clip: null, crane: null, cranes: [] };
 
   // ---------- терен
@@ -211,7 +214,7 @@ export function buildResortView(A, r, st, season, deps) {
     // лодки и яхти в морето (люлеят се на вълните)
     anim.boats = [];
     const BM = ['boat-sail-a', 'boat-speed-a', 'boat-sail-b', 'boat-fishing-small', 'boat-speed-c', 'boat-row-small', 'boat-sail-a'];
-    for (let k = 0; k < 7; k++) { const b = useModel(A, deps.model, BM[k], BM[k].includes('row') ? 1.4 : 2.2) || boatMesh([0x2b6fff, 0xd62828, 0x1f9a6a, 0xffb300][k % 4], k % 2 === 0); b.position.set(-200 + k * 60 + rand() * 20, 0, -100 - rand() * 160); b.rotation.y = rand() * 6; g.add(b); anim.boats.push({ b, ph: rand() * 6, x0: b.position.x, sp: 0.5 + rand() }); }
+    for (let k = 0; k < 7; k++) { const b = useModel(A, deps.model, BM[k], BM[k].includes('row') ? (k2Ours(A[BM[k]]) ? 1.0 : 1.4) : 2.2) || boatMesh([0x2b6fff, 0xd62828, 0x1f9a6a, 0xffb300][k % 4], k % 2 === 0); b.position.set(-200 + k * 60 + rand() * 20, 0, -100 - rand() * 160); b.rotation.y = rand() * 6; g.add(b); anim.boats.push({ b, ph: rand() * 6, x0: b.position.x, sp: 0.5 + rand() }); }
     // плаж: чадъри и шезлонги (в сезона отворени, иначе прибрани)
     const cols = [0xff5a5a, 0xffd23f, 0x3fa7ff, 0x50d18b, 0xff8ad8];
     // 🏖️ resort-beach2 (собственикът, 02.11: „видях го плажа, ок е“; одобрено в Blender): в сезона — гъстият плаж от beachpeople.js вместо простите чадъри и хората
@@ -543,7 +546,8 @@ export function buildResortView(A, r, st, season, deps) {
   g.traverse(o => { if (o.isMesh && !o.material.transparent) o.receiveShadow = true; });
 
   // t: секунди; prog: прогрес на строежа (0…1)
-  function update(t, prog = 1) {
+  function update(t, prog = 1, night = 0) {
+    for (const mt of lmN) mt.emissiveIntensity = night;   // 🏖️ nashi_p3b: изгледът на курорта засега е винаги ден (game.js не подава night) — готово за нощ
     if (anim.water) anim.water.update(t);
     if (anim.beach) { anim.beach.update(anim.bt == null ? 0 : Math.min(0.1, Math.max(0, t - anim.bt))); anim.bt = t; }   // resort-beach2: dt от абсолютното t
     if (anim.waves) {
@@ -601,6 +605,6 @@ export function buildResortView(A, r, st, season, deps) {
     minDist: 35, maxDist: 260, maxPolar: 1.32, bounds: 220,
     fog: [180, 900], horizon: HOR,
   };
-  addResortLm(g, r.id);
+  addResortLm(g, r.id, lmN);
   return { group: g, update, view };
 }

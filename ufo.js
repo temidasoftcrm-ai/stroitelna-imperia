@@ -7,8 +7,9 @@
 //   u.update(rdt, running);  u.now() — веднага до точката, която гледаме (Лабораторията; без постижение);  u.state()
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { S3_ON, s3Ping } from './sfx3.js';   // 🔊 sfx-batch3: записаното бръмчене (ufo-hum, цикъл) вместо синтезираното — по-силно отблизо
 
-const URL = 'assets/heavy/ufo/ufo.glb', CITY = 'lasvegas', CHANCE = 0.35, K = 1.3;   // K — мащабът (Ø ~31 м, да се вижда от обичайната височина на камерата)
+const URL = new URLSearchParams(location.search).get('nashi_sub') !== '0' ? 'assets/nashi/subitiya/ufo_web.glb' : 'assets/heavy/ufo/ufo.glb',   /* 🛸 nashi_sub (ТОП 14.12): нашето НЛО; ?nashi_sub=0 — старото */ CITY = 'lasvegas', CHANCE = 0.35, K = 1.3;   // K — мащабът (Ø ~31 м, да се вижда от обичайната височина на камерата)
 // времевата линия (s): появата, виси, лъчът се пали, лъч, угасва, виси, изчезва
 const T_IN = 0.7, T_BEAM0 = 4.2, T_BEAM1 = 4.7, T_BEAM2 = 10.2, T_BEAM3 = 10.7, T_OUT = 12.2, T_END = 12.6;
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -55,7 +56,7 @@ export function createUfo(d) {
   function sound(kind) {
     const S = d.Sound; if (!S || !S.ctx || !S.master) return; const ctx = S.ctx, n = ctx.currentTime;
     const dist = d.camera ? d.camera.position.distanceTo(G.position) : 300, v = 0.22 / (1 + dist / 400);
-    if (kind === 'hum') {
+    if (kind === 'hum' && !S3_ON) {
       const g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(v, n + 0.8);
       const os = [92, 93.7, 184].map((fr, i) => { const o = ctx.createOscillator(); o.type = i === 2 ? 'sine' : 'sawtooth'; o.frequency.value = fr; o.connect(f); o.start(n); return o; });
       const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 3.2; lg.gain.value = 140; lfo.connect(lg); lg.connect(f.frequency); lfo.start(n);
@@ -116,6 +117,7 @@ export function createUfo(d) {
     else if (t < T_OUT) { G.position.set(at.x + Math.sin(t * 0.7) * 3, at.y + Math.sin(t * 1.7) * 1.4, at.z + Math.cos(t * 0.6) * 3); G.scale.setScalar(K); }
     else { const k = ss(T_OUT, T_END, t); G.position.lerpVectors(at, away, k * k); G.scale.setScalar(K * Math.max(0.001, 1 - k)); if (!G.userData.zip) { G.userData.zip = 1; sound('zip'); } }
     G.rotation.z = Math.sin(t * 0.9) * 0.05; G.rotation.x = Math.cos(t * 0.75) * 0.04;
+    if (S3_ON && t < T_END - 0.3) s3Ping('ufo', 'ufo-hum', G.position.x, G.position.y, G.position.z, { vol: 0.34 * Math.min(1, G.scale.x / K + 0.2), near: 40, r: 650 });   // 🔊 sfx-batch3
     if (ring) { ring.rotation.y += rdt * 1.4; ring.material.color.setScalar(0.75 + 0.25 * Math.sin(time * 9)); }
     // лъчът — до земята
     const on = ss(T_BEAM0, T_BEAM1, t) * (1 - ss(T_BEAM2, T_BEAM3, t)), flick = t < T_BEAM1 ? (Math.sin(time * 60) > 0 ? 1 : 0.4) : 1;

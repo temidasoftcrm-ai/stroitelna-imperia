@@ -11,6 +11,7 @@ import { NF_MATS } from './nightfloors.js';
 import { Sound } from './sound.js';
 import { loadVans } from './vanlogo.js';   // бусовете (вместо УАЗ): sf-car-Van — 4 варианта; бригадата — с логото   // сирените на спешните коли (Лабораторията → sirens)   // нощем daynight.js вдига emissiveIntensity — фаровете на ТИР-овете
 import { bake } from './tehnikanashi.js';
+import { k2Ours } from './kam2nashi.js';   // 🚚 nashi_kam2 (ТОП 14.12, по подразбиране; ?nashi_kam2=0): фургонът box-truck → нашият furgon_kurier26 (game.js load подменя файла)
 import { TIR_ON, loadNashiTir, loadNashiKamioni } from './tirnashi.js';   // 🚛 nashi_tir: нашите ТИР-ове вместо Scania R / Volvo (sf-trk-*, sf-semi-*)
 import { NI_ON, NI_AMB, NI_FIRE, NI_CAR, NI_AMB_REG, NI_FIRE_REG, niLoadCar, niUse } from './nashiind.js';
 import { PN_REAL, PN_CV, pnCarPrep } from './prevozninashi.js';   // 🚕 nashi_taksi (14.12, по подразбиране; ?nashi_taksi=0 — старите): таксито taksi_city_cab, пикапът chukar22
@@ -349,8 +350,9 @@ function semiRig(semi, cab, trL, cabL) {
 // (wheel_front / wheel_rear1 / wheel_rear2, началото — на оста), фаровете и стоповете — емисионни възли (lamp_head_* / lamp_tail_*). A['sf-car-BoxTruck'] — в мащаба на града
 function loadBoxTruck(load, A) {
   return load('assets/heavy/trucks/box-truck.glb').then(g => {
-    g.scene.traverse(m => { if (m.isMesh) m.castShadow = false; if (/^wheel_/.test(m.name)) m.userData.wheelR = 0.49 * M_PER; });
-    const o = new THREE.Group(); g.scene.scale.setScalar(M_PER); o.add(g.scene); addTruckLamps(o, 8 * M_PER, 2.6 * M_PER, 0.8 * M_PER); lampsFix(o);
+    const k2 = k2Ours(g), wr = k2 ? 0.385 : 0.49;   // 🚚 nashi_kam2: нашият furgon_kurier26 (7,94 × 2,5 м, 2 оси — wheel_front / wheel_rear1; гума R 0,385 м)
+    g.scene.traverse(m => { if (m.isMesh) m.castShadow = false; if (/^wheel_/.test(m.name)) m.userData.wheelR = wr * M_PER; });
+    const o = new THREE.Group(); g.scene.scale.setScalar(M_PER); o.add(g.scene); addTruckLamps(o, 8 * M_PER, (k2 ? 2.5 : 2.6) * M_PER, 0.8 * M_PER); lampsFix(o);
     A['sf-car-BoxTruck'] = { scene: o };
   }).catch(e => console.warn('box truck', e));
 }

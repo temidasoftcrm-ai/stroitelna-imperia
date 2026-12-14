@@ -17,7 +17,7 @@ const FRONT = feature('ghost-front'), GARAGE = 0.53;   // моделът: пож
 // deps: { scene, S(), pv() — изгледът на плана (blocks, hideBlocks), hour() 0..24, night() 0..1, roadRoute(x0, z0, x1, z1), roadPoint(), toast(msg, kind), pop(key, cap, sub), save() }
 export function createGhostHunt(deps) {
   let upd = 0, M = null, loading = null, lot = null, baseG = null, car = null, glow = null, beam = null, route = [], ri = 0, cityId = null, force = false;
-  const load = () => loading || (loading = Promise.all(['gh-base', 'gh-car'].map(f => new GLTFLoader().loadAsync(BASE + f + '.glb').then(g => g.scene))).then(([b, c]) => { M = { b, c }; }).catch(e => { console.warn('ghost-hunt', e); }));
+  const load = () => loading || (loading = Promise.all(['gh-base', 'gh-car'].map(f => new GLTFLoader().loadAsync(new URLSearchParams(location.search).get('nashi_sub') !== '0' ? (f === 'gh-base' ? 'assets/nashi/subitiya/gh-base_web.glb' : 'assets/nashi/subitiya/gh-car_v2_web.glb') /* 👻 nashi_sub (ТОП 14.12): нашата база и колата v2 (6,2 м по Z, лампите на кода — по частите ѝ) */ : BASE + f + '.glb').then(g => g.scene))).then(([b, c]) => { M = { b, c }; }).catch(e => { console.warn('ghost-hunt', e); }));
 
   // нисък блок (15–45 м; основа ≥ 12 × 22 м — моделът е 2:1, фасадите в Ню Йорк са по 13 м) на 120–600 м от центъра — най-близкият; детерминистично
   function pickLot(pv) {
@@ -107,6 +107,6 @@ export function createGhostHunt(deps) {
     // Лабораторията: отключено (без запис), камерата към пожарната; night — 0:30
     park: () => park(),   // Лабораторията: колата обратно на мястото ѝ пред пожарната (__dbg.ghostPark)
     look(night = true) { force = true; if (!lot || !baseG) return null; baseG.updateMatrixWorld(true); const p = new THREE.Vector3().setFromMatrixPosition(baseG.matrixWorld), sc = new THREE.Vector3().setFromMatrixScale(baseG.matrixWorld).x || 1; return { x: p.x, z: p.z, h: baseG.userData.h * sc, w: Math.max(lot.w, lot.d) * sc }; },
-    state: () => { const S = deps.S(), pv = deps.pv && deps.pv(), B = (pv && pv.userData.blocks) || []; return { lot: !!lot, base: !!baseG, car: !!car, unlocked: unlocked(), route: route.length, upd, M: !!M, city: S && S.cityId, pv: !!pv, blocks: B.length, cand: B.filter(b => b.h >= 15 && b.h <= 45 && Math.min(b.w, b.d) >= 12 && Math.max(b.w, b.d) >= 22).length, hs: B.slice(0, 5).map(b => [Math.round(b.x), Math.round(b.z), Math.round(b.w), Math.round(b.d), Math.round(b.h)]) }; },
+    state: () => { const S = deps.S(), pv = deps.pv && deps.pv(), B = (pv && pv.userData.blocks) || []; return { lot: !!lot, base: !!baseG, car: !!car, cp: car ? (() => { const v = new THREE.Vector3(); car.getWorldPosition(v); return [Math.round(v.x * 10) / 10, Math.round(v.z * 10) / 10, +car.rotation.y.toFixed(2)]; })() : null,   /* Лабораторията: къде е колата */ unlocked: unlocked(), route: route.length, upd, M: !!M, city: S && S.cityId, pv: !!pv, blocks: B.length, cand: B.filter(b => b.h >= 15 && b.h <= 45 && Math.min(b.w, b.d) >= 12 && Math.max(b.w, b.d) >= 22).length, hs: B.slice(0, 5).map(b => [Math.round(b.x), Math.round(b.z), Math.round(b.w), Math.round(b.d), Math.round(b.h)]) }; },
   };
 }

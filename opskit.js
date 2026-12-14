@@ -12,7 +12,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { KINDS } from './opskinds.js';
 import { HN2_ON, hn2Uniform, hn2Sapper } from './horanashi2.js';   // 👷 nashi_hora2 (ТОП 14.12, по подразбиране; ?nashi_hora2=0 — старите Mixamo): полицаят и пожарникарят — нашите (nashi → като минувачите)
-import { HN_ON, hnPeds, hnClip } from './horanashi.js';   // 🚶 nashi_hora (?nashi_hora=1): нашите минувачи; полицаят/пожарникарят — със своите Mixamo клипове
+import { HN_ON, hnPeds, hnClip, hnAnims } from './horanashi.js';
+const HNX = HN_ON && HN2_ON;   // 🚶👷 nashi_hora + nashi_hora2 (по подразбиране): без ped-adam / peds-anims.glb / directors/clips.glb — клиповете от нашите (animacii_hora → hnAnims; Ped_Walk/Ped_Idle — от аватарите)
+   // 🚶 nashi_hora (?nashi_hora=1): нашите минувачи; полицаят/пожарникарят — със своите Mixamo клипове
 import { feature } from './lab/feature.js';
 import { flameSprite, flameSize } from './fireflip.js';   // истинските пламъци (Блендър) — Лабораторията → fire-real
 import { emergCar } from './vehmodels.js';   // спешните коли — като в играта: правилна посока и светлинна лента
@@ -89,7 +91,7 @@ export function openOpsScene(ops, o, cfg) {
   }
   function drop(P) { scene.remove(P.p); P.mixer.stopAllAction(); P.mixer.uncacheRoot(P.body); const i = people.indexOf(P); if (i >= 0) people.splice(i, 1); }
   const walkTo = (P, x, z, sp, dt) => { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); if (d < 0.3) return true; const s0 = Math.min(d, sp * dt); P.at(P.x + dx / d * s0, P.z + dz / d * s0, Math.atan2(dx, dz), P.y); return false; };
-  const pedsReady = Promise.all([...(HN_ON ? [hnPeds().then(hnShare), load(PEDS[0])] : PEDS.map(load)), load(ANIMS), HN2_ON ? hn2Uniform('cop').then(g => (hnShare([g]), g)).catch(() => load(COP)) : load(COP), HN2_ON ? hn2Uniform('ff').then(g => (hnShare([g]), g)).catch(() => load(FF)) : load(FF), load('assets/heavy/directors/clips.glb')]).then(gs => {
+  const pedsReady = Promise.all([...(HN_ON ? [hnPeds().then(hnShare), HNX ? null : load(PEDS[0])] : PEDS.map(load)), HNX ? hnAnims().catch(() => null) : load(ANIMS), HN2_ON ? hn2Uniform('cop').then(g => (hnShare([g]), g)).catch(() => load(COP)) : load(COP), HN2_ON ? hn2Uniform('ff').then(g => (hnShare([g]), g)).catch(() => load(FF)) : load(FF), HNX ? hnAnims().catch(() => null) /* Sit_Breathing / Sit_Table_Idle — нашият sit_idle */ : load('assets/heavy/directors/clips.glb')]).then(gs => {
     if (shut) return; const dc = gs.pop(); if (dc) for (const c of dc.animations) if (/^Sit_/.test(c.name)) clips[c.name] = c;   /* седнали пози (Mixamo, от директорите) */ ffSrc = gs.pop(); copSrc = gs.pop(); const an = gs.pop(); if (an) for (const c of an.animations) clips[c.name] = c;
     pedSrc = (HN_ON ? (rigAn = gs[1], gs[0] || []) : gs.filter(Boolean)).map(g => { if (!g.k) { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene, true); g.k = 1.8 / ((b.max.y - b.min.y) || 1); } return g; });   // 🚶 nashi_hora: g.k — по ръста на аватара
   });
@@ -213,7 +215,7 @@ export function openOpsScene(ops, o, cfg) {
   const onResize = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
   const key = e => { if (e.key === 'Escape') close(); };
   addEventListener('resize', onResize); addEventListener('keydown', key); el.querySelector('[data-x]').onclick = () => close();
-  window.__opsScene = { renderer, scene, get people() { return people.length; } };
+  window.__opsScene = { renderer, scene, cam, ctl, get people() { return people.length; } };
   function close() {
     if (shut) return; shut = true; cancelAnimationFrame(raf); removeEventListener('resize', onResize); removeEventListener('keydown', key);
     if (amb) { amb.pause(); amb.src = ''; } for (const a of Object.values(sirens)) { a.pause(); a.src = ''; }

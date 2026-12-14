@@ -96,8 +96,9 @@ const css = `
 const loader = HN2_ON ? hn2Loader() : new GLTFLoader();   // 👷 nashi_hora2: нашите са meshopt
 const cache = {};
 const CLIPS_V = 3;   // вдигни, когато clips.glb се смени (иначе браузърът пази стария)
+const HN2_BORD_V2 = new Set(['elena', 'maria', 'mayor', 'nadya', 'vera']);   // 👩 v2 (ТОП 14.12): без „полицата“ на сакото и белите процепи — ново име, за да не идва кешираното
 const MODEL_V = { elena: 4, maria: 3, mayor: 3, nadya: 3, vera: 3, boris: 2, georgi: 2, glob: 2, ivaylo: 2, stefan: 2 };   // вдигни за директор, чийто .glb е сменен (поправените модели — иначе браузърът пази стария)
-const loadGlb = n => cache[n] || (cache[n] = loader.loadAsync(HN2_ON ? DIR + (n === 'clips' ? 'klipove_bord' : n) + '.glb' : DIR + n + '.glb' + (n === 'clips' ? `?v=${CLIPS_V}` : MODEL_V[n] ? `?v=${MODEL_V[n]}` : '')));
+const loadGlb = n => cache[n] || (cache[n] = loader.loadAsync(HN2_ON ? DIR + (n === 'clips' ? 'klipove_bord' : HN2_BORD_V2.has(n) ? n + '_v2' : n) + '.glb' : DIR + n + '.glb' + (n === 'clips' ? `?v=${CLIPS_V}` : MODEL_V[n] ? `?v=${MODEL_V[n]}` : '')));
 // от клиповете остават само ротациите + позицията на ханша (останалото е от скелета на Вера и би изкривило другите)
 let clipsP = null;
 const loadClips = () => clipsP || (clipsP = loadGlb('clips').then(g => {

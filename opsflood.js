@@ -4,9 +4,11 @@
 // Водата: една равнина на височина по нивото (0 → само реката; 100 → 2,3 м над квартала). Дъжд, докато водата расте.
 // Хората чакат по покривите; лодките ги возят до пристана, хеликоптерът ги вдига с въже; спасените стоят на пункта.
 import { openOpsScene, THREE } from './opskit.js';
-import { pnOps } from './prevozninashi.js';   // 🚕🚐🚌🚛 третата вълна (14.12): пикапът, бусът, автобусът, самосвалът — нашите (=0 във флага — старите)
+import { pnOps } from './prevozninashi.js';
+import { ON_ON, onUrl, onAmb } from './opsnashi.js';   // 🚨 nashi_ops (ТОП 14.12, по подразбиране; ?nashi_ops=0 — старите): спасителната лодка и линейката — нашите   // 🚕🚐🚌🚛 третата вълна (14.12): пикапът, бусът, автобусът, самосвалът — нашите (=0 във флага — старите)
 import { NH_ON, NH_MED, nhFix, nhTick } from './nashiheli.js';   // 🚁 nashi_heli (?nashi_heli=1): хеликоптерът — медицинският, спасителен — с лебедка
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { S3_ON, s3Ping, s3Stop } from './sfx3.js';   // 🔊 sfx-batch3: моторите на спасителните лодки (boat-motor, цикъл)
 
 const H2 = ['h2-blue', 'h2-greyporch', 'h2-pink', 'h2-porch', 'h2-swedish', 'h2-townhouse', 'h2-brickcabin', 'h2-lodge'].map(k => `assets/_svaleni/houses2/${k}.glb`);
 const OPS = 'assets/heavy/ops/', CARS = 'assets/heavy/cars/';
@@ -19,7 +21,7 @@ export function openOpsFlood(ops, o = {}) {
     sirens: { med: 'siren-ambulance', power: 'siren-police-2' },
     ambient: { file: 'flood', vol: m => m.out ? 0.12 : Math.min(0.8, 0.25 + m.level / 160) },   // шумът на водата — по-силен с нивото
     cars: {
-      med: [{ model: CARS + 'amb-eu.glb', kind: 'ambulance', len: 7.2, y: NB, path: [[-90, -30], [EVAC[0] + 4, -30]] }],
+      med: [{ ...onAmb('eu'), kind: 'ambulance', y: NB, path: [[-90, -30], [EVAC[0] + 4, -30]] }],
       power: [{ model: pnOps(CARS + 'car-hilux.glb'), kind: 'utility', len: 5.6, y: NB, path: [[-90, -30.5], [EVAC[0] - 6, -30.5]] }, { model: pnOps('assets/heavy/gear/dump.glb'), len: 8, path: [[90, 27], [SUB[0] + 4, 27], [SUB[0] + 4, 25]], delay: 0.03 }],
       sand: [{ model: pnOps(CARS + 'car-truck.glb'), len: 7, path: [[90, 27], [SUB[0] - 6, 27]] }, { model: pnOps(CARS + 'car-truck.glb'), len: 7, path: [[90, 26.5], [6, 26.5], [6, 15]], delay: 0.03 }],
     },
@@ -131,7 +133,7 @@ function build(K) {
   const rd = Array.from({ length: 700 }, () => [(Math.random() - 0.5) * 90, Math.random() * 30, (Math.random() - 0.5) * 80]);
   // ---- лодките и хеликоптерът (своя траектория), хората
   const boats = [], heli = { h: null, rot: [], tgt: null, t: 0, y: 40, x: -90, z: -30 };
-  for (let i = 0; i < 2; i++) place(OPS + 'rescue-boat.glb', { len: 4.2 }, v => { scene.add(v); v.visible = false; boats.push({ h: v, x: -90 - i * 12, z: -2 + i * 3, st: 'go', tgt: null, load: 0, crew: [] }); });
+  for (let i = 0; i < 2; i++) place(onUrl(OPS + 'rescue-boat.glb'), { len: 4.2 }, v => { scene.add(v); v.visible = false; boats.push({ h: v, x: -90 - i * 12, z: -2 + i * 3, st: 'go', tgt: null, load: 0, crew: [] }); });
   place(NH_ON ? NH_MED : OPS + 'heli.glb', { len: 11 }, v => { scene.add(v); v.visible = false; heli.h = v; v.traverse(q => { if (/rotor_pales|moyeu/.test(q.name)) heli.rot.push([q, 'y']); else if (/rotor_anticouple/.test(q.name)) heli.rot.push([q, 'x']); }); if (NH_ON) nhFix(v, heli.rot); });
   const rope = new THREE.Line(own(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()])), own(new THREE.LineBasicMaterial({ color: 0xffd54a }))); rope.visible = false; scene.add(rope);
   const waiting = [], saved = [], crews = [];
@@ -176,9 +178,10 @@ function build(K) {
           if (B0.path && B0.path.length) { const [tx, tz] = B0.path[0], dx = tx - B0.x, dz = tz - B0.z, d = Math.hypot(dx, dz);
           if (d > 0.4) { const s0 = Math.min(d, 7 * dt); B0.x += dx / d * s0; B0.z += dz / d * s0; } else { B0.path.shift(); if (!B0.path.length) B0.wait = 1.5; } } }   /* спира за малко при къщата и на пристана */
         const vx = B0.x - (B0.px ?? B0.x), vz = B0.z - (B0.pz ?? B0.z); if (Math.hypot(vx, vz) > 0.002) B0.hdg = Math.atan2(vx, vz); B0.px = B0.x; B0.pz = B0.z; const hdg = B0.hdg ?? Math.PI / 2;
-        B0.h.position.set(B0.x, Math.max(y, -0.7) + Math.sin(tt * 2 + i) * 0.05, B0.z); B0.h.rotation.y = hdg + Math.PI; wU.uBoat.value[i].set(B0.x, B0.z, hdg, Math.min(1, Math.hypot(vx, vz) / Math.max(dt, 1e-3) / 5));   /* моделът е с носа към −Z */
+        B0.h.position.set(B0.x, Math.max(y, -0.7) + Math.sin(tt * 2 + i) * 0.05, B0.z); B0.h.rotation.y = hdg + (ON_ON ? 0 : Math.PI); wU.uBoat.value[i].set(B0.x, B0.z, hdg, Math.min(1, Math.hypot(vx, vz) / Math.max(dt, 1e-3) / 5));   /* старият модел е с носа към −Z, нашият (nashi_ops) — към +Z */
         B0.crew.forEach((P, j) => P.at(B0.x + Math.sin(hdg) * (j ? -0.9 : 0.5), B0.z + Math.cos(hdg) * (j ? -0.9 : 0.5), hdg, Math.max(y, -0.7) + 0.05)); if (i === 0) boatLb = [B0.x, Math.max(y, 0) + 2.5, B0.z]; }
       for (const [i, B0] of boats.entries()) { for (const P of B0.crew) P.p.visible = B0.h.visible; if (!B0.h.visible) wU.uBoat.value[i].w = 0; }
+      if (S3_ON) for (const B0 of boats) if (B0.h.visible) { const mv = !(B0.wait > 0); s3Ping('o.boat', 'boat-motor', B0.x, 0.5, B0.z, { cam: K.cam, vol: mv ? 0.26 : 0.1, near: 12, r: 140, floor: 0.12 }); }   // 🔊 sfx-batch3: моторът — по-силно в движение, на празен ход при спиране
       // 🚁 хеликоптерът: долита от запад, после виси над покривите (въже до покрива)
       const hOn = m.teams.heli.st === 'onsite', hGo = m.teams.heli.st === 'enroute'; heliLb = null;
       if (heli.h) { heli.h.visible = hOn || hGo; rope.visible = false;
@@ -190,6 +193,6 @@ function build(K) {
           const hvx = heli.x - (heli.px ?? heli.x), hvz = heli.z - (heli.pz ?? heli.z); if (Math.hypot(hvx, hvz) > 0.01) heli.hdg = Math.atan2(hvx, hvz) + Math.PI; heli.px = heli.x; heli.pz = heli.z;   /* моделът гледа към −Z */
           heli.h.position.set(heli.x, heli.y + Math.sin(tt * 1.3) * 0.3, heli.z); heli.h.rotation.y = heli.hdg ?? 0; heliLb = [heli.x, heli.y + 3, heli.z]; } }
     },
-    close() { boatLb = heliLb = null; },
+    close() { boatLb = heliLb = null; s3Stop('o.'); },
   };
 }

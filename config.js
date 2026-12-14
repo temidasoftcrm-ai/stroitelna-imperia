@@ -10,6 +10,15 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export const ASSET_BASE = 'assets/heavy/';
+
+// ❄️ kragli-tochki (14.12, по подразбиране; ?kragli=0 — квадратни): всички THREE.Points без собствена текстура (снегът в курортите и
+// opsrebuild, звездите, искрите, светлините на планините…) се рисуват като кръгчета с мек ръб, а не като квадратчета.
+if (new URLSearchParams(location.search).get('kragli') !== '0') {
+  const PM = THREE.PointsMaterial.prototype, CUT = 'vec2 kqP = gl_PointCoord * 2.0 - 1.0; float kqR = dot(kqP, kqP); if (kqR > 1.0) discard;\n';
+  PM.onBeforeCompile = function (sh) { if (this.map) return; sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', CUT + '#include <clipping_planes_fragment>')
+    .replace('#include <premultiplied_alpha_fragment>', 'gl_FragColor.a *= 1.0 - smoothstep(0.55, 1.0, kqR);\n#include <premultiplied_alpha_fragment>'); };
+  PM.customProgramCacheKey = function () { return this.map ? 'pts-map' : 'pts-kragli'; };
+}
 const LOCAL = ASSET_BASE === 'assets/heavy/', KEY = 'assets/heavy/', KEY_SV = 'assets/_svaleni/';
 export const heavyUrl = p => { const i = p.indexOf(KEY); return ASSET_BASE + (i >= 0 ? p.slice(i + KEY.length) : p.replace(/^\/+/, '')); };
 

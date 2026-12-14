@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { flameSprite } from './fireflip.js';
+import { S3_ON, s3Ping } from './sfx3.js';   // 🔊 sfx-batch3: водната струя при гасене (fire-hose) — само при близка камера
 import { createFire2, obbOf, scorch2, ladderRig, outside, nearPt } from './firefx2.js';   // 🔥 fire-real2: пламъците по прозорците и покрива, димът, отблясъкът, стълбата и струята
 import { feature } from './lab/feature.js';
 import { D5, D5_RUIN } from './dekor5nashi.js';   // 🗿 nashi_dekor5 (?nashi_dekor5=0 — свалените)
@@ -330,6 +331,7 @@ export function createFires(deps) {
         const fight = f.st === 'fight' && !!v.truck && v.truck.visible && I > 0.02;
         if (v.truck) { const rig = ladderRig(v.truck), tip = rig.update(fight ? v.f2.highest(_t2) : null, fight); if (fight && rig.deployed()) v.f2.setJet(0, tip.getWorldPosition(_t3), v.f2.target(0, _t4)); else v.f2.setJet(0, null, null, false); }
         for (let k = 0; k < 2; k++) { const m = v.crew[k]; if (crewOn && m && I > 0.02) v.f2.setJet(k + 1, _t3.copy(m.position).setY(1.4), v.f2.target(k + 1, _t4)); else v.f2.setJet(k + 1, null, null, false); } }
+      if (S3_ON && dd > 0 && f.st === 'fight' && v.truck && v.truck.visible && f.inten > 0.02) { const q = crewOn && v.crew[0] ? v.crew[0].position : v.truck.position; s3Ping('c.hose', 'fire-hose', q.x, 1.5, q.z, { vol: 0.2, near: 20, r: 150 }); }   // 🔊 sfx-batch3: струите (маркучите и стълбата), докато гасят
       // скеле при ремонта
       if (f.st === 'repair' && !v.scaf && lot.obj) { const b = new THREE.Box3().setFromObject(lot.obj), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()); v.scaf = new THREE.Mesh(new THREE.BoxGeometry(sz.x + 1.2, Math.max(4, sz.y + 1), sz.z + 1.2, 6, 6, 6), new THREE.MeshStandardMaterial({ color: 0x9aa0a6, wireframe: true })); v.scaf.position.set(c.x, b.min.y + Math.max(4, sz.y + 1) / 2, c.z); v.g.add(v.scaf); }
       if (v.scaf) v.scaf.visible = f.st === 'repair';

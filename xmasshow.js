@@ -9,11 +9,26 @@
 // deps: { scene, camera, cityGroup() → THREE.Group, plan() → city.plan, Sound?, setCam(px, py, pz, tx, ty, tz), onEnd(skipped) }
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KAM2_ON, k2XmasUS, k2XmasLoad, k2XmasLit, k2Blink } from './kam2nashi.js';   // 🎄 nashi_kam2 (ТОП 14.12, по подразбиране; ?nashi_kam2=0 — старият): нашият koleden26_v2 (Cab/Trailer с начало в шкворена, extras frontAxle/rearAxle/axle)
+import { S3_ON, s3Convoy } from './sfx3.js';   // 🔊 sfx-batch3: звънчетата на камионите и клаксонът
 
 const N = 5, LEN = 17, GAP = 9, SPEED = 9.5, HALF = 290, LANE = 4;   // камиони; м; м между тях; м/с; ± м от центъра; м вдясно от оста
-let proto = null, loading = null;
+let proto = null, loading = null; const LD = {};
 // xmas-truck2.glb (02.11, потребителят: „ремарке и каросерия отделно — сега са като молив, който завива“): моделът е разделен в Blender на
 // влекач (Cab) и ремарке (Trailer); двата възела са с начало в седлото (шкворена). extras: frontAxle/rearAxle (влекача), axle (ремаркето) — по x, кабината към −x.
+// 🎄🇺🇸 nashi_kam2 (потребителят, 14.12: „коледното клипче с АМЕРИКАНСКИ камиони“; ВРЕМЕННО до koleden_us26): влекачът preria26 + коледното ремарке на koleden26_v2 (kam2nashi.js k2XmasUS)
+const usProto = u => { const lit = G => { G.traverse(o => { if (o.isMesh) { o.castShadow = true; if (o.material) { o.material = o.material.clone(); if (o.material.map) { o.material.emissive = new THREE.Color(0xffffff); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = 0.32; } } } }); return G; };   /* без текстура (влекачът — цвят по върховете) — без бяло светене */
+  const I = u.info; return proto = { cab: lit(u.cab.clone(true)), trl: lit(u.trl.clone(true)), fa: I.fa, ra: I.ra, ta: I.ta, front: I.front, kr: -1, trlPts: I.trlPts, cabPts: I.cabPts, gc: -I.rear / 2 + 1 }; };
+// 🎄🇺🇸 koleden_us26 (ТОП 14.12): истинският американски коледен ТИР — Cab / Trailer с начало в шкворена (h 1,22), по X, кабината към −x; extras frontAxle −6,3 /
+//   rearAxle +0,66 (Cab), axle +13,036 (Trailer) — в истински метри (k = 1, 22,66 м); гирляндите са в модела (lampichki / lampichki_kabina) — без кодовите, мигат те
+const usProto2 = sc0 => { const sc = sc0.clone(true); sc.updateMatrixWorld(true);
+  const part = nm => { const n = sc.getObjectByName(nm); if (!n) return null; const x = n.userData || {}, y = n.position.y; n.removeFromParent(); n.position.set(0, 0, 0);
+    const inner = new THREE.Group(); inner.add(n); inner.rotation.y = Math.PI / 2; inner.position.y = y;   // +π/2: −x (кабината) → +z
+    const G = new THREE.Group(); G.add(inner); k2XmasLit(G, 0.32); return { G, x }; };
+  const cab = part('Cab'), trl = part('Trailer'); if (!cab || !trl) return null; const ta = trl.x.axle ?? 13.036;
+  return proto = { cab: cab.G, trl: trl.G, fa: -(cab.x.frontAxle ?? -6.3), ra: -(cab.x.rearAxle ?? 0.66), ta, front: 1, kr: -1, blt: true, gc: -ta / 2, len: 22.7 }; };
+const load0 = en => KAM2_ON ? k2XmasLoad(false, en).then(sc => (sc && usProto2(sc)) || k2XmasUS().then(u => u ? usProto(u) : null)) : load();   // резервата: preria26 + ремаркето (ако файлът липсва)
+const loadP = en => (LD[+!!en] || (LD[+!!en] = load0(!!en))).then(p => (proto = p));
 const load = () => loading || (loading = new Promise(res => new GLTFLoader().load('assets/heavy/xmas/xmas-truck2.glb', g => {
   g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene), s = b.getSize(new THREE.Vector3()), k = LEN / s.x;
   const part = nm => { const n = g.scene.getObjectByName(nm); if (!n) return null; const y = (n.position.y - b.min.y) * k; n.position.set(0, 0, 0); n.updateMatrixWorld(true);
@@ -68,12 +83,16 @@ export function createXmasShow(deps) {
     r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.45, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })());   // меко петно (без ръбове)
   const truckLights = (cab, trl) => {   // гирлянди по ремаркето (както в xmas-convoy): 3 цвята на смени; петната — по снега
     const geo = new THREE.SphereGeometry(0.16, 6, 4), out = [];
-    [0xfff2c8, 0xff3030, 0x30ff60].forEach((c, ci) => { const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), pts = [];
-      for (const side of [-1, 1]) for (const y of [1.25, 4.15]) for (let z = -9.3; z < 1.4; z += 0.9) pts.push([side * 1.32, y, z]);
+    if (proto.blt) { [trl, cab].forEach(G => G.traverse(o => { if (o.userData.k2L === 'blink') out.push(o); })); }   // 🎄🇺🇸 koleden_us26: вградените гирлянди (ремаркето, кабината) — мигат на смени
+    const cabIm = [];   // 🎄🇺🇸 nashi_kam2: и по кутията на американския влекач (proto.cabPts) — след тези на ремаркето, за да мигат в същия ред
+    if (!proto.blt) [0xfff2c8, 0xff3030, 0x30ff60].forEach((c, ci) => { const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), pts = [];
+      if (proto.trlPts) pts.push(...proto.trlPts); else for (const side of [-1, 1]) for (const y of [1.25, 4.15]) for (let z = proto.gz ? proto.gz[0] : -9.3; z < (proto.gz ? proto.gz[1] : 1.4); z += 0.9) pts.push([side * 1.32, y, z]);
       const mine = pts.filter((_, k) => k % 3 === ci), im = new THREE.InstancedMesh(geo, m, mine.length), dm = new THREE.Object3D();
-      mine.forEach((p, k) => { dm.position.set(...p); dm.updateMatrix(); im.setMatrixAt(k, dm.matrix); }); im.frustumCulled = false; trl.add(im); out.push(im); });
+      mine.forEach((p, k) => { dm.position.set(...p); dm.updateMatrix(); im.setMatrixAt(k, dm.matrix); }); im.frustumCulled = false; trl.add(im); out.push(im);
+      if (proto.cabPts) { const cm = proto.cabPts.filter((_, k) => k % 3 === ci), ic = new THREE.InstancedMesh(geo, m, cm.length); cm.forEach((p, k) => { dm.position.set(...p); dm.updateMatrix(); ic.setMatrixAt(k, dm.matrix); }); ic.frustumCulled = false; cab.add(ic); cabIm.push(ic); } });
+    out.push(...cabIm);
     const glow = new THREE.Mesh(new THREE.CircleGeometry(7, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff7040, map: gTex(), transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
-    glow.position.set(0, 0.08, -4); glow.scale.set(0.7, 1, 1.3); trl.add(glow);   // топлото петно по снега под ремаркето
+    glow.position.set(0, 0.08, proto.gc ?? -4); glow.scale.set(0.7, 1, 1.3); trl.add(glow);   // топлото петно по снега под ремаркето
     const hl = new THREE.Mesh(new THREE.CircleGeometry(5, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff2d0, map: gTex(), transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }));
     hl.position.set(0, 0.09, proto.fa + 7); hl.scale.set(0.8, 1, 1.6); cab.add(hl);   // фаровете по пътя
     return out;
@@ -190,11 +209,11 @@ export function createXmasShow(deps) {
   }
 
   async function start() {
-    if (cur) return false; await load(); if (!proto) return false;
+    if (cur) return false; await loadP(deps.en && deps.en()); if (!proto) return false;   /* en — „Merry Christmas“ в чуждите градове */
     const route = boulevard(deps.plan()); if (!route) return false;
     const B = build(route), trucks = [], g0 = new THREE.Group(); g0.userData.xmasShow = 1;
     for (let i = 0; i < N; i++) { const cl = o => { const q = o.clone(true); q.traverse(m => { if (m.isMesh) m.material = m.material.clone(); }); q.userData.xmasShow = 1; return q; }, cab = cl(proto.cab), trl = cl(proto.trl), lt = truckLights(cab, trl);
-      g0.add(cab, trl); trucks.push({ cab, trl, lt, s: 30 - i * (LEN + GAP), R: null }); }
+      g0.add(cab, trl); trucks.push({ cab, trl, lt, s: 30 - i * ((proto.len || LEN) + GAP), R: null }); }   /* koleden_us26 — 22,7 м */
     const snow = snowLayer(); deps.scene.add(B.G, g0, snow);
     cur = { B, trucks, g0, snow, t: 0, shot: -1, st: 0, cam: null, tgt: null, end: 0, el: ui(true), mus: music(deps.Sound) };
     return B.info;
@@ -219,9 +238,10 @@ export function createXmasShow(deps) {
     for (const T of c.trucks) { T.s += SPEED * dt; const vis = T.s > 0 && T.s < B.tot - 1; T.cab.visible = T.trl.visible = vis; if (T.s < B.tot - 1) alive++; lead = Math.max(lead, T.s); last = Math.min(last, T.s); if (!vis) continue;
       // влекачът: предната ос — по пътя (s), задната — по пътя назад; ремаркето: оста му се влачи след седлото (трактриса) — завива по-навътре
       const pf = proto, F = at(T.s, P), fx = F.x, fz = F.z, Rr = at(T.s - (pf.fa - pf.ra), Q2), hx = fx - Rr.x, hz = fz - Rr.z, hl = Math.hypot(hx, hz) || 1, ux = hx / hl, uz = hz / hl;
-      const kx = Rr.x + ux * pf.ra, kz = Rr.z + uz * pf.ra; T.cab.position.set(kx, 0.05, kz); T.cab.rotation.y = Math.atan2(ux, uz);
+      const kr = (pf.kr ?? 1) * pf.ra, kx = Rr.x + ux * kr, kz = Rr.z + uz * kr;   /* 🎄 nashi_kam2: kr = −1 — шкворенът пред задната ос (виж load) */ T.cab.position.set(kx, 0.05, kz); T.cab.rotation.y = Math.atan2(ux, uz);
       if (!T.R) T.R = { x: kx - ux * pf.ta, z: kz - uz * pf.ta }; let dx = kx - T.R.x, dz = kz - T.R.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl; T.R.x = kx - dx * pf.ta; T.R.z = kz - dz * pf.ta;
-      T.trl.position.set(kx, 0.05, kz); T.trl.rotation.y = Math.atan2(dx, dz); T.lt.forEach((im, k) => { im.material.opacity = (Math.floor(tt * 2.5) + k) % 3 === 0 ? 1 : 0.3; }); }
+      T.trl.position.set(kx, 0.05, kz); T.trl.rotation.y = Math.atan2(dx, dz); T.lt.forEach((im, k) => { if (!im.isInstancedMesh) return k2Blink(im, (Math.floor(tt * 2.5) + k) % 2 === 0); im.material.opacity = (Math.floor(tt * 2.5) + k) % 3 === 0 ? 1 : 0.3; }); }
+    if (S3_ON) s3Convoy(c, c.trucks.filter(T => T.cab.visible).map(T => ({ x: T.cab.position.x, z: T.cab.position.z, yaw: T.cab.rotation.y })), dt, { cam: camera, bells: 0.15, horn: 0.28 });   // 🔊 sfx-batch3: звънчетата и клаксонът (под песента)
     B.bm.uniforms.uLead.value = Math.min(lead, B.tot + 50); B.bm.uniforms.uT.value = tt;
     const px = window.innerHeight * Math.min(2, window.devicePixelRatio || 1) / (2 * Math.tan((camera.fov || 50) * Math.PI / 360)); B.bm.uniforms.uPx.value = px;
     c.snow.material.uniforms.uT.value = c.t; c.snow.material.uniforms.uPx.value = px; c.snow.material.uniforms.uCam.value.copy(camera.position);

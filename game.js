@@ -42,7 +42,8 @@ import { initSmallScreen } from './smallscreen.js';   // 💻 small-screen
 if (feature('small-screen')) initSmallScreen();
 import { createStill } from './perfstill.js';   // ⚡ perf3-still
 import { createFires } from './firesim.js';
-import { createBlockRuins } from './fireruins.js';   // 🏚️ fire-ruins: изгорелите фонови сгради (кварталите по плана)
+import { createBlockRuins } from './fireruins.js';
+import { createQuake } from './quake.js';   // 🌍 quake (Лабораторията / ?quake=1): земетресението — трус, руини, спешна карта (opsquake.js), поръчки за възстановяване   // 🏚️ fire-ruins: изгорелите фонови сгради (кварталите по плана)
 import { createGhostHunt } from './ghosthunt.js';   // 👻 ghost-hunt: скритата изненада в Ню Йорк (пожарната, зеленото сияние, колата на ловците)
 import { createUfo } from './ufo.js';   // 🛸 ufo-vegas: скритата изненада — НЛО над Лас Вегас в ясна нощ
 import { createNessie } from './nessie.js';   // 🐉 nessie: Лох Нес в северните крайморски градове
@@ -98,6 +99,7 @@ import { createIncidents } from './incidents.js';
 import { createBoardLogic } from './boardlogic.js';
 import { addRouteScenery } from './scenery.js';
 import { addSeaside, SEASIDE, SEA_MODELS } from './seaside.js';
+import { k2Url, k2Prep } from './kam2nashi.js';   // 🚚🎄⛵ nashi_kam2 (ТОП 14.12, по подразбиране; ?nashi_kam2=0 — старите): фургонът, камионите за материалите, гребната лодка — нашите (по пътя на файла в load)
 import { monthOf } from './resorts.js';
 import { ttPatchTree, ttVariant, ttSeason, ttUniforms, ttSet } from './treetint.js';   // tree-colors (T2)
 import { createMtnBg } from './mtnbg.js';   // mtn-backdrop (T2)
@@ -263,6 +265,7 @@ import { NK_ON, loadKashti, kashtaPick, kashtaStil, kashtiMat } from './nashikas
 import { NL_ON, NL_SKY, nlHas, nlLoad, nlPick, nlLoadGradski } from './nashilib.js';   // 🏛️ nashi_lib (14.12, трета вълна — по подразбиране; ?nashi_lib=0 — свалените): небостъргачите, офисите/магазините на Kenney, курортните сгради, декорът
 import { MN_ON, MN_BR } from './morenashi.js';   // 🌊 nashi_more (14.12): нашите мостове v2 (bridges-real), яхти v2, кран „лебед“ v2; ?nashi_more=0 — старите
 import { NG_ON, NG_T5, NG_FIRMA, NG_BLK, ngPrepare, ngHas, ngLoad, ngOld, ngOnMat, ngTick, ngSetEnv, ngSetLoader } from './nashigrad.js';   // 🏙️ nashi-grad (одобрено 2.12, по подразбиране): нашите градски сгради, небостъргачи и арт деко — подмяна при зареждането (?nashi_grad=0 — свалените)   // 🏡 nashi-kashti (2.12): нашите къщи (3 стила по региона) вместо houses2/houses3
+import { JPN_ON, jpnUrl, jpnVillaUrl, jpnMark, jpnNight, jpnVillaBox } from './jpnashi.js';   // 🇯🇵🏡 nashi_jp (ТОП 14.12, по подразбиране; ?nashi_jp=0 — старите): японските сгради и вилата — нашите
 import { pnPath, pnFix, HW_PN } from './patnashi.js';   // 🛣️ nashi_pat=1 (14.12): свалените пътни модели (Kenney конуси/бариери/лампи/табели) → нашите
 import { createXrView } from './xrview.js';   // 🥽 xr-view (опит 29.11): градът като макет в Quest 3 (флаг или ?xr=1)
 
@@ -769,7 +772,8 @@ function patLook(n, g) { if (pnFix(n, g)) return; if (!NASHI_PAT || !PAT_MAP[n])
   g.scene.traverse(o => { if (o.isMesh) o.material = PAT_MAT; }); }
 const loader = new GLTFLoader();
 const load0 = (url, tries = 3) => new Promise((res, rej) => loader.load(url, g => { if (g && g.scene) g.scene.userData.url = url; res(g); }, undefined, e => tries > 1 ? setTimeout(() => load0(url, tries - 1).then(res, rej), 800 * (4 - tries)) : rej(e)));
-const load = (url, tries = 3) => nlHas(url) ? nlLoad(url) : ngHas(url) ? ngLoad(url, load0) : load0(ngOld(url), tries);   // 🏛️ nashi_lib: нашият, вписан в кутията на сваления
+const load0b = (url, tries = 3) => nlHas(url) ? nlLoad(url) : ngHas(url) ? ngLoad(url, load0) : load0(ngOld(url), tries);   // 🏛️ nashi_lib: нашият, вписан в кутията на сваления
+const load = (url, tries = 3) => { const u = k2Url(url); return u === url ? load0b(url, tries) : load0b(u, tries).then(k2Prep); };   // 🚚 nashi_kam2: box-truck / mats-* / boat-row-small → нашите (kam2nashi.js), слети по материал (k2Prep)   // 🏛️ nashi_lib: нашият, вписан в кутията на сваления
 ngSetLoader(load0);   // 🏙️ nashi-grad: свалената сграда → наша (същото име)   // повторен опит: GitHub Pages връща 503 няколко минути след пускане — един модел не бива да спира играта на 99%
 // истинските цветни къщи (assets/heavy/houses2, Sketchfab CC-BY) — всяка с отделно „✓ OK“ в Лабораторията (feature = името ѝ); добавят се към HOUSES
 const H2 = ['h2-greyporch', 'h2-brickcabin', 'h2-pink', 'h2-townhouse', 'h2-blue', 'h2-swedish', 'h2-lodge', 'h2-porch'].filter(n => feature(n));
@@ -851,8 +855,8 @@ let europe = null;
   const jobs = [];
   // заводските модели се казват като търговските (building-a…) — пазим ги под 'ind-…'
   // истински храсти, цветя и фонтан (assets/heavy/plants, нормализирани: най-широката страна 1, основа 0) — зад feature('plants-real')
-  if (feature('tokyo-look') || feature('dubai-look') || feature('sg-look')) for (const n of ['jp-narrow', 'jp-trad', 'jp-modern', 'jp-home1', 'jp-home2', 'jp-home3', 'jp-neon']) jobs.push(load(`assets/heavy/asia/${n}.glb`).then(g => { g.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); A[n] = g; prepNightFloors(g.scene, n); }).catch(() => {}));   // 🇯🇵 tokyo-look
-  if (VILLA) jobs.push(load('assets/heavy/houses/dream-villa.glb').then(g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; for (const m of [].concat(o.material)) if (m) { m.metalness = 0; m.roughness = Math.max(m.roughness ?? 1, 0.8); } } }); A['dream-villa'] = g; const reg = () => { try { sizeOf('dream-villa'); g.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.emissiveMap && !m.userData.vlNight) { m.emissive.setRGB(1, 0.62, 0.3); m.emissiveIntensity = 0; m.userData.winK = 3.5; m.userData.vlNight = 1; villaWinWide(m); dayNight.winMats.add(m); } }); villaGlow(g.scene); } catch { setTimeout(reg, 400); } }; reg(); })   /* зарежда се преди dayNight (TDZ) — прозорците и лампите се записват, щом той е готов */.catch(e => console.warn('luxury-villa', e)));   /* размерът — само на къщата (без лампите в градината) */   /* нощем — изпечените прозорци (като тухлените на Ню Йорк) */   // 🏡 luxury-villa: вилата на собственика (Meshy, Темидасофт)
+  if (feature('tokyo-look') || feature('dubai-look') || feature('sg-look')) for (const n of ['jp-narrow', 'jp-trad', 'jp-modern', 'jp-home1', 'jp-home2', 'jp-home3', 'jp-neon']) jobs.push(load(jpnUrl(n)).then(g => { g.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); A[n] = g; if (jpnMark(g.scene, 'yaponia')) atNight(() => jpnNight(g.scene, m => dayNight.winMats.add(m)));   /* 🇯🇵 nashi_jp: нощта — от нощната карта (prepNightFloors прескача нашите) */ prepNightFloors(g.scene, n); }).catch(() => {}));   // 🇯🇵 tokyo-look
+  if (VILLA) jobs.push(load(jpnVillaUrl()).then(g => { jpnMark(g.scene, 'vili');   /* 🏡 nashi_jp: нашата вила vila_lux */ g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; for (const m of [].concat(o.material)) if (m) { m.metalness = 0; m.roughness = Math.max(m.roughness ?? 1, 0.8); } } }); A['dream-villa'] = g; const reg = () => { try { sizeOf('dream-villa'); g.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.emissiveMap && !m.userData.vlNight) { m.emissive.setRGB(1, 0.62, 0.3); m.emissiveIntensity = 0; m.userData.winK = g.scene.userData.nashiGrad ? 1.1 : 3.5; /* 🏡 nashi_jp: нашата нощна карта е цяла (не точици) — по-слабо */ m.userData.vlNight = 1; if (!g.scene.userData.nashiGrad) villaWinWide(m);   /* 🏡 nashi_jp: нашата нощна карта е с големи прозорци — без разширяване */ dayNight.winMats.add(m); } }); villaGlow(g.scene); } catch { setTimeout(reg, 400); } }; reg(); })   /* зарежда се преди dayNight (TDZ) — прозорците и лампите се записват, щом той е готов */.catch(e => console.warn('luxury-villa', e)));   /* размерът — само на къщата (без лампите в градината) */   /* нощем — изпечените прозорци (като тухлените на Ню Йорк) */   // 🏡 luxury-villa: вилата на собственика (Meshy, Темидасофт)
   if (NG_ON) atNight(() => { ngOnMat(m => dayNight.winMats.add(m)); try { ngSetEnv(skyEnvTex()); } catch (e) { console.warn('nashi-grad env', e); } });   // 🏙️ nashi-grad: нощем прозорците; стъклото — небето
   if (NK_ON) jobs.push(loadKashti(load, A).then(() => { atNight(() => dayNight.winMats.add(kashtiMat())); for (const n of H2) if (!A[n]) { const P = kashtaPick(n, 14, 'iztochnoevr'); if (P) A[n] = A[P[0]]; } }));   // 🏡 nashi-kashti: старите имена (маршрути, курорти) → наши къщи
   for (const n of (NK_ON ? [] : H2)) jobs.push(load(`assets/_svaleni/${MH.has(n) ? 'houses3' : 'houses2'}/${n}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); A[n] = g; if (MH.has(n)) { g.scene.userData.mhName = n; if (MH_READY) mhNight(g.scene); else MH_PENDING.push(g.scene); } else prepNightFloors(g.scene, n); }).catch(() => { const i = H2.indexOf(n); if (i >= 0) H2.splice(i, 1); }));   // не се зареди → не се строи
@@ -883,7 +887,7 @@ let europe = null;
   if (feature('wh-mats')) jobs.push(whMatsLoad(load));   // 📦 палети тухли, цимент, дъски, греди, пясък, кашони (assets/heavy/whmat, CC-BY)
   if (feature('yards-real')) for (const k of ['bench', ...(DK2_ON ? [] : ['fence-wood', 'fence-iron', 'fence-cement', 'fence-modern', 'play-swings', 'play-tower', 'play-small'])]) jobs.push(load(`assets/heavy/street/${k}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); A['st-' + k] = g; }).catch(() => {}));   // 🛝 yards-real: пейка, площадки, огради (Sketchfab, CC-BY — assets/heavy/CREDITS.txt)
   if (DK2_ON) jobs.push(loadDekor2(load, A).catch(e => console.warn('nashi_dekor2', e)));   /* 🏗️ nashi_dekor2: огради, площадки, храсти, фонтан (pl-*) — нашите; старите не се теглят */ if (feature('plants-real')) for (const k of DK2_ON ? [] : ['bush-0', 'bush-1', 'bush-2', 'flowers', 'fountain']) jobs.push(load(`assets/heavy/plants/${k}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); A['pl-' + k] = g; if (k === 'fountain' && feature('fountain-water')) fwPrepGLB(g.scene, 'pl-fountain'); }).catch(() => {}));
-  for (const [dir, list] of Object.entries(MODELS)) if (dir !== 'industrial' && dir !== 'construction') for (const n of list) jobs.push(load(patPath(dir, n)).then(g => { patLook(n, g); A[dir === 'industrial' ? 'ind-' + n : n] = g; if (!g.scene.userData.nashiLib && (dir === 'commercial' || dir === 'commercial2' || n === 'building-type-a' || n === 'building-type-b' || n === 'Building_Medium_2_001' || n === 'Building_Small_1')) prepNightFloors(g.scene, n);   /* 🏛️ nashi_lib: нашите светят от атласа */   // Building_Medium_2_001 — Лабораторията → night-nyextra
+  for (const [dir, list] of Object.entries(MODELS)) if (dir !== 'industrial' && dir !== 'construction' && !(HN2_ON && dir === 'people')) for (const n of list) jobs.push(load(patPath(dir, n)).then(g => { patLook(n, g); A[dir === 'industrial' ? 'ind-' + n : n] = g; if (!g.scene.userData.nashiLib && (dir === 'commercial' || dir === 'commercial2' || n === 'building-type-a' || n === 'building-type-b' || n === 'Building_Medium_2_001' || n === 'Building_Small_1')) prepNightFloors(g.scene, n);   /* 🏛️ nashi_lib: нашите светят от атласа */   // Building_Medium_2_001 — Лабораторията → night-nyextra
     if (g.scene.userData.nashiLib) delete SECTIONS[n];   /* 🏛️ nashi_lib: нашият е цял (секциите режат сваления) */ blkSections(n);   /* bld-a-real (55, №10): секциите на building-a (само ако е в SECTIONS) */
     if (n === 'building-type-b') g.scene.traverse(o => { if (o.isMesh && o.material?.name === 'phong1') o.visible = false; }); }));   // бръшлянът на house-b е JPEG без прозрачност → черни петна   // нощем етажите светват (nightfloors.js)
   // истинска строителна техника и коли за трафика (vehmodels.js, Sketchfab)
@@ -1167,7 +1171,7 @@ const nyYellowMax = (() => { const C = new WeakMap(); return b => { if (C.has(b)
 const nySkySize = (b, k, hh) => { const [ax, az] = NYSKY_A[k]; if (NYSKY_SMALL) { const ym = nyYellowMax(b), want = ym > 0 ? Math.min(Math.max(60, b.h), ym * (1.15 + 0.04 * (hh % 6))) : Math.max(60, b.h) * (0.6 + 0.04 * (hh % 6)), fh = Math.min(Math.max(40, want), b.w * 0.97 / ax, b.d * 0.97 / az);   /* пропорциите — винаги (на много тесен парцел и под 40 м) */ return [Math.min(b.w * 0.97, fh * ax), fh, Math.min(b.d * 0.97, fh * az)]; }
   const fh = Math.max(60, b.h) * (0.85 + 0.06 * (hh % 6)); return [Math.min(b.w * 0.97, fh * ax), fh, Math.min(b.d * 0.97, fh * az)]; };
 const itNear = () => { const r = { V: plan2.itV || null, o: { pick: IT_PICK, yaws: [Math.PI / 2, -Math.PI / 2], only: b => b.h >= 8 && b.h <= 18, mix: 0.6 } };
-  if (!plan2.itV) (plan2.itLoad ||= Promise.all(Object.entries(IT_FILES).map(([k, u]) => plan2.models[k] ? 0 : u.startsWith('assets/') ? new GLTFLoader().loadAsync(u) : (ngHas('assets/heavy/' + u) ? ngLoad('assets/heavy/' + u, load0) : new GLTFLoader().loadAsync(ngOld('assets/heavy/' + u))).then(g => { plan2.models[k] = g.scene; }).catch(() => {})))
+  if (!plan2.itV) (plan2.itLoad ||= Promise.all(Object.entries(IT_FILES).map(([k, u]) => plan2.models[k] ? 0 : (u.startsWith('assets/') ? new GLTFLoader().loadAsync(u) : ngHas('assets/heavy/' + u) ? ngLoad('assets/heavy/' + u, load0) : new GLTFLoader().loadAsync(ngOld('assets/heavy/' + u))).then(g => { plan2.models[k] = g.scene; }).catch(() => {}) /* 🏛️ nashi_p3b: .then — и за пълните пътища (преди хващаше само assets/heavy) */))
     .then(() => { plan2.itV = romePrep(plan2.models, m => dayNight.winMats.add(m)); })).then(() => { r.V = plan2.itV; });
   return r; };
 // ⛲ statues (f9): фонтаните и статуите (statues.js) — във всички градове по плана v2; моделите — при първия такъв град (~13 MB), до тогава — без тях
@@ -2014,7 +2018,7 @@ function villaWinWide(m) { const t = m.emissiveMap, im = t && t.image; if (!im |
   x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'lighten'; for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (dx * dx + dy * dy <= r * r + 1) x.drawImage(im, dx, dy, c.width, c.height);
   const n = new THREE.CanvasTexture(c); n.flipY = t.flipY; n.colorSpace = t.colorSpace; n.wrapS = t.wrapS; n.wrapT = t.wrapT; n.channel = t.channel; m.emissiveMap = n; m.needsUpdate = true; }
 function villaGlow(root) {
-  if (root.getObjectByName('villaGlow')) return; const b = new THREE.Box3().setFromObject(root), y0 = b.min.y + 0.004, g = new THREE.Group(); g.name = 'villaGlow';
+  if (root.getObjectByName('villaGlow')) return; const b = jpnVillaBox(new THREE.Box3().setFromObject(root), root), y0 = b.min.y + 0.004, g = new THREE.Group(); g.name = 'villaGlow';   /* 🏡 nashi_jp: нашата е в метри — строи се в старите мерки, после × b.s */
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; { const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#fff'); gr.addColorStop(0.4, '#8a8a8a'); gr.addColorStop(1, '#000'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }
   const tx = new THREE.CanvasTexture(cv), mk = (col, k, add) => { const m = new THREE.MeshStandardMaterial({ color: add ? 0x000000 : 0x2a2622, emissive: col, emissiveMap: add ? tx : null, emissiveIntensity: 0, roughness: 0.8, ...(add ? { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } : {}) }); m.userData.winK = k; dayNight.winMats.add(m); return m; };
   const poolM = mk(0xffb468, 1.15, true), headM = mk(0xffd9a0, 4, false), postM = new THREE.MeshStandardMaterial({ color: 0x2b2a28, roughness: 0.6, metalness: 0.3 });
@@ -2027,7 +2031,7 @@ function villaGlow(root) {
   const pg = new THREE.CylinderGeometry(0.006, 0.008, 0.075, 6).translate(0, 0.0375, 0), hg = new THREE.SphereGeometry(0.016, 8, 6), spots = [], m2 = 0.22;
   for (const t of [0.15, 0.5, 0.85]) { spots.push([b.min.x + t * W, zf + m2], [b.min.x + t * W, b.min.z - m2]); } for (const t of [0.3, 0.7]) { const D = b.max.z - b.min.z; spots.push([b.min.x - m2, b.min.z + t * D], [b.max.x + m2, b.min.z + t * D]); }
   for (const [x, z] of spots) { const p = new THREE.Mesh(pg, postM); p.position.set(x, y0, z); g.add(p); const h = new THREE.Mesh(hg, headM); h.position.set(x, y0 + 0.082, z); g.add(h); pool(x, z, 0.16); }   // градинските лампи
-  g.traverse(o => { if (o.isMesh) o.castShadow = false; }); root.add(g);
+  g.traverse(o => { if (o.isMesh) o.castShadow = false; }); g.scale.setScalar(b.s || 1); root.add(g);
 }
 function villaCoast(P) {
   if (!VILLA || !A['dream-villa'] || !P || !P.waterAt || !SEASIDE.includes(S.cityId) || city.villas) return; city.villas = [];
@@ -3501,6 +3505,12 @@ const fires = createFires({ S: () => S, group: () => city.group, lots: () => cit
   rebuild: lot => { if (lot.obj) city.group.remove(lot.obj); const b = (S.built || []).find(x => x.lot === lot.id); placeBuilding(lot, b ? b.model : lot.built, b ? b.rot || 0 : lot.rot || 0); } });
 // 🏚️ fire-ruins: фоновата сграда, изгоряла при градски пожар — скрита и сменена с руина за няколко дни (fireruins.js)
 const blkRuins = createBlockRuins({ S: () => S, cityId: () => S.cityId, day: () => S.day + S.dayT / DAY_SEC, group: () => city.group, pv: () => city.planView, toast: (...a) => toast(...a), fly: (x, z) => flyTo({ x, z }), save: () => save() });
+// 🌍 quake: земетресението (quake.js) — без флага нищо не прави (празни функции)
+const quake = createQuake({ S: () => S, cityId: () => S && S.cityId, cityName: id => cityById(id || S.cityId)?.nm || id, day: () => S.day + S.dayT / DAY_SEC, pv: () => city.planView, lots: () => city.lots, hq: () => city.hq, group: () => city.group,
+  toast: (...a) => toast(...a), modal: (...a) => modal(...a), fly: (x, z) => flyTo({ x, z }), save: () => save(), econ: () => econ, crews: () => units.filter(u => u.type === 'crew').length, lv: () => S?.dev?.lv || 1,
+  Sound, muted: () => Sound.muted, target: () => controls.target, addXp: n => dev.add(n), addRep: d => { S.rep = Math.max(0, Math.min(5, S.rep + d)); }, region: () => NA_IDS.has(S.cityId) ? 'us' : 'eu',
+  scene: () => scene, model, has: n => !!A[n], route: emRoute, point: () => roadPoint(), cam: () => camera.position,
+  hour: () => (todF() * 24 + 6) % 24, hpd: () => 24 / CYCLE_DAYS });   // часовникът горе (денонощието — CYCLE_DAYS игрови дни)   // 🚓🚒🚑 градските служби след труса (quake.js svTick) — колите от града, по улиците
 // 👻 ghost-hunt (собственикът, 01.11: „Ловци на духове“ — САМО наша пародия, без чуждите марки): пожарната в Ню Йорк, нощем — сиянието, лъчът и колата
 const ghostHunt = feature('ghost-hunt') ? createGhostHunt({ scene, S: () => S, pv: () => city.planView, hour: () => ((todF() * 24) + 6) % 24, night: () => dayNight.night, roadRoute: (x0, z0, x1, z1) => roadRoute(x0, z0, x1, z1), roadPoint: () => roadPoint(), toast: (...a) => toast(...a), pop: (k, c, s) => showEventPop(k, c, s), save: () => save() }) : null;
 // 🛸 ufo-vegas (собственикът, 01.11: НЛО — „скрита изненада“, от списъка „НЛО над Розуел“; Розуел го няма → Лас Вегас, до Зона 51): рядко, в ясна нощ, лъч до земята и изчезва
@@ -3508,13 +3518,13 @@ const ufo = feature('ufo-vegas') ? createUfo({ scene, camera, Sound, S: () => S,
 // 🐉 nessie (собственикът, 01.11: „за Лох Нес — да го анимираме и да го сложим където прецениш“; одобрено в Blender): рядко, в мъгла/облачно сутрин, във водата до града
 const nessieFx = feature('nessie') ? createNessie({ scene, S: () => S, cityId: () => S && S.cityId, water: (x, z) => { const P = city.plan; return !!(P && P.waterAt && P.waterAt(x, z)); }, center: () => city.hq ? [city.hq.x, city.hq.z] : [0, 0], hour: () => ((todF() * 24) + 6) % 24, fog: () => ['fog', 'cloudy', 'rain'].includes(weather.kind), toast: (...a) => toast(...a), pop: (k, c, s2) => showEventPop(k, c, s2), save: () => save() }) : null;
 // 🎄 xmas-convoy (собственикът, 01.11: „на 25 декември да пуснем коледните камиони по улиците — като изненада, само веднъж“): НАШ керван, без чуждата марка
-const xmasConvoy = feature('xmas-convoy') ? createXmasConvoy({ scene, S: () => S, hour: () => ((todF() * 24) + 6) % 24, night: () => dayNight.night, roadRoute: (x0, z0, x1, z1) => roadRoute(x0, z0, x1, z1), roadPoint: () => roadPoint(), center: () => city.hq ? [city.hq.x, city.hq.z] : [0, 0], toast: (...a) => toast(...a), pop: (k, c, s2) => showEventPop(k, c, s2), save: () => save() }) : null;
+const xmasConvoy = feature('xmas-convoy') ? createXmasConvoy({ scene, S: () => S, hour: () => ((todF() * 24) + 6) % 24, night: () => dayNight.night, roadRoute: (x0, z0, x1, z1) => roadRoute(x0, z0, x1, z1), roadPoint: () => roadPoint(), center: () => city.hq ? [city.hq.x, city.hq.z] : [0, 0], toast: (...a) => toast(...a), pop: (k, c, s2) => showEventPop(k, c, s2), save: () => save(), en: () => !!S && isForeign(S.cityId) }) : null;   /* en — koleden_us26 „Merry Christmas“ в чуждите градове */
 // 🎄 xmas-plovdiv (потребителят, 02.11: „камионите в Пловдив по централния булевард — сняг отвсякъде и като минават сградите да се осветяват“;
 // „без значение къде си — да те пуска в Пловдив да го видиш; да вали много сняг“): на 25 декември (датата на компютъра), вечерта (19:30–23:30 ч), веднъж
 // в годината — играта спира, отиваме в Пловдив (и ако няма филиал там — само на гости), шоуто тече, после се връщаме в града, откъдето сме тръгнали.
 const XMAS_PLV = 'plovdiv';
 const xmasShow = feature('xmas-plovdiv') ? createXmasShow({ scene, camera, Sound, song: 'assets/music/xmas-show.mp3', cityGroup: () => city.group, plan: () => city.plan,
-  setCam: (px, py, pz, tx, ty, tz) => { camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); camera.lookAt(tx, ty, tz); }, onEnd: sk => xmasShowEnd(sk) }) : null;
+  setCam: (px, py, pz, tx, ty, tz) => { camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); camera.lookAt(tx, ty, tz); }, onEnd: sk => xmasShowEnd(sk), en: () => !!S && isForeign(S.cityId) }) : null;
 let xmasShowT = 3, xmasHid = [];
 function xmasShowTick(rdt) {
   if (!xmasShow || !S) return; if (xmasShow.busy) { xmasShow.update(rdt, camera); xmasShowT -= rdt; if (xmasShowT <= 0 && city.group) { xmasShowT = 1; city.group.traverse(o => { if ((o.isSprite || o.userData.lm) && o.visible) { o.visible = false; xmasHid.push(o); } }); } return; }   // и новите надписи (появяват се, щом моделът се зареди)
@@ -3793,6 +3803,7 @@ function ovTick(dt) { if (!OVR || !ovOn() || !city.group) return; if ((ovT -= dt
 let INSP = null, inspRoot = null;
 // 🔊 sfx-batch2 (T1): източниците около камерата за sfx2.js (трамваи, депо, магистрала, боклукчийски камион, пътна помощ, бензиностанции, мотори, време, море)
 const SFX2 = feature('sfx-batch2') ? createSfx2(Sound) : null; let sfx2Err = 0;
+Sound.cam3 = { camera, target: controls.target };   // 🔊 sfx-batch3 (sfx3.js): камерата на града — по нея се смята силата на записаните звуци (струи, НЛО, керван, разчистване)
 function sfx2Src(tg, zoom, speed) {
   const o = tr2G ? tr2G.position : { x: 0, z: 0 }, P = city.plan;
   if (cityHw && !cityHw.sfxBox) { const b = new THREE.Box3().setFromObject(cityHw.g); cityHw.sfxBox = [b.min.x, b.min.z, b.max.x, b.max.z]; }
@@ -3965,7 +3976,8 @@ function fbBody() {
 }
 function makePed() {
   loadPeds();
-  const real = pedReal.length > 0, src = real ? pick(pedReal) : (A.farmer || A.worker_male_alt);   // само истински хора (старите — докато се заредят)
+  const real = pedReal.length > 0; if (!real && HN2_ON) return;   // 👷 nashi_hora2: без Kenney резервата (farmer / worker_male_alt не се теглят) — минувачите идват, щом нашите (hnPeds) се заредят
+  const src = real ? pick(pedReal) : (A.farmer || A.worker_male_alt);   // само истински хора (старите — докато се заредят)
   const m = cloneSkinned(src.scene);
   m.scale.setScalar(real ? src.k * rand(0.94, 1.06) : rand(1.05, 1.2));
   // различни дрехи: оцветяваме наситените (нетелесни) материали
@@ -4014,14 +4026,14 @@ function addStanders() {
   if (city.plan) { const l = pick(city.lots); if (!l) return; const q = lotPt(l, rand(-4, 4), l.d / 2 + 1.2); cx = q.x; cz = q.z; }   // в плана — на тротоара пред парцел   /* няма парцели (градът не се е построил) — без грешка всеки кадър */
   const live = pedReal.length && pedClips.length;   // истински хора: на групичка говорят, сами — по телефона, пушат, оглеждат се
   for (let k = 0; k < n; k++) {
-    const a = k / n * Math.PI * 2 + Math.random(), r = n > 1 ? 0.8 : 0;
+    const a = k / n * Math.PI * 2 + Math.random(), r = n > 1 ? (HN_ON && n === 2 ? 0.6 : 0.8) : 0;   /* 🗣️ nashi_hora: двойката говори на 1,2 м */
     let m;
     if (live) {
       const src = pick(pedReal); m = cloneSkinned(src.scene); m.scale.setScalar(src.k * rand(0.94, 1.06));
       m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
       const fem = src.animations.some(c => /Female/.test(c.name)), want = n > 1 ? ['Talk_General', 'Talk_Arguing', 'Waving', 'Talk_General'] : [fem ? 'Phone_Talk_F' : 'Phone_Talk_M', 'Smoking', 'Look_Around'];
-      const clip = pedClips.find(c => c.name === pick(want)) || pedClips[0], mixer = new THREE.AnimationMixer(m);
-      mixer.clipAction(clip).play(); mixer.update(Math.random() * clip.duration); standMix.push(mixer); m.userData.mixer = mixer;
+      const clip = pedClips.find(c => c.name === (HN_ON && n === 2 ? 'Talk_General' : pick(want))) || pedClips[0], mixer = new THREE.AnimationMixer(m);
+      mixer.clipAction(clip).play(); mixer.update(HN_ON && n === 2 ? k * 2.5 : Math.random() * clip.duration);   /* 🗣️ двойката: нашият talk, вторият с 2,5 s отместване (не жестикулират заедно) */ standMix.push(mixer); m.userData.mixer = mixer;
     } else m = model(pick(kinds), rand(1.85, 2.1));
     m.position.set(cx + Math.cos(a) * r, 0.05, cz + Math.sin(a) * r);
     m.rotation.y = n > 1 ? Math.atan2(cx - m.position.x, cz - m.position.z) : Math.random() * 6;   // в групичка се гледат един друг
@@ -4362,7 +4374,7 @@ function updateSite(p, t) {
 const SITEMERGE = feature('site-merge'), GROWHINT = feature('grow-hint'), FINEARN = feature('fin-earned'), GIFTSON = feature('city-gifts');
 const WORK_CLIPS = ['Interact', 'Punch_Right', 'Sword_Slash', 'Interact'];
 function makeWorker(g) {
-  const n2 = HN2_ON && A['hn2-site-' + (Math.random() < 0.6 ? 0 : 1)], src = n2 || A[Math.random() < 0.6 ? 'worker_male' : 'worker_male_alt'];   // 👷 nashi_hora2: нашите работници (каска, жилетка; чук в ръката)
+  const n2 = HN2_ON && (A['hn2-site-' + (Math.random() < 0.6 ? 0 : 1)] || A['hn2-site-0'] || A['hn2-site-1']); if (HN2_ON && !n2) return null;   /* 👷 nashi_hora2: само нашите (worker_male* не се теглят) */ const src = n2 || A[Math.random() < 0.6 ? 'worker_male' : 'worker_male_alt'];   // 👷 nashi_hora2: нашите работници (каска, жилетка; чук в ръката)
   if (SITEMERGE && !n2) try { bakeWorker(src.scene); } catch (e) { console.warn('site-merge', e); }   // ⚡ site-merge: едноцветните части на работника → един материал (13 → 1–2 рисувания)
   const m = cloneSkinned(src.scene);
   m.scale.setScalar(n2 ? n2.k * rand(0.95, 1.04) : 1.15); const role = n2 ? hn2SiteRole(m) : null;   // 👷 nashi_hora2: чук / ⛏️ лопата / 🛒 количка
@@ -4385,7 +4397,7 @@ function updateWorkers(p, dt) {
   v.workers = v.workers || [];
   const crews = units.filter(u => u.proj === p && u.type === 'crew' && u.state === 'working').length;
   const want = Math.min(9, crews * 3);
-  while (v.workers.length < want) v.workers.push(makeWorker(v.g));
+  while (v.workers.length < want) { const w = makeWorker(v.g); if (!w) break; v.workers.push(w); }   // null — нашите още се зареждат
   while (v.workers.length > want) { const w = v.workers.pop(); v.g.remove(w.m); freeSkin(w.m); }
   const top = p.stage === 1 ? 0.05 + p.prog * 0.6 : p.stage >= 2 ? 0.65 : 0.05;
   for (const w of v.workers) {
@@ -14226,10 +14238,11 @@ function frame() {
     updateParked();
     if (feature('fire-seq')) fires.update(dt / DAY_SEC);
     if (feature('fire-ruins')) blkRuins.update(dt / DAY_SEC);   // игрово време: на пауза (dt = 0) всичко спира
+    quake.update(dt / DAY_SEC, rdt);   // 🌍 quake
     if (nessieFx) nessieFx.update(dt);   // 🐉 nessie
     if (sherlockFx) sherlockFx.update(rdt, dt > 0);   // 🕵️ sherlock
     if (draculaFx) draculaFx.update(rdt, dt > 0);   // 🦇 dracula: в реално време (и на пауза — шоуто тече; чакането — само в игра)
-    if (xmasConvoy && !xmasShow) xmasConvoy.update(dt > 0 ? rdt : 0);   // 🎄 xmas-convoy: в реално време (на пауза стои)
+    if (xmasConvoy) { if (xmasShow && (xmasShow.busy || (S && S.xmasShow && S.xmasShow.st !== 'done'))) { if (xmasConvoy.busy) xmasConvoy.stop(); } else xmasConvoy.update(dt > 0 ? rdt : 0); }   // 🎄 xmas-convoy: в реално време (на пауза стои); докато шоуто в Пловдив тече или предстои — керванът спира (беше `!xmasShow` — с включеното xmas-plovdiv керванът изобщо не тръгваше)
     if (holoTick && (holoTick.n = (holoTick.n || 0) + 1) % 15 === 0) holoTick();   // 📜 holo-history
     if (ghostHunt) ghostHunt.update(dt, dt > 0);   // 👻 ghost-hunt: само в Ню Йорк (иначе — нищо)
     if (kongo) kongo.update(rdt, dt > 0);   // 🦍 kongo: реално време (на пауза — застива)
@@ -14313,7 +14326,9 @@ function frame() {
   perf.lap('prep');
   if (city.distG) distLabelsTick(onMap);   // districts: надписите — от средна височина, леко появяване и изчезване
   if (mtnBg) mtnBg.update(camera, scene.fog && scene.fog.color);   // mtn-backdrop: пръстенът — около камерата
+  quake.shake(camera, rdt);   // 🌍 quake: клатенето — само за рисуването (връща се веднага след него)
   if (postFx && !window.__pfxOff && !onMap && S && gfx().post && (!gfxWeakGpu() || (gfxOwn() || {}).post)) postFx.render(); else renderer.render(scene, camera);   // 🎨 post-fx: Средно и Високо (⚙️ Подробно — включва/изключва); вградените видеокарти — само ако играчът го избере
+  quake.unshake(camera);
   perf.lap('render');
 }
 
@@ -14436,6 +14451,8 @@ if (AUTOTEST) {
   setSpeed(1);
   // достъп за headless тестовете
   window.__dbg = {
+    quake(mag = 6.2, cityId) { return quake.dbg(mag, cityId); },   // 🌍 quake (?quake=1): трус веднага (сила, градът — по подразбиране текущият)
+    quakeLook() { showMap(false); return quake.look(); },   // 🌍 камерата към епицентъра
     abufs() {   /* кои ArrayBuffer-и държат геометриите: уникални буфери по размер и дял от тях, използван от атрибутите */
       const B = new Map(); const add = (arr, own) => { const b = arr.buffer; const e = B.get(b) || { size: b.byteLength, used: 0, n: 0, own: new Set() }; e.used += arr.byteLength; e.n++; e.own.add(own); B.set(b, e); };
       const walk = (root, own) => root.traverse(o => { const g = o.geometry; if (!g) return; for (const k in g.attributes) { const a = g.attributes[k]; add(a.isInterleavedBufferAttribute ? a.data.array : a.array, own); } if (g.index) add(g.index.array, own); if (o.isInstancedMesh) add(o.instanceMatrix.array, own); });
@@ -15002,6 +15019,7 @@ if (AUTOTEST) {
       if (!A[n]) return 'няма модел'; const l = city.skyLot || (city.skyLot = city.lots.filter(x => !x.built && !x.busy && x !== city.hq && lotMaxW(x) * 1.1 >= skyNeed(n)).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0]);   /* парцел, на който кулата влиза (иначе skyFit я сменя) — най-близо до центъра */ if (!l) return null;
       if (!l.obj) { placeBuilding(l, n, lotRot(l)); l.busy = 'sky'; }   /* с лицето към улицата — като поръчките */ showMap(false); $('panel')?.classList.add('hidden'); this.time(hr ?? (night ? 22 : 13)); S.wxLock = wx; weather.set(wx); fly = null;
       const b = new THREE.Box3().setFromObject(l.obj), s = b.getSize(new THREE.Vector3()); this.camAt(l.x + s.y * 0.75 * d, s.y * 0.45 * d, l.z + s.y * 0.95 * d, l.x, s.y * 0.42, l.z); return { lot: l.id, lotWD: [Math.round(l.w), Math.round(l.d)], size: s.toArray().map(v => Math.round(v)), src: l.obj.userData.src }; },
+    jpLook(n = 'jp-narrow', night = false, k = 1) { const r = this.bldALook(k, n); if (!r) return null; jpNeon(city.bldA.children[0], { zone: 'center', id: r.lot }); showMap(false); $('panel')?.classList.add('hidden'); this.time(night ? 22 : 13); r.url = A[n].scene.userData.url; r.ours = A[n].scene.userData.nashiGrad || null; return r; },   // 🇯🇵 nashi_jp: японската сграда n с неоновите табели (като в центъра), ден/нощ
     bldALook(k = 1, n = 'building-a') {   // 🧱 №10 (55, bld-a-real / bld-ef-real): сградата n (building-a/e/f) на свободен парцел — в истинска височина; червеният куб — човек 1,8 м
       const l = city.lots.filter(x => !x.built && !x.busy && x !== city.hq && !x.plan)[k] || city.lots.find(x => !x.built && !x.busy && x !== city.hq); if (!l || !A[n]) return null;
       if (city.bldA) city.group.remove(city.bldA); const G = city.bldA = new THREE.Group(), o = model(n, fitScale(n, SHOP_FIT) * lotK(l)); realHeight(o, n, l.plan ? Math.min(l.w, l.d) - 1.5 : 15 * lotK(l));

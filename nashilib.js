@@ -17,8 +17,8 @@ import { dnDress } from './darvetanashi.js';
 
 export const NL_ON = new URLSearchParams(location.search).get('nashi_lib') !== '0';
 // небостъргачите: етажите на нашите са в атласа (neboster.json floors) — в играта ръстът е етажите × 3,5 м (до границата на квартала, game.js nlSkyH);
-// ?nl_sky=0 — ръстът на старите (realH: 30–90 м по поръчката — етажите излизат по 1–2 м)
-export const NL_SKY = NL_ON && new URLSearchParams(location.search).get('nl_sky') !== '0';
+// ПО ПОДРАЗБИРАНЕ (избор на потребителя 14.12): ръстът на старите (realH: 30–90 м по поръчката, гъсти етажи); ?nl_sky=1 — истински етажи ×3,5 м с таван по квартал
+export const NL_SKY = NL_ON && new URLSearchParams(location.search).get('nl_sky') === '1';
 const NEB_FL = { neb_zlato: 38, neb_toplo: 52, neb_violet: 52, neb_srebro: 52, neb_sin: 48 };
 const N = 'assets/nashi/';
 const GL = new GLTFLoader(); GL.setMeshoptDecoder(MeshoptDecoder);

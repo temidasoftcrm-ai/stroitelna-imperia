@@ -15,6 +15,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 const Q = new URLSearchParams(location.search);
 export const HN_ON = Q.get('nashi_hora') !== '0';   // ТОП 14.12 (143941_q) — по подразбиране
 const BASE = new URL('./assets/nashi/hora/', import.meta.url).href;
+const BASE2 = new URL('./assets/nashi/hora2/', import.meta.url).href;   // 🚬 клиповете talk/smoke + цигарата (ТОП 14.12, hora_si/klipove_pesh_v1)
 // [име, жена, ръст с обувките (м) — от .json на аватара]; възрастни 8 + 8 (с двама тийнейджъри), децата — отделно (училищният автобус)
 const ADULTS = [['avatar_m_22_09', 0, 1.838], ['avatar_v2_m_26', 0, 1.857], ['avatar_m_30', 0, 1.806], ['avatar_m_36_17', 0, 1.909], ['avatar_m_40_19', 0, 1.797],
   ['avatar_m_45', 0, 1.88], ['avatar_m_55_23', 0, 1.839], ['avatar_m_17_05', 0, 1.809],
@@ -32,11 +33,25 @@ const fit = h => h > 1.82 ? 1.82 / h + (h - 1.82) / h * 0.4 : 1;   // 1,91 м �
 const ROLE = { idle: ['Ped_Idle', 'Idle', 'Idle_Standing', 'Idle_Breathing'], idle_phone: ['Phone_Talk_M', 'Phone_Talk_F'], idle_arms_crossed: ['Talk_General', 'Agree_Yes'],
   idle_impatient: ['Talk_Arguing'], idle_tired: ['Smoking'], idle_look_around: ['Look_Around'], wave: ['Waving'], sit_idle: ['Sit_Breathing', 'Sit_Table_Idle'] };
 
-let ldr = null, animP = null, pedP = null, kidP = null;
+let ldr = null, animP = null, pedP = null, kidP = null, cig = null;
+// 🚬 котвата на цигарата (kotvi.cigara, родител mixamorigRightHand); при по-ниските/жените филтърът отива встрани от устата → малко отместване по ръст
+const CIG = 'cigara_kotva', CIG_Q = [0.468638, 0.493283, 0.542527, -0.492661], CIG_S = 0.9816;
+function addCig(scene, h) {
+  const hand = cig && scene.getObjectByName('mixamorigRightHand'); if (!hand) return;
+  const k = new THREE.Object3D(); k.name = CIG; const f = Math.min(1, Math.max(0, (1.84 - h) / 0.14));   /* при 1,67–1,70 м (жените) филтърът беше ~3,5 см под устата (мерено спрямо главата при вдишването) → нагоре по ръст */
+  k.position.set(0.00746 + 0.003 * f, 0.12075 + 0.035 * f, 0.02501 + 0.019 * f); k.quaternion.fromArray(CIG_Q);
+  k.add(cig.clone(true));   /* възелът — със своя TRS (деквантуването на KHR_mesh_quantization) */ k.scale.setScalar(0); hand.add(k);   // мащаб 0 → видима само в smoke (пистата cigara_kotva.scale)
+}
 const loader = () => ldr || (ldr = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));
 function base() {
-  return animP || (animP = loader().loadAsync(BASE + 'animacii_hora.glb').then(g => {
+  const opt = u => loader().loadAsync(u).catch(e => { console.warn('nashi_hora', u, e && e.message); return null; });
+  return animP || (animP = Promise.all([loader().loadAsync(BASE + 'animacii_hora.glb'), opt(BASE2 + 'klipove/klipove_pesh_v1.glb'), opt(BASE2 + 'predmeti/cigara.glb')]).then(([g, kp, cg]) => {
     const by = {}; for (const c of g.animations) by[c.name] = c;
+    // 🗣️🚬 нашите talk (5 s) и smoke (7 s) вместо заместителите arms_crossed / tired; smoke показва цигарата (котвата е с мащаб 0 извън клипа)
+    const P = {}; if (kp) for (const c of kp.animations) P[c.name] = c;
+    if (P.talk) by.idle_arms_crossed = P.talk;
+    if (P.smoke && cg) { cig = cg.scene.getObjectByName('cigara') || cg.scene; cig.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
+      by.idle_tired = new THREE.AnimationClip('smoke', P.smoke.duration, [...P.smoke.tracks, new THREE.VectorKeyframeTrack(CIG + '.scale', [0], [CIG_S, CIG_S, CIG_S])]); }
     if (by.walk) by.walk = new THREE.AnimationClip('walk', by.walk.duration * WALK_K, by.walk.tracks.map(t => t.clone().scale(WALK_K)));
     const extra = []; for (const [k, names] of Object.entries(ROLE)) if (by[k]) for (const n of names) extra.push(new THREE.AnimationClip(n, by[k].duration, by[k].tracks));
     return { by, extra };
@@ -44,19 +59,20 @@ function base() {
 }
 // клиповете само за нашите хора (вместо peds-anims.glb): { animations: [...] } с Mixamo имената
 export const hnAnims = () => base().then(b => ({ animations: b.extra, nashi: true }));
-function one([nm, fem, h], b) {
+function one([nm, fem, h], b, kid) {
   return loader().loadAsync(BASE + nm + '_lod1.glb').then(g => {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     const walk = new THREE.AnimationClip(fem ? 'Ped_Walk_Female' : 'Ped_Walk_Brief', b.by.walk.duration, b.by.walk.tracks), idle = new THREE.AnimationClip('Ped_Idle', b.by.idle.duration, b.by.idle.tracks);
     g.animations = [walk, idle]; g.nashi = true; g.fem = !!fem; g.hm = h; g.k = HN_K * fit(h); g.name = nm;
     g.clips = { Walk: walk }; for (const c of [walk, idle, ...b.extra]) g.clips[c.name] = c;
+    if (kid) g.clips.Smoking = idle; else addCig(g.scene, h);   // децата не пушат
     return g;
   }).catch(e => { console.warn('nashi_hora', nm, e && e.message); return null; });
 }
-const many = L => base().then(b => Promise.all(L.map(a => one(a, b)))).then(a => a.filter(Boolean)).catch(e => { console.warn('nashi_hora', e && e.message); return []; });
+const many = (L, kid) => base().then(b => Promise.all(L.map(a => one(a, b, kid)))).then(a => a.filter(Boolean)).catch(e => { console.warn('nashi_hora', e && e.message); return []; });
 // всички възрастни (Promise<[gltf]>) — веднъж; децата — отделно
 export const hnPeds = () => pedP || (pedP = many(ADULTS));
-export const hnKids = () => kidP || (kidP = many(KIDS));
+export const hnKids = () => kidP || (kidP = many(KIDS, 1));
 // клип по старото име за НАШ човек: точно име → ходене (/Walk/) → седнал (/^Sit/) → стоене; никога Mixamo (другият риг)
 export function hnClip(src, n) {
   const C = src.clips; if (!n) return C.Ped_Idle;

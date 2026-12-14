@@ -14,6 +14,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { NG_T5, ngHas, ngLoad, ngOld, ngLoadNamed } from './nashigrad.js';   // 🏙️ nashi-grad
 import { znUrl, znLoader, znStadMat, znStadNight } from './zalinashi.js';   // 🏟️ nashi_zali: нашите стадиони (Барселона, Берлин + световното), meshopt
 import { makePlane, airTowerModel } from './airport.js';
+import { P3B_METRO } from './p3bnashi.js';   // 🚇 nashi_p3b (ТОП 14.12, по подразбиране; ?nashi_p3b=0): входът на метрото — нашият metro_vhod
 
 const mat = (c, r = 0.8, m = 0, e) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...(e ? { emissive: e, emissiveIntensity: 0 } : {}) });
 const box = (w, h, d, m, x, y, z, g) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
@@ -203,7 +204,8 @@ export function buildMetro(group, deps, opts = {}) {
   for (const [x, z] of [[-11, -2], [11, -2], [2, 11], [-4, 11], [11, -11]]) { cyl(0.22, 0.28, 1.6, mat(0x6b4a2b), x, 0.8, z, done, 6); const c = new THREE.Mesh(new THREE.SphereGeometry(1.3, 10, 8), mat(0x3f8f3a)); c.position.set(x, 2.6, z); c.castShadow = true; done.add(c); }
   const body = new THREE.Group(); body.position.set(0, 0.1, -1); done.add(body);
   let alive = true;
-  placeGlb('assets/heavy/metro/entrance.glb', body, 10, { keepY: true, skip: /^Ground/, alive: () => alive });
+  const vhodM = new Set();   // 🚇 nashi_p3b: материалите на нашия вход (нощната карта — табелите, таванът на навеса, шахтата)
+  placeGlb(P3B_METRO || 'assets/heavy/metro/entrance.glb', body, 10 /* нашият е 9,3 м → ×1,07 */, { keepY: true, skip: /^Ground/, alive: () => alive, each: P3B_METRO ? m => { for (const mt of [].concat(m.material)) if (mt && mt.emissiveMap) { mt.emissive.setRGB(1, 1, 1); mt.emissiveIntensity = 0; vhodM.add(mt); } } : null });
   const sign = deps.label ? deps.label(opts.sign || '🚇 МЕТРО', '#ffe9a8', 16) : null;
   if (sign) { sign.position.set(0, 12, 0); g.add(sign); }
   let prog = -1;
@@ -212,7 +214,7 @@ export function buildMetro(group, deps, opts = {}) {
     if (sign) sign.visible = p >= 1; done.visible = p >= 1; site.show(p < 1); work.visible = p < 1;
     tbm.position.x = -2 + Math.min(1, p) * 3;   // машината „влиза“ в тунела
   }
-  function update(t, night = 0) { site.glow(0.05 + 0.5 * night); red.emissiveIntensity = 0.15 + 0.9 * night; white.emissiveIntensity = 0.1 + 0.9 * night; if (prog < 1) head.rotation.y = t * 1.5; }
+  function update(t, night = 0) { site.glow(0.05 + 0.5 * night); red.emissiveIntensity = 0.15 + 0.9 * night; white.emissiveIntensity = 0.1 + 0.9 * night; for (const mt of vhodM) mt.emissiveIntensity = 0.15 + 1.2 * night; if (prog < 1) head.rotation.y = t * 1.5; }
   setProg(opts.prog ?? 0);
   return { group: g, setProg, update, dispose: () => { alive = false; group.remove(g); } };
 }

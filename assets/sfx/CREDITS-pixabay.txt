@@ -70,3 +70,14 @@ port-crane-3.mp3 — „crane“ (freesound_community, Pixabay, sound 52142), Pi
 port-container-1.mp3 — „metal container rumble“ (audiopapkin, Pixabay, sound 325675), Pixabay Content License — тракане на контейнер на кея (city-snd3, citysnd3.js). 0–3 s, плавно заглъхване, −21 LUFS, моно 80 kbps.
 port-container-2.mp3 — „metal container rumble“ (audiopapkin, Pixabay, sound 325675), Pixabay Content License — тракане на контейнер на кея (city-snd3, citysnd3.js). 7,6–10,4 s, плавно заглъхване, −21 LUFS, моно 80 kbps.
 port-container-3.mp3 — „metal container rumble“ (audiopapkin, Pixabay, sound 325675), Pixabay Content License — тракане на контейнер на кея (city-snd3, citysnd3.js). 16,6–19,6 s, плавно заглъхване, −21 LUFS, моно 80 kbps.
+quake-rumble.mp3 — „Earthquake loop“ (freesound_community, Pixabay, sound 64704), Pixabay Content License. Първите 12 s, моно 80k, затихване 10–12 s — тътенът при труса.
+quake-hit.mp3 — „Earthquake Rumble & Cracking“ (themediaguy, Pixabay, sound 379298), Pixabay Content License. Моно 96k — срутването на сграда.
+quake-dog.mp3 — „dog bark sound“ (dragon-studio, Pixabay, sound 450454), Pixabay Content License — спасителното куче.
+quake-breaker.mp3 — „jackhammer“ (spinopel, Pixabay, sound 429818), Pixabay Content License — 8 s — хидравличният чук при разчистването.
+quake-excavator.mp3 — „bulldozer excavator working“ (freesound_community, Pixabay, sound 27367), Pixabay Content License — 12 s от 5-та секунда — багерът.
+light-generator.mp3 — „diesel generator“ (spinopel, Pixabay, sound 381914), Pixabay Content License — генераторът на осветителната кула.
+fire-hose.mp3 — „co2 water jet“ (freesound_community, Pixabay, sound 39168), Pixabay Content License — 8 s — струята на маркуча/стълбата.
+ufo-hum.mp3 — „spaceship“ (freesound_community, Pixabay, sound 70995), Pixabay Content License — 12 s — НЛО-то във Вегас.
+xmas-bells.mp3 — „sleigh bells“ (Pixabay, sound 272151), Pixabay Content License — коледният керван.
+xmas-horn.mp3 — „truck signal“ (Pixabay, sound 298077), Pixabay Content License — клаксонът на коледния камион.
+boat-motor.mp3 — „motorboat idle“ (Pixabay, sound 191142), Pixabay Content License — 10 s — спасителните лодки.

@@ -25,11 +25,12 @@ const ren = (n, c, k = 1) => new THREE.AnimationClip(n, c.duration * k, k === 1 
 // ---- 👷 работниците (индустриалната зона): worker-build → rabotnik_m_34, worker-hivis → rabotnichka_z_29.
 // Кодът (factory.js, game.js) приема, че моделите гледат към −z → нашият (+Z) е завъртян на π вътре в обвивка.
 // Клиповете са със същите имена (walk, idle, work, carry; + carry_idle, pick_up, put_down); ходенето ускорено ×1/0,8 (~1,2 м/с — като скоростите в двора).
+const HN2_V2 = { rabotnichka_z_29: '_v2' };   // 👷‍♀️ v2 (ТОП 14.12): лентата на жилетката без зигзаг
 export const HN2_WORKER = { 'worker-build': 'rabotnik_m_34', 'worker-hivis': 'rabotnichka_z_29' };
 const wP = {};
 export function hn2Worker(k) {
   const nm = HN2_WORKER[k]; if (!nm) return Promise.reject(new Error('nashi_hora2: няма работник ' + k));
-  return wP[k] || (wP[k] = hn2Loader().loadAsync(HN2_BASE + 'rabotnici/' + nm + '_lod1.glb').then(g => {
+  return wP[k] || (wP[k] = hn2Loader().loadAsync(HN2_BASE + 'rabotnici/' + nm + (HN2_V2[nm] || '') + '_lod1.glb').then(g => {
     prep(g.scene); g.scene.rotation.y = Math.PI; const w = new THREE.Group(); w.name = nm; w.add(g.scene);
     const anims = g.animations.map(c => c.name === 'walk' ? ren('walk', c, 0.8) : c);
     return { scene: w, animations: anims, nashi2: 'worker', name: nm };
@@ -72,8 +73,8 @@ export function hn2Uniform(kind) {
 export function hn2Shield(obj, on) { const s = obj.getObjectByName('shtit'); if (s) s.visible = !!on; return !!s; }
 
 // ---- 🏖️ плажът: старите ключове (beachpeople.js) → нашите файлове (статичните пози; разхождащите се — със своите walking/standing_idle, female_walk/happy_idle)
-export const HN2_BEACH = { beach_lie_w1: 'plazh_lezhi_z_31_poza', beach_lie_m1: 'plazh_lezhi_m_35_poza', beach_sit: 'plazh_sedi_m_28_poza', beach_kneel: 'plazh_kolene_z_26_poza',
-  beach_swim: 'plazh_pluva_m_30_poza', beach_walk_m1: 'plazh_hodi_m_40', beach_walk_w2: 'plazh_hodi_z_24' };
+export const HN2_BEACH = { beach_lie_w1: 'plazh_lezhi_z_31_poza', beach_lie_m1: 'plazh_lezhi_m_35_poza', beach_sit: 'plazh_sedi_m_28_poza', beach_kneel: 'plazh_kolene_z_26_v2_poza',
+  beach_swim: 'plazh_pluva_m_30_poza', beach_walk_m1: 'plazh_hodi_m_40', beach_walk_w2: 'plazh_hodi_z_24_v2' };   // v2 (ТОП 14.12): горнището — копие на кожата, не се къса
 // meshopt + KHR_mesh_quantization: позициите са i16_norm (деквантуването е в мащаба на възела) → преди applyMatrix4 (полагането в beachpeople.js)
 // позициите и нормалите — в Float32, иначе всичко извън [−1, 1] се отрязва
 export function hn2Float(geo) {
@@ -89,7 +90,7 @@ export const HN2_BEACH_V = 0.95;   // м/с — нашето ходене е н�
 const sP = {};
 export function hn2SiteWorker(i) {
   const nm = ['rabotnik_m_34', 'rabotnichka_z_29'][i ? 1 : 0];
-  return sP[nm] || (sP[nm] = Promise.all([hn2Loader().loadAsync(HN2_BASE + 'rabotnici/' + nm + '_lod1.glb'), hn2Klipove().catch(() => ({})), hn2Props().catch(() => null)]).then(([g, KV]) => {
+  return sP[nm] || (sP[nm] = Promise.all([hn2Loader().loadAsync(HN2_BASE + 'rabotnici/' + nm + (HN2_V2[nm] || '') + '_lod1.glb'), hn2Klipove().catch(() => ({})), hn2Props().catch(() => null)]).then(([g, KV]) => {
     prep(g.scene); const by = { ...KV }; for (const c of g.animations) by[c.name] = c;
     const M = [['Walk', 'walk', 0.85], ['Interact', 'pick_up'], ['Punch_Right', 'work'], ['Sword_Slash', 'put_down'], ['Idle', 'idle'], ['Kopae', 'kopae_lopata'], ['Buta', 'buta_kolichka', 0.8]];
     return { scene: g.scene, animations: M.filter(([, k]) => by[k]).map(([n, k, t]) => ren(n, by[k], t || 1)), nashi2: 'site', k: HN_K * fit(H[nm]), name: nm };

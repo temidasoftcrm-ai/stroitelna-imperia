@@ -9,8 +9,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { feature } from './lab/feature.js';
 import { lampsReal } from './vehmodels.js';
+import { S3_ON, s3Ping } from './sfx3.js';   // 🔊 sfx-batch3: водната струя на пожарникарите (fire-hose) — само отблизо
 import { HN2_ON, hn2Uniform, hn2Prop } from './horanashi2.js';   // 👷 nashi_hora2 (ТОП 14.12, по подразбиране; ?nashi_hora2=0 — старите Mixamo): полицаят, пожарникарят, парамедикът — нашите (nashi → като минувачите, през hnClip)
-import { HN_ON, hnPeds, hnClip } from './horanashi.js';   // 🚶 nashi_hora (?nashi_hora=1): зяпачите/пострадалите — нашите хора; полицаят, пожарникарят, парамедикът — Mixamo (непроменени)
+import { HN_ON, hnPeds, hnClip, hnAnims } from './horanashi.js';
+const HNX = HN_ON && HN2_ON;   // 🚶👷 nashi_hora + nashi_hora2 (по подразбиране): без ped-adam / peds-anims.glb / directors/clips.glb — клиповете от нашите (animacii_hora → hnAnims; Ped_Walk/Ped_Idle — от аватарите)
+   // 🚶 nashi_hora (?nashi_hora=1): зяпачите/пострадалите — нашите хора; полицаят, пожарникарят, парамедикът — Mixamo (непроменени)
 import { NS2_ON, NS2_TOW, ns2PlatRig } from './sluzh2nashi.js';   // 🚚 nashi_sluzh2 (ТОП 14.12, по подразбиране; ?nashi_sluzh2=0 — старите): пътната помощ — pp_platforma26 / pp_kran26 / pp_kuka26
 import { NI_MOTO_ON, NI_MOTO } from './nashiind.js';   // 🏍️ nashi_motori (14.12 — по подразбиране; ?nashi_motori=0 — старият): падналият мотор — нашият motor_enduro_v1 вместо inc/moto (Sketchfab)   // car-lights2: фаровете на пътната помощ (lamp_*)
 // 🚚 tow-trucks (T1): влекачите на потребителя (Meshy AI, Темидасофт) — лекият (пикап със стрела) в града, тежкият (3 оси, стрела) на магистралата;
@@ -24,7 +27,7 @@ const NEAR = 180;   // м — по-далеч анимациите на хора
 let lib = null;
 export function loadInc2() {
   if (lib) return lib; const L = new GLTFLoader(), ld = u => L.loadAsync(u).catch(e => { console.warn('incidents2', u, e); return null; });
-  return lib = Promise.all([...(HN_ON ? [hnPeds()] : PEDS.map(ld)), ...FILES.map((u, i) => HN2_ON && i >= 1 && i <= 3 ? hn2Uniform(['cop', 'ff', 'medic'][i - 1]).catch(e => { console.warn('nashi_hora2', e && e.message); return ld(u); }) : ld(u)), ...(TOW2 ? NS2_ON ? [ld(new URL('./' + NS2_TOW.light, import.meta.url).href), ld(new URL('./' + NS2_TOW.heavy, import.meta.url).href)] : [ld(`${H}inc/tow-light.glb`), ld(`${H}inc/tow-heavy.glb`)] : [])]).then(gs => {
+  return lib = Promise.all([...(HN_ON ? [hnPeds()] : PEDS.map(ld)), ...FILES.map((u, i) => HNX && i === 0 ? hnAnims().catch(() => null) : HN2_ON && i >= 1 && i <= 3 ? hn2Uniform(['cop', 'ff', 'medic'][i - 1]).catch(e => { console.warn('nashi_hora2', e && e.message); return ld(u); }) : ld(u)), ...(TOW2 ? NS2_ON ? [ld(new URL('./' + NS2_TOW.light, import.meta.url).href), ld(new URL('./' + NS2_TOW.heavy, import.meta.url).href)] : [ld(`${H}inc/tow-light.glb`), ld(`${H}inc/tow-heavy.glb`)] : [])]).then(gs => {
     const NP = HN_ON ? 1 : PEDS.length, peds = HN_ON ? (gs[0] || []) : gs.slice(0, NP).filter(Boolean), [an, cop, ff, medic, moto, tow, towL, towH] = gs.slice(NP), clips = {};   // 🚶 nashi_hora: един елемент — масивът с нашите
     for (const g of peds) { if (g.nashi) continue;   /* 🚶 нашите: g.k — по ръста; клиповете им — само през hnClip (не в общия речник на Mixamo) */ g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene, true); g.k = 1.75 / ((b.max.y - b.min.y) || 1); for (const c of g.animations) clips[c.name] = clips[c.name] || c; }
     if (an) for (const c of an.animations) clips[c.name] = c;
@@ -88,9 +91,9 @@ export function createInc2Kit(L) {
   const streakT = (() => { const c = document.createElement('canvas'); c.width = 32; c.height = 128; const x = c.getContext('2d'); for (let k = 0; k < 18; k++) { const px = Math.random() * 32, py = Math.random() * 128, l = 20 + Math.random() * 50, gr = x.createLinearGradient(0, py, 0, py + l); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(225,240,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(px, py, 3, l); }
     return c; })();
   function stream(scene) { const T = canvasTex(streakT); T.wrapS = T.wrapT = THREE.RepeatWrapping; const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ map: T, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.8, color: 0xdcecff })); mesh.visible = false; mesh.frustumCulled = false; scene.add(mesh); let key = '';
-    const S = { mesh, set(a, b, arc = 2) { const k = [a.x, a.y, a.z, b.x, b.y, b.z].map(v => v.toFixed(1)).join(); if (k === key) return; key = k; mesh.geometry.dispose();
+    const S = { mesh, set(a, b, arc = 2) { S.ax = a.x; S.az = a.z; const k = [a.x, a.y, a.z, b.x, b.y, b.z].map(v => v.toFixed(1)).join(); if (k === key) return; key = k; mesh.geometry.dispose();
         const mid = a.clone().add(b).multiplyScalar(0.5); mid.y += arc; const cv = new THREE.QuadraticBezierCurve3(a.clone(), mid, b.clone()); mesh.geometry = new THREE.TubeGeometry(cv, 20, 0.09, 6, false); T.repeat.set(1, Math.max(2, cv.getLength() / 2.5)); },
-      update(dt, on) { mesh.visible = on; if (on) T.offset.y -= dt * 2.4; }, dispose() { scene.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); T.dispose(); } };
+      update(dt, on) { mesh.visible = on; if (on) T.offset.y -= dt * 2.4; if (S3_ON && on && dt > 0 && S.ax != null) s3Ping('c.hose', 'fire-hose', S.ax, 1.3, S.az, { vol: 0.2, near: 20, r: 150 }); }, dispose() { scene.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); T.dispose(); } };   // 🔊 sfx-batch3
     streams.push(S); return S; }
   // ---- превозните средства
   const moto = () => { if (!L.moto) return null; const w = wrapTo(L.moto.scene, 2.07), g = new THREE.Group(); w.rotation.z = Math.PI / 2 - 0.14; w.position.y = 0.42; g.add(w); return g; };   // легнал на една страна

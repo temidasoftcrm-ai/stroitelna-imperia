@@ -12,12 +12,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { canvasTex } from './texdata.js';
 import { feature } from './lab/feature.js';
-import { loadInc2, createInc2Kit, TOW_LEN } from './incidents2.js';   // TOW_LEN — 🚚 nashi_sluzh2: 7,64 (нашите) / 5,66 (старите)
+import { loadInc2, createInc2Kit, TOW_LEN } from './incidents2.js';
+import { onUrl, onBurnt } from './opsnashi.js';   // 🚨 nashi_ops (ТОП 14.12, по подразбиране; ?nashi_ops=0 — старите): изгорелите коли — нашите orbita22 / kremen22_izgoryala   // TOW_LEN — 🚚 nashi_sluzh2: 7,64 (нашите) / 5,66 (старите)
 
 const EVERY = [1500, 3000];   // игрови секунди между две гонки
 const SPORTY = ['sf-cv-tesla3', 'sf-car-Muscle', 'sf-car-Muscle_2', 'sf-car-Sedan', 'sf-car-Hatchback'];
 const POL = ['sf-car-Police_Sedan', 'sf-car-Police_SUV', 'sf-car-Police_Sedan', 'sf-car-Police_Sedan'];
-const BURNT = ['burnt-car-a', 'burnt-car-b'].map(k => new URL(`./assets/heavy/riot/${k}.glb`, import.meta.url).href);
+const BURNT = ['burnt-car-a', 'burnt-car-b'].map(k => new URL('./' + onUrl(`assets/heavy/riot/${k}.glb`), import.meta.url).href);
 const SUBS = ['pit', 'block', 'spike'];
 const TOW_L = TOW_LEN, VF = 42, VP = 52, FAR = 1800;
 let TX = null, GM = null, burntP = null;
@@ -30,7 +31,7 @@ const geo = () => GM || (GM = { cone: new THREE.ConeGeometry(0.24, 0.72, 10).tra
   mOr: new THREE.MeshStandardMaterial({ color: 0xff5a00, roughness: 0.6 }), mW: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }), mK: new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.9 }),
   mDeb: new THREE.MeshStandardMaterial({ color: 0x2b2d31, roughness: 0.5, metalness: 0.3 }), mGlass: new THREE.MeshStandardMaterial({ color: 0xa8cde0, roughness: 0.1, metalness: 0.2 }),
   mStrip: new THREE.MeshStandardMaterial({ color: 0x17181c, roughness: 0.7 }), mSpike: new THREE.MeshStandardMaterial({ color: 0xc0c4cc, roughness: 0.3, metalness: 0.7 }) });
-const loadBurnt = () => burntP || (burntP = Promise.all(BURNT.map(u => new GLTFLoader().loadAsync(u).then(gl => gl.scene).catch(e => { console.warn('hw-chase', u, e); return null; }))).then(L => L.filter(Boolean)));
+const loadBurnt = () => burntP || (burntP = Promise.all(BURNT.map(u => new GLTFLoader().loadAsync(u).then(gl => onBurnt(gl.scene)).catch(e => { console.warn('hw-chase', u, e); return null; }))).then(L => L.filter(Boolean)));
 // изгорялата кола: най-дългата хоризонтала → L по +z, основата на y = 0
 function fitTo(src, L) {
   const o = src.clone(true), inner = new THREE.Group(), w = new THREE.Group(); inner.add(o); w.add(inner); w.updateMatrixWorld(true);
