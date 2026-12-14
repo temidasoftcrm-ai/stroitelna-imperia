@@ -10,6 +10,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { feature } from './lab/feature.js';
 import { lampsReal } from './vehmodels.js';
 import { HN_ON, hnPeds, hnClip } from './horanashi.js';   // 🚶 nashi_hora (?nashi_hora=1): зяпачите/пострадалите — нашите хора; полицаят, пожарникарят, парамедикът — Mixamo (непроменени)
+import { NS2_ON, NS2_TOW, ns2PlatRig } from './sluzh2nashi.js';   // 🚚 nashi_sluzh2 (ТОП 14.12, по подразбиране; ?nashi_sluzh2=0 — старите): пътната помощ — pp_platforma26 / pp_kran26 / pp_kuka26
 import { NI_ON, NI_MOTO } from './nashiind.js';   // 🏍️ nashi_ind (?nashi_ind=1): падналият мотор — нашият motor_enduro_v1 вместо inc/moto (Sketchfab)   // car-lights2: фаровете на пътната помощ (lamp_*)
 // 🚚 tow-trucks (T1): влекачите на потребителя (Meshy AI, Темидасофт) — лекият (пикап със стрела) в града, тежкият (3 оси, стрела) на магистралата;
 // в Blender: колелата (wheel_*), стрелата (boom, шарнир в основата), бурканите (beacon_*) и фаровете — отделни; тук: колелата се въртят по пътя,
@@ -17,19 +18,19 @@ import { NI_ON, NI_MOTO } from './nashiind.js';   // 🏍️ nashi_ind (?nashi_i
 const TOW2 = feature('tow-trucks');
 
 const H = new URL('./assets/heavy/', import.meta.url).href,   /* от модула — и от Лабораторията (lab/) */ PEDS = ['adam', 'brian', 'steve', 'elizabeth', 'kate', 'louise'].map(k => `${H}people/peds/ped-${k}.glb`);
-const FILES = [`${H}people/peds/peds-anims.glb`, `${H}riot/riot-cop.glb`, `${H}ops/firefighter.glb`, `${H}inc/paramedic.glb`, NI_ON ? new URL('./' + NI_MOTO, import.meta.url).href : `${H}inc/moto.glb`, `${H}inc/towtruck.glb`];
+const FILES = [`${H}people/peds/peds-anims.glb`, `${H}riot/riot-cop.glb`, `${H}ops/firefighter.glb`, `${H}inc/paramedic.glb`, NI_ON ? new URL('./' + NI_MOTO, import.meta.url).href : `${H}inc/moto.glb`, NS2_ON ? new URL('./' + NS2_TOW.hook, import.meta.url).href : `${H}inc/towtruck.glb`];   // 🚚 nashi_sluzh2: класическата с кука
 const NEAR = 180;   // м — по-далеч анимациите на хората спират
 let lib = null;
 export function loadInc2() {
   if (lib) return lib; const L = new GLTFLoader(), ld = u => L.loadAsync(u).catch(e => { console.warn('incidents2', u, e); return null; });
-  return lib = Promise.all([...(HN_ON ? [hnPeds()] : PEDS.map(ld)), ...FILES.map(ld), ...(TOW2 ? [ld(`${H}inc/tow-light.glb`), ld(`${H}inc/tow-heavy.glb`)] : [])]).then(gs => {
+  return lib = Promise.all([...(HN_ON ? [hnPeds()] : PEDS.map(ld)), ...FILES.map(ld), ...(TOW2 ? NS2_ON ? [ld(new URL('./' + NS2_TOW.light, import.meta.url).href), ld(new URL('./' + NS2_TOW.heavy, import.meta.url).href)] : [ld(`${H}inc/tow-light.glb`), ld(`${H}inc/tow-heavy.glb`)] : [])]).then(gs => {
     const NP = HN_ON ? 1 : PEDS.length, peds = HN_ON ? (gs[0] || []) : gs.slice(0, NP).filter(Boolean), [an, cop, ff, medic, moto, tow, towL, towH] = gs.slice(NP), clips = {};   // 🚶 nashi_hora: един елемент — масивът с нашите
     for (const g of peds) { if (g.nashi) continue;   /* 🚶 нашите: g.k — по ръста; клиповете им — само през hnClip (не в общия речник на Mixamo) */ g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene, true); g.k = 1.75 / ((b.max.y - b.min.y) || 1); for (const c of g.animations) clips[c.name] = clips[c.name] || c; }
     if (an) for (const c of an.animations) clips[c.name] = c;
     for (const g of [cop, ff, medic, moto, tow, towL, towH]) if (g) g.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
     for (const g of [tow, towL, towH]) if (g) lampsReal(g.scene);
-    for (const g of [towL, towH]) if (g) g.scene.traverse(m => { if (m.isMesh && m.material) { m.material.metalness = Math.min(m.material.metalness ?? 0, 0.3); if (/^beacon|^lamp/.test(m.name)) m.castShadow = false; } });   // tow-trucks: металността 1 без огледална среда — черно
-    return { peds, clips, cop, ff, medic, moto, tow, towL, towH };
+    for (const g of NS2_ON ? [tow, towL, towH] : [towL, towH]) if (g) g.scene.traverse(m => { if (m.isMesh && m.material) { m.material.metalness = Math.min(m.material.metalness ?? 0, 0.3); if (/^beacon|^lamp/.test(m.name)) m.castShadow = false; } });   // tow-trucks: металността 1 без огледална среда — черно
+    return { peds, clips, cop, ff, medic, moto, tow, towL, towH, ...(NS2_ON ? { towYaw: 0 } : {}) };   // 🚚 nashi_sluzh2: нашите гледат към +z
   });
 }
 // размерите само по непрозрачните части (без лъчите на фаровете)
@@ -38,6 +39,9 @@ export function bodyBox(o) { o.updateMatrixWorld(true); const b = new THREE.Box3
 function wrapTo(src, len, yaw = 0) { const o = src.clone(true), inner = new THREE.Group(); inner.add(o); inner.rotation.y = yaw; const w = new THREE.Group(); w.add(inner);
   const b = bodyBox(w), s = b.getSize(new THREE.Vector3()), k = len ? len / Math.max(s.x, s.z) : 1; inner.scale.setScalar(k); const b2 = bodyBox(w), c = b2.getCenter(new THREE.Vector3()); inner.position.set(-c.x, -b2.min.y, -c.z); return w; }
 
+// 🚚 nashi_sluzh2: нашите влекачи — в истинския им размер (платформата 7,64 м, куката 7,2 м, кранът 10,45 м); дължината на всеки — w.userData.towL.
+// TOW_LEN — най-дългият градски (за местата на магистралата, преди да е избран влекачът); старите — 5,66 м както досега
+export const TOW_LEN = NS2_ON ? 7.64 : 5.66;
 const TOWS = new Set();   // 🔊 sfx-batch2: пътната помощ на сцената (за лебедката)
 export const towsLive = () => { for (const w of TOWS) if (!w.parent) TOWS.delete(w); return [...TOWS]; };
 export function createInc2Kit(L) {
@@ -86,16 +90,18 @@ export function createInc2Kit(L) {
     streams.push(S); return S; }
   // ---- превозните средства
   const moto = () => { if (!L.moto) return null; const w = wrapTo(L.moto.scene, 2.07), g = new THREE.Group(); w.rotation.z = Math.PI / 2 - 0.14; w.position.y = 0.42; g.add(w); return g; };   // легнал на една страна
-  const tow = (big = false) => { const T2 = big ? L.towH || L.towL : L.towL || L.towH; if (TOW2 && T2) return towAnim(wrapTo(T2.scene, 5.66)); return L.tow ? wrapTo(L.tow.scene, 5.66, L.towYaw ?? -Math.PI / 2) : null; };   // по +z, предницата напред (моделът е по x); tow-trucks — big: тежкият
+  const tow = (big = false) => { if (NS2_ON) { const T3 = big ? L.towH || L.towL || L.tow : [L.towL, L.tow].filter(Boolean)[(Math.random() * 2) | 0] || L.towL || L.tow; if (!T3) return null; const w3 = wrapTo(T3.scene, 0), s3 = bodyBox(w3).getSize(new THREE.Vector3()); w3.userData.towL = Math.max(s3.x, s3.z); return towAnim(w3); }   // 🚚 nashi_sluzh2: в града — платформата или куката (наполовина), на магистралата — кранът; всички с towAnim
+    const T2 = big ? L.towH || L.towL : L.towL || L.towH; if (TOW2 && T2) return towAnim(wrapTo(T2.scene, 5.66)); return L.tow ? wrapTo(L.tow.scene, 5.66, L.towYaw ?? -Math.PI / 2) : null; };   // по +z, предницата напред (моделът е по x); tow-trucks — big: тежкият
   // tow-trucks: колелата по изминатия път, мигащите буркани, стрелата нагоре, щом нещо е закачено (останките — дете на влекача)
-  function towAnim(w) { const wh = [], bc = [], V0 = new THREE.Vector3(), V1 = new THREE.Vector3(); let boom = null, body = null, last = null, base = 0;
+  function towAnim(w) { const wh = [], bc = [], V0 = new THREE.Vector3(), V1 = new THREE.Vector3(); let boom = null, body = null, last = null, base = 0, kuka = null; const plat = ns2PlatRig(w);   // 🚚 nashi_sluzh2: kuka — отвесно; plat — платформата се накланя и плъзга, докато товари
     w.traverse(m => { if (/^wheel_/.test(m.name)) { const b = new THREE.Box3().setFromObject(m); wh.push(m); m.userData.r = Math.max(0.1, (b.max.y - b.min.y) / 2); }
-      else if (m.name === 'boom') boom = m; else if (m.isMesh && /^beacon/.test(m.name)) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xff8a10); bc.push(m.material); } else if (m.isMesh && !body && m.name === 'body') body = m; });
+      else if (m.name === 'boom') boom = m; else if (m.isMesh && /^beacon/.test(m.name)) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xff8a10); bc.push(m.material); } else if (m.isMesh && !body && m.name === 'body') body = m; else if (m.name === 'kuka') kuka = m; });
     base = w.children.length;
     if (body) body.onBeforeRender = () => { const t = performance.now() / 1000; w.getWorldPosition(V1); const ws = w.getWorldScale(V0).x || 1, d = last ? V1.distanceTo(last) : 0; last = (last || new THREE.Vector3()).copy(V1);
       if (d > 0.001 && d < 5) for (const m of wh) m.rotation.x += d / ws / (m.userData.r / ws * ws);   // r — в мащаба на света
       for (const m of bc) m.emissiveIntensity = Math.sin(t * 9) > 0.2 ? 4 : 0.3;
-      if (boom) { const tg = w.children.length > base ? 0.32 : 0; w.userData.winch = Math.abs(tg - boom.rotation.x) > 0.02; boom.rotation.x += (tg - boom.rotation.x) * 0.05; } };   // winch — лебедката работи (sfx-batch2)
+      if (boom) { const tg = w.children.length > base ? 0.32 : 0; w.userData.winch = Math.abs(tg - boom.rotation.x) > 0.02; boom.rotation.x += (tg - boom.rotation.x) * 0.05; if (kuka) kuka.rotation.x = -boom.rotation.x; }
+      if (plat) { const n = w.children.length; if (n === base + 1) plat.deck(w.children[n - 1]); plat(n === base + 1 ? 1 : 0); } };   // плат.: котвата е закачена (base + 1), останките още не (base + 2) — навън, котвата — върху пода ѝ (останките се качват на платформата); натоварени — прибрана   // winch — лебедката работи (sfx-batch2)
     TOWS.add(w); return w; }
   // анимациите — само близо до камерата; dt — игровото време
   function update(dt, cam) { for (const P of people) { if (!P.mixer || !P.o.parent) continue; P.o.getWorldPosition(V); if (!cam || V.distanceToSquared(cam) < NEAR * NEAR) P.mixer.update(dt); } }

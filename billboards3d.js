@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { canvasTex, drawable } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeKids } from './citycull.js';
+import { DK3_ON, DK3_BB_KIT } from './dekor3nashi.js';   // 🛢️ nashi_dekor3 (ТОП ★, ?nashi_dekor3=0 — старите): нашите билбордове (dekor/grad/bilbordove)
 
 const PW = 12, PH = 4, POLE = 7;
 function design(i, b) {
@@ -100,7 +101,7 @@ function buildProcedural(group, o = {}) {   // резервният (без мо
 // face — мрежата на платното (скрива се; отпред и отзад слагаме наше платно с картината, изрязана по пропорциите му);
 // axis — накъде гледа лицето на модела ('x' → завъртаме, за да гледа +z); faceW — колко широко е платното на място (м)
 const HVB = 'assets/heavy/billboards/';
-export const BB_KIT = {
+export const BB_KIT = DK3_ON ? DK3_BB_KIT : {
   small: { url: HVB + 'bb-small.glb', face: 'Object_5', hide: ['Object_5', 'Object_7'], axis: 'z', faceW: 1.4 },
   medium: { url: HVB + 'bb-medium.glb', face: 'Cube005_Material004_0', hide: ['Cube005_Material004_0'], axis: 'x', faceW: 6 },
   large: { url: HVB + 'bb-large.glb', face: 'ADs_AD_0', hide: ['ADs_AD_0'], axis: 'z', faceW: 12, sink: 1.2 },   // sink — стълбът влиза в земята: платното от ~7 до ~11,3 м (истинският 12 × 4)
@@ -157,8 +158,8 @@ function makeBoard(k, gl, arts, ai) {
   const mats = [], disp = [];
   if (K.slats) {   // въртящият се: ламели „N_k“ — лице k показва картина k, всяка ламела — своята ивица
     const sl = []; m.traverse(o => { if (!o.isMesh) return; const bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(new THREE.Vector3()); if (sz.y < 0.05 && sz.x > 20) { o.visible = false; return; } const mm = /^(\d+)_(\d)$/.exec(o.name); if (mm) sl.push({ o, i: +mm[1], f: +mm[2], x: bb.getCenter(new THREE.Vector3()).x, h: sz.y }); });
-    const idx = [...new Set(sl.map(q => q.i))].sort((a, b) => a - b), n = idx.length || 1, h = sl[0] ? sl[0].h : 10, a = (n * 2) / h;
-    const s = K.faceW / (n * 2); m.scale.setScalar(s);
+    const sw = K.slatW || 2, idx = [...new Set(sl.map(q => q.i))].sort((a, b) => a - b), n = idx.length || 1, h = sl[0] ? sl[0].h : 10, a = (n * sw) / h;   // sw — стъпката на ламелите (старият: 2, нашият: 1 м)
+    const s = K.faceW / (n * sw); m.scale.setScalar(s);
     for (const q of sl) { const art = arts[(ai + q.f) % arts.length], t = cropTex(art, a), j = idx.indexOf(q.i); t.repeat.x /= n; t.offset.x += t.repeat.x * j; const mt = faceMat(t); q.o.material = mt; mats.push(mt); disp.push(t, mt); }
     let mixer = null; if (gl.animations && gl.animations[0]) { mixer = new THREE.AnimationMixer(m); mixer.clipAction(gl.animations[0]).play(); }
     return { root, mats, mixer, dispose: () => disp.forEach(x => x.dispose()) };

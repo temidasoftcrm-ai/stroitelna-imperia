@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { feature } from './lab/feature.js';
+import { DK3_ON, DK3_JACK, DK3_MINES, DK3_FLARE } from './dekor3nashi.js';   // 🛢️ nashi_dekor3 (ТОП ★, ?nashi_dekor3=0 — старите): нашата помпа, рафинерия, резервоари, кариера (dekor/industria/neft_mina)
 
 const mat = (c, r = 0.8, m = 0, e) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...(e ? { emissive: e, emissiveIntensity: 1 } : {}) });
 const box = (w, h, d, m, x, y, z, g) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
@@ -34,6 +35,10 @@ function smoke(g, x, y, z, { n = 8, col = 0x9a9a9a, h = 10, w = 3 } = {}) {
 // факел: тънка кула с трептящ пламък
 function flare(g, x, z, h = 12) {
   cyl(0.25, 0.35, h, M.steel, x, h / 2, z, g, 8);
+  return flame(g, x, h, z);
+}
+// само пламъкът (+ светлина, дим) над горелка на височина h — и за факела на нашата рафинерия (nashi_dekor3)
+function flame(g, x, h, z) {
   const f = new THREE.Mesh(new THREE.ConeGeometry(0.7, 2.6, 8), M.flame); f.position.set(x, h + 1.2, z); g.add(f);
   const light = new THREE.PointLight(0xff8a2a, 0, 30); light.position.set(x, h + 1.5, z); g.add(light);
   const sm = smoke(g, x, h + 2.2, z, { n: 6, col: 0x555555, h: 8 });
@@ -47,15 +52,16 @@ function pipe(g, a, b, y = 0.5, r = 0.18, m = M.steel) {
 function tank(g, x, z, r = 2.2, h = 3, m = M.white) { cyl(r, r, h, m, x, h / 2, z, g, 20); cyl(r * 0.98, r * 0.6, 0.5, m, x, h + 0.25, z, g, 20); const st = box(0.2, h, 0.6, M.dark, x + r, h / 2, z, g); st.rotation.y = 0.3; }
 // 🛢️ oil-jacks (T2): помпата на потребителя (Meshy, „Темидасофт“) — възли body, beam (рамото с конската глава; пивот — лагерът), crank (противотежестите; пивот — валът),
 // pitman (мотовилката; пивот — горният край, следва края на рамото); ~8,5 м; люлеят се с различна фаза. Докато моделът се зарежда — процедурната.
-const JACK = { sc: null, p: null }; const loadJack = () => JACK.p || (JACK.p = new GLTFLoader().loadAsync('assets/heavy/gear/pumpjack.glb').then(gl => { gl.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); JACK.sc = gl.scene; }).catch(e => console.warn('oil-jacks', e)));
+const JACK = { sc: null, p: null }; const loadJack = () => JACK.p || (JACK.p = new GLTFLoader().loadAsync(DK3_ON ? DK3_JACK : 'assets/heavy/gear/pumpjack.glb').then(gl => { gl.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); JACK.sc = gl.scene; }).catch(e => console.warn('oil-jacks', e)));
 if (feature('oil-jacks')) loadJack();
 function realJack(g, x, z, rot, ph) {
-  const p = new THREE.Group(), o = JACK.sc.clone(true), k = 8.5 / 1.9; o.scale.setScalar(k); p.add(o); p.position.set(x, 0, z); p.rotation.y = rot; g.add(p);
-  const beam = o.getObjectByName('beam'), crank = o.getObjectByName('crank'), pit = o.getObjectByName('pitman');
+  const p = new THREE.Group(), o = JACK.sc.clone(true), k = DK3_ON ? 1 : 8.5 / 1.9;   /* нашата — в метри (8,45 м) */ o.scale.setScalar(k); p.add(o); p.position.set(x, 0, z); p.rotation.y = rot; g.add(p);
+  const beam = o.getObjectByName('beam'), crank = o.getObjectByName('crank'), pit = o.getObjectByName('pitman'), uz = DK3_ON && o.getObjectByName('uzda'), U0 = uz ? uz.position.y : 0;   // uzda — въжетата и прътът: следват конската глава (дъгата е с център в лагера, рамо 3 м)
   const B0 = beam ? beam.position.clone() : null, T0 = pit ? pit.position.clone() : null, br = T0 && B0 ? T0.clone().sub(B0) : null, r0 = beam ? beam.rotation.z : 0, c0 = crank ? crank.rotation.z : 0, p0 = pit ? pit.rotation.z : 0;
   return (dt, t) => { const a = t * 1.6 + ph, th = Math.sin(a) * 0.22;
     if (beam) beam.rotation.z = r0 - th;
     if (crank) crank.rotation.z = c0 - a;
+    if (uz) uz.position.y = U0 + 3 * Math.sin(th);
     if (pit && br) { const c = Math.cos(-th), s2 = Math.sin(-th); pit.position.set(B0.x + br.x * c - br.y * s2, B0.y + br.x * s2 + br.y * c, T0.z); pit.rotation.z = p0 + Math.sin(a + 1.2) * 0.08; } };
 }
 // помпа „люлка“ (pumpjack): A-рамка, люлеещо се рамо с „конска глава“ и въртящ се противотежест
@@ -121,7 +127,8 @@ function placeGlb(url, parent, side, x, z, alive, rot = 0) {
     if (!src || !alive()) return;
     const o = src.clone(true); o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (m.material?.metalness > 0.4) m.material.metalness = 0.3; } });
     const bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
-    const w = new THREE.Group(); w.add(o); o.position.set(-c.x, -bb.min.y, -c.z); w.scale.setScalar(side / Math.max(sz.x, sz.z)); w.position.set(x, 0.05, z); w.rotation.y = rot; parent.add(w);
+    const w = new THREE.Group(); w.add(o); if (side) { o.position.set(-c.x, -bb.min.y, -c.z); w.scale.setScalar(side / Math.max(sz.x, sz.z)); }
+    w.position.set(x, 0.05, z); w.rotation.y = rot; parent.add(w);   // side 0 (nashi_dekor3) — нашите: метри, основата y = 0, центърът в (0, 0) — без мащаб
   });
 }
 
@@ -145,7 +152,7 @@ const KINDS = {
     if (RJ) {   // oil-jacks (T2): истинските (8,5 м) — в редове по дългата ос на площадката, ≥ 4 м между тях, еднакво обърнати; без застъпване
       const along = ex >= ez, Lg = (along ? ex : ez) - 4, step = 8.5 + 4.5, per = Math.max(1, Math.floor(Lg / step)), rows = [-0.22, 0.12].map(f => f * (along ? ez : ex)), P = [];
       for (const r of rows) for (let c = 0; c < per; c++) { const u = -Lg / 2 + step / 2 + c * step; P.push(along ? [u, r] : [r, u]); }
-      for (let i = 0; i < Math.min(n, P.length); i++) { U.push(pumpjack(g, P[i][0], P[i][1], along ? 0 : Math.PI / 2, i * 1.9)); pipe(g, along ? [P[i][0] - 4.3, P[i][1]] : [P[i][0], P[i][1] + 4.3], along ? [P[i][0] - 4.3, 9] : [9, P[i][1] + 4.3], 0.25, 0.12); }
+      for (let i = 0; i < Math.min(n, P.length); i++) { U.push(pumpjack(g, P[i][0], P[i][1], along ? 0 : Math.PI / 2, i * 1.9)); const wh = DK3_ON ? 3.65 : 4.3; pipe(g, along ? [P[i][0] - wh, P[i][1]] : [P[i][0], P[i][1] + wh], along ? [P[i][0] - wh, 9] : [9, P[i][1] + wh], 0.25, 0.12); }   /* wh — устието под главата (нашата: −3,65 м) */
     } else {
     const P = [[-6, -6], [6, -6], [-6, 4], [6, 4], [0, -1]];
     for (let i = 0; i < Math.min(n, P.length); i++) { U.push(pumpjack(g, P[i][0], P[i][1], i * 0.7, i * 1.3)); pipe(g, [P[i][0] + 3, P[i][1]], [P[i][0] + 3, 9], 0.25, 0.12); }
@@ -157,12 +164,13 @@ const KINDS = {
   },
   refinery(g, ex, ez, lv, U, alive) {
     box(ex, 0.08, ez, M.conc, 0, 0.04, 0, g);
-    placeGlb('assets/heavy/mines/refinery.glb', g, 13, -5, -4, alive);
-    for (let i = 0; i < 2 + lv; i++) { const x = 4 + (i % 2) * 3.5, z = -8 + Math.floor(i / 2) * 5, h = 11 + (i % 3) * 3; cyl(0.9, 1.1, h, M.white, x, h / 2, z, g, 12); for (let k = 3; k < h; k += 3) cyl(1.3, 1.3, 0.15, M.dark, x, k, z, g, 12); }
+    if (DK3_ON) { placeGlb(DK3_MINES.refinery, g, 0, -5, -4, alive); const f = flame(g, -5 + DK3_FLARE[0], DK3_FLARE[1], -4 + DK3_FLARE[2]); U.push((dt, t, n) => f(dt, t, n)); }   // нашата (13,8 × 18,6 м) — пламъкът върху нейния факел
+    else placeGlb('assets/heavy/mines/refinery.glb', g, 13, -5, -4, alive);
+    if (!DK3_ON) for (let i = 0; i < 2 + lv; i++) { const x = 4 + (i % 2) * 3.5, z = -8 + Math.floor(i / 2) * 5, h = 11 + (i % 3) * 3; cyl(0.9, 1.1, h, M.white, x, h / 2, z, g, 12); for (let k = 3; k < h; k += 3) cyl(1.3, 1.3, 0.15, M.dark, x, k, z, g, 12); }
     for (let i = 0; i < 4; i++) tank(g, -9 + i * 4.6, 8.5, 1.9, 3);
     pipe(g, [-10, 5.5], [10, 5.5], 1.8, 0.25); pipe(g, [2, -10], [2, 5.5], 1.8, 0.2);
     for (let i = -10; i <= 10; i += 4) box(0.3, 1.8, 0.3, M.dark, i, 0.9, 5.5, g);
-    const f = flare(g, 10.5, -10, 14); U.push((dt, t, n) => f(dt, t, n));
+    if (!DK3_ON) { const f = flare(g, 10.5, -10, 14); U.push((dt, t, n) => f(dt, t, n)); }
     cyl(0.6, 0.8, 12, M.brick, 9.5, 6, -1, g, 10); U.push(smoke(g, 9.5, 12.5, -1, { col: 0xb0b0b0, h: 12 }));
     if (lv >= 2) { cyl(0.5, 0.7, 10, M.brick, 9.5, 5, 2.5, g, 10); U.push(smoke(g, 9.5, 10.5, 2.5, { col: 0xb0b0b0 })); }
     U.push(truck(g, [[-ex / 2 + 2, 11.5], [ex / 2 - 2, 11.5]], 0xbdc3c7, 4));
@@ -174,9 +182,10 @@ const KINDS = {
     box(ex * 0.8, 0.4, 2.2, M.conc, 0, 0.6, 3.2, g); for (let i = -4; i <= 4; i++) box(0.4, 1.4, 0.4, M.dark, i * ex * 0.09, -0.2, 3.2, g);   // кей на стълбове
     for (let i = -2; i <= 2; i += 2) { const a = box(0.25, 3.5, 0.25, M.yellow, i * 2.5, 2.4, 3.4, g); const b = box(0.2, 0.2, 2.2, M.yellow, i * 2.5, 4.1, 4.4, g); }   // товарни рамена
     U.push(tanker(g, 0, 7.6, Math.min(22, ex * 0.85)));
-    const n = 3 + lv; for (let i = 0; i < n; i++) tank(g, -9 + (i % 4) * 5.5, -9 + Math.floor(i / 4) * 5.5, 2.3, 3.4);
-    placeGlb('assets/heavy/mines/tanks.glb', g, 7, 8, -6, alive);
-    pipe(g, [-10, -3], [10, -3], 0.5, 0.25); pipe(g, [0, -3], [0, 3.2], 0.5, 0.25);
+    if (DK3_ON) placeGlb(DK3_MINES.tankBig, g, 13.8, -5.5, -6.2, alive);   // nashi_dekor3: големият резервоар вместо редицата процедурни (×0,85 → Ø 11,9 × 8,5 м — да се събере между оградата и кея)
+    else { const n = 3 + lv; for (let i = 0; i < n; i++) tank(g, -9 + (i % 4) * 5.5, -9 + Math.floor(i / 4) * 5.5, 2.3, 3.4); }
+    placeGlb(DK3_ON ? DK3_MINES.tankSmall : 'assets/heavy/mines/tanks.glb', g, DK3_ON ? 0 : 7, 8, -6, alive);   // nashi_dekor3: малкият резервоар Ø 5 × 6 м (6,95 м с клетката) — колкото старото място 7
+    pipe(g, [DK3_ON ? 0.6 : -10, -3], [10, -3], 0.5, 0.25); pipe(g, [DK3_ON ? 2 : 0, -3], [DK3_ON ? 2 : 0, 3.2], 0.5, 0.25);   // nashi_dekor3: от щуцерите на големия резервоар (+X)
   },
   sandpit(g, ex, ez, lv, U) {
     box(ex, 0.08, ez, M.sand, 0, 0.04, 0, g);
@@ -189,7 +198,7 @@ const KINDS = {
   quarry(g, ex, ez, lv, U, alive) {
     box(ex, 0.08, ez, M.gravel, 0, 0.04, 0, g);
     if (feature('mine-quarry-real')) {   // реалистичната кариера (Tudor Stone Quarry, novusod, CC BY 4.0 — Sketchfab); в играта след „✓ OK“ в Лабораторията
-      placeGlb('assets/heavy/mines/quarry.glb', g, Math.min(ex, ez) * 0.92, 0, 0, alive);
+      placeGlb(DK3_ON ? DK3_MINES.quarry : 'assets/heavy/mines/quarry.glb', g, DK3_ON ? Math.min(32.4, Math.min(ex, ez) * 0.92) : Math.min(ex, ez) * 0.92, 0, 0, alive);   // nashi_dekor3: нашата кариера е 32,4 м — свива се само ако площадката е по-малка
       U.push(truck(g, [[-11, 11.5], [11, 11.5], [11, -11.5], [-11, -11.5]], 0xf39c12, 3));
       return;
     }

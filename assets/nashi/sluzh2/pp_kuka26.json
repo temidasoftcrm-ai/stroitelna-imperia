@@ -1,0 +1,304 @@
+{
+ "ime": "pp_kuka26",
+ "nazvanie": "Пътна помощ 26 — класическа с кука (кабина над двигателя, 4×2, стрела с лебедка и кука отзад)",
+ "data": "2026-12-14",
+ "status": "ТОП ★ чата 14.12.2026 — ЗАКЛЮЧЕН, в библиотеката",
+ "grupa": "град",
+ "zamenya": "city-builder/assets/heavy/inc/towtruck.glb (чужд модел) — пътна помощ при катастрофите (incidents2.js tow-trucks)",
+ "opisanie": "Наша пътна помощ, от нулата в Blender: кабината — полето на одобрения ни среден камион (kurier26) в мащаб 0.84 → marching cubes, нормали от полето; шаси, колела, светлини, буркани, надстройка и механизъм — наши детайли. Без марки, фирми и истински лога (надпис „ПЪТНА ПОМОЩ“ / „TOW“).",
+ "os": "Y нагоре, предницата към +Z, земя y = 0, метри; началото — средата на дължината (s = 3.450 м от бронята)",
+ "generator": "koli_nashi/patna_pomosht/patna.py pp_kuka26 (форма: pp_kuka26_forma.py + forma_sreden.py + forma_obshto.py + modeli.py)",
+ "merki_klas": {
+  "opis": "класически влекач с кука (wrecker) 7,5 т, кабина над двигателя, 4×2 (2010–2026)",
+  "L": 6.9,
+  "W": 2.4,
+  "H": 3.1,
+  "mezhduosie": 3.55,
+  "belezhka": "дължина 6,5–7,2 м; стрела (stinger) с лебедка над задния мост, кука на въже; странични кутии за инструменти; гуми 205/75 R17.5 (R ≈ 0,37 м), двойни отзад"
+ },
+ "merki_model": {
+  "L": 7.199,
+  "W_bez_ogledala": 2.36,
+  "W_s_ogledala": 2.688,
+  "H": 2.986,
+  "kabina": {
+   "H": 2.789,
+   "dalzhina": 1.932
+  },
+  "osi_ot_bronia": [
+   1.218,
+   4.78
+  ],
+  "mezhduosie": 3.562,
+  "r_guma": 0.37,
+  "predna_dira": 1.76,
+  "nadstroika": {
+   "ot_s": 2.02,
+   "do_s": 6.88,
+   "shirina": 2.36
+  }
+ },
+ "lod0": {
+  "tri": 41534,
+  "mesh_obekti": 38,
+  "kb": 1186,
+  "materiali": 34,
+  "animacii": []
+ },
+ "lod1": {
+  "tri": 17347,
+  "mesh_obekti": 36,
+  "kb": 497,
+  "materiali": 34,
+  "animacii": []
+ },
+ "lod2_trafik": {
+  "tri": 7815,
+  "mesh_obekti": 25,
+  "kb": 288,
+  "materiali": 30,
+  "animacii": []
+ },
+ "web_kb": 325,
+ "glb": "/home/dimiter/Documents/Games/shared/koli_nashi/patna_pomosht/pp_kuka26/pp_kuka26.glb",
+ "glb_lod1": "/home/dimiter/Documents/Games/shared/koli_nashi/patna_pomosht/pp_kuka26/pp_kuka26_lod1.glb",
+ "glb_lod2": "/home/dimiter/Documents/Games/shared/koli_nashi/patna_pomosht/pp_kuka26/pp_kuka26_lod2.glb",
+ "glb_web": "/home/dimiter/Documents/Games/shared/koli_nashi/patna_pomosht/pp_kuka26/pp_kuka26_web.glb (EXT_meshopt_compression → MeshoptDecoder)",
+ "vazli": {
+  "kolela": "wheel_1L/1D — предни (под kormilo_1L/1D: завой около вертикалата), wheel_2L/2D — задни двойни; пивотът в главината, въртене около X",
+  "body": "body — меш с ЕДИН материал (nad_boya) — incidents2.js закача onBeforeRender на него",
+  "boom": {
+   "boom": {
+    "vid": "стрела с кука (stinger)",
+    "pivot_s": 5.3,
+    "pivot_z": 2.08,
+    "naklon_v_pokoi_rad": 0.418,
+    "vdignat_rad": 0.32,
+    "kuka": "kuka — на края на стрелата; за отвес: kuka.rotation.x = −boom.rotation.x"
+   }
+  },
+  "burkani": "beacon_L / beacon_R — на покрива (материал light_beacon, емисивен, жълто-оранжев)",
+  "lampi": "lamp_head_L/R (фарове), lamp_tail_L/R (стоп+габарит), lamp_ind_L/R (мигачи отпред), lamp_ind_LZ/RZ (отзад) — vehmodels.js LAMP_RX; lampa_gabarit, lampa_zaden_hod — само по материал",
+  "mesh_imena": "данните на мешовете са „m_<възел>“, за да не съвпадат с /^wheel_/ и /^beacon/ в three.js",
+  "napisi": "napis_kab (вратите), napis_nad (надстройката), napis_strela (със стрелата) — геометрия, без текстури"
+ },
+ "proverki": {
+  "lod0": {
+   "gumi_min_z": {
+    "wheel_1D": 0.0007,
+    "wheel_1L": 0.0007,
+    "wheel_2D": 0.0,
+    "wheel_2L": 0.0
+   },
+   "min_z": 0.0,
+   "otvoreni_chasti": {},
+   "ostrovi_obshto": 351,
+   "visyashti": [],
+   "visyashti_broi": 0,
+   "normali_navan": "1377/1377",
+   "normali_obratni_po_obekti": {}
+  },
+  "lod2": {
+   "gumi_min_z": {
+    "wheel_1D": 0.0,
+    "wheel_1L": 0.0,
+    "wheel_2D": 0.0,
+    "wheel_2L": 0.0
+   },
+   "min_z": 0.0,
+   "otvoreni_chasti": {},
+   "ostrovi_obshto": 236,
+   "visyashti": [],
+   "visyashti_broi": 0,
+   "normali_navan": "1377/1377",
+   "normali_obratni_po_obekti": {}
+  },
+  "lod2_sreshtu_lod0": {
+   "bar_osnova": {
+    "lod0": 516,
+    "lod2": 60,
+    "dyal": 0.116,
+    "ramka_razlika_m": 0.007,
+    "ok": true
+   },
+   "body": {
+    "lod0": 996,
+    "lod2": 132,
+    "dyal": 0.133,
+    "ramka_razlika_m": 0.008,
+    "ok": true
+   },
+   "kuka_vazhe": {
+    "lod0": 484,
+    "lod2": 96,
+    "dyal": 0.198,
+    "ramka_razlika_m": 0.028,
+    "ok": true
+   },
+   "strela": {
+    "lod0": 1316,
+    "lod2": 222,
+    "dyal": 0.169,
+    "ramka_razlika_m": 0.003,
+    "ok": true
+   },
+   "fugi_kab": {
+    "lod0": 1120,
+    "lod2": 0,
+    "ok": true,
+    "belezhka": "нарочно махнат в LOD2 (дребен детайл)"
+   },
+   "kabina": {
+    "lod0": 13998,
+    "lod2": 3497,
+    "dyal": 0.25,
+    "ramka_razlika_m": 0.001,
+    "ok": true
+   },
+   "kabina_det": {
+    "lod0": 2888,
+    "lod2": 542,
+    "dyal": 0.188,
+    "ramka_razlika_m": 0.004,
+    "ok": true
+   },
+   "kabina_glass": {
+    "lod0": 625,
+    "lod2": 119,
+    "dyal": 0.19,
+    "ramka_razlika_m": 0.0,
+    "ok": true
+   },
+   "kabina_lens": {
+    "lod0": 582,
+    "lod2": 111,
+    "dyal": 0.191,
+    "ramka_razlika_m": 0.0,
+    "ok": true
+   },
+   "kabina_lens_amber": {
+    "lod0": 400,
+    "lod2": 76,
+    "dyal": 0.19,
+    "ramka_razlika_m": 0.0,
+    "ok": true
+   },
+   "kabina_salon": {
+    "lod0": 800,
+    "lod2": 0,
+    "ok": true,
+    "belezhka": "нарочно махнат в LOD2 (дребен детайл)"
+   },
+   "kalnici": {
+    "lod0": 1040,
+    "lod2": 0,
+    "ok": true,
+    "belezhka": "нарочно махнат в LOD2 (дребен детайл)"
+   },
+   "wheel_1D": {
+    "lod0": 940,
+    "lod2": 144,
+    "dyal": 0.153,
+    "ramka_razlika_m": 0.001,
+    "ok": true
+   },
+   "wheel_1L": {
+    "lod0": 940,
+    "lod2": 144,
+    "dyal": 0.153,
+    "ramka_razlika_m": 0.001,
+    "ok": true
+   },
+   "kutii_det": {
+    "lod0": 660,
+    "lod2": 0,
+    "ok": true,
+    "belezhka": "нарочно махнат в LOD2 (дребен детайл)"
+   },
+   "lampi_kutii_zad": {
+    "lod0": 622,
+    "lod2": 142,
+    "dyal": 0.228,
+    "ramka_razlika_m": 0.004,
+    "ok": true
+   },
+   "machta": {
+    "lod0": 1224,
+    "lod2": 284,
+    "dyal": 0.232,
+    "ramka_razlika_m": 0.008,
+    "ok": true
+   },
+   "napis_kab": {
+    "lod0": 388,
+    "lod2": 0,
+    "ok": true,
+    "belezhka": "нарочно махнат в LOD2 (дребен детайл)"
+   },
+   "napis_nad": {
+    "lod0": 773,
+    "lod2": 368,
+    "dyal": 0.476,
+    "ramka_razlika_m": 0.002,
+    "ok": true
+   },
+   "reshetka": {
+    "lod0": 560,
+    "lod2": 0,
+    "ok": true,
+    "belezhka": "нарочно махнат в LOD2 (дребен детайл)"
+   },
+   "rezervoari": {
+    "lod0": 1632,
+    "lod2": 304,
+    "dyal": 0.186,
+    "ramka_razlika_m": 0.01,
+    "ok": true
+   },
+   "salon_det": {
+    "lod0": 740,
+    "lod2": 0,
+    "ok": true,
+    "belezhka": "нарочно махнат в LOD2 (дребен детайл)"
+   },
+   "shasi": {
+    "lod0": 4512,
+    "lod2": 672,
+    "dyal": 0.149,
+    "ramka_razlika_m": 0.025,
+    "ok": true
+   },
+   "wheel_2D": {
+    "lod0": 1280,
+    "lod2": 288,
+    "dyal": 0.225,
+    "ramka_razlika_m": 0.0,
+    "ok": true
+   },
+   "wheel_2L": {
+    "lod0": 1280,
+    "lod2": 288,
+    "dyal": 0.225,
+    "ramka_razlika_m": 0.0,
+    "ok": true
+   }
+  }
+ },
+ "proveri_web": {
+  "validate_lod0": 0,
+  "validate_lod1": 0,
+  "validate_lod2": 0,
+  "validate_web": 0,
+  "meshopt": true,
+  "imena_savpadat": true,
+  "vazli_lipsvat_lod0": [],
+  "edin_primitiv_lod0": {},
+  "vazli_lipsvat_lod1": [],
+  "edin_primitiv_lod1": {},
+  "vazli_lipsvat_lod2": [],
+  "edin_primitiv_lod2": {},
+  "kb_web": 325,
+  "kb_lod0": 1186,
+  "ok": true
+ }
+}

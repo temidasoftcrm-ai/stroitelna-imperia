@@ -11,14 +11,14 @@
 import * as THREE from 'three';
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { feature } from './lab/feature.js';
-import { loadInc2, createInc2Kit } from './incidents2.js';
+import { loadInc2, createInc2Kit, TOW_LEN } from './incidents2.js';   // TOW_LEN — 🚚 nashi_sluzh2: 7,64 (нашите, истински размер) / 5,66 (старите)
 import { flameSprite, flameSize } from './fireflip.js';
 import { lampMats } from './vehmodels.js';
 
 const EVERY = [240, 480];   // игрови секунди между два инцидента
 const W8 = { rear: 3, truck: 2, fire: 2, spill: 1 };
 const KINDS = { police: ['sf-car-Police_SUV', 'sf-car-Police_Sedan', 'police'], ambulance: ['sf-car-Ambulance'], fire: ['sf-car-Firetruck'] };
-const TOW_L = 5.66;
+const TOW_L = TOW_LEN;
 let TX = null, CM = null;
 const tex = () => TX || (TX = (() => {
   const rad = st => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 31); for (const [o, col] of st) gr.addColorStop(o, col); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return canvasTex(c); };
@@ -118,7 +118,7 @@ export function createHwIncidents(T) {
     const D = I.D, x = -D * (half - 4), lane = I.cones.length || I.div ? firstOpen() : 0;
     if (list.some(q => q.dir === D && !q.ghost && Math.abs(q.x - x) < 35 && Math.abs(q.z - laneZ(D, lane)) < 2.6)) return null;
     let m = null, L = null;
-    if (kind === 'tow') { m = K2 && K2.tow(!!o.big); if (!m) return null;   /* tow-trucks: на магистралата при голям ремонт — тежкият влекач */ if (o.big) m.scale.setScalar(10 / TOW_L); L = o.big ? 10 : TOW_L; }
+    if (kind === 'tow') { m = K2 && K2.tow(!!o.big); if (!m) return null;   /* tow-trucks: на магистралата при голям ремонт — тежкият влекач */ const tl0 = m.userData.towL || TOW_L; if (o.big) m.scale.setScalar(10 / tl0); L = o.big ? 10 : tl0; }   /* towL — истинската дължина на нашия влекач */
     else { const n = KINDS[kind].find(q => A[q]); if (!n) return null; m = mk(n); m.userData.beaconsOn = 1; m.userData.sirenOn = false; }
     m.rotation.y = YAW(D);
     const c = { o: m, dir: D, x, lane, z: laneZ(D, lane), v: 24, v0: 28, L: L ?? lenOf(m), heavy: false, cool: 0, inc: 'resp', R: { kind, slot, ph: 'go', stopX: xOf(slot[0]), corrT: 0, big: o.big } };

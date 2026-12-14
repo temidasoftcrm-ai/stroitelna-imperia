@@ -12,14 +12,14 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { canvasTex } from './texdata.js';
 import { feature } from './lab/feature.js';
-import { loadInc2, createInc2Kit } from './incidents2.js';
+import { loadInc2, createInc2Kit, TOW_LEN } from './incidents2.js';   // TOW_LEN — 🚚 nashi_sluzh2: 7,64 (нашите) / 5,66 (старите)
 
 const EVERY = [1500, 3000];   // игрови секунди между две гонки
 const SPORTY = ['sf-cv-tesla3', 'sf-car-Muscle', 'sf-car-Muscle_2', 'sf-car-Sedan', 'sf-car-Hatchback'];
 const POL = ['sf-car-Police_Sedan', 'sf-car-Police_SUV', 'sf-car-Police_Sedan', 'sf-car-Police_Sedan'];
 const BURNT = ['burnt-car-a', 'burnt-car-b'].map(k => new URL(`./assets/heavy/riot/${k}.glb`, import.meta.url).href);
 const SUBS = ['pit', 'block', 'spike'];
-const TOW_L = 5.66, VF = 42, VP = 52, FAR = 1800;
+const TOW_L = TOW_LEN, VF = 42, VP = 52, FAR = 1800;
 let TX = null, GM = null, burntP = null;
 const tex = () => TX || (TX = (() => {
   const rad = st => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 31); for (const [o, col] of st) gr.addColorStop(o, col); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return canvasTex(c); };
@@ -252,14 +252,14 @@ export function createHwChase(T) {
   function towStep(dt) {
     const F = C.F, Lc = C.cl.lane, Lo = Lc === 0 ? 1 : Lc - 1;
     if (!C.tow) { const m = K2 && K2.tow(false); if (!m) { C.tow = { ch: { ph: 'none' } }; return; }
-      m.rotation.y = YAW(C.D); C.G.add(m); const c = { o: m, dir: C.D, x: C.X0, lane: Lo, z: laneZ(C.D, Lo), v: 22, v0: 26, L: TOW_L, heavy: false, cool: 0, inc: 'chase', vz: 0, ch: { role: 'tow', ph: 'go', yaw: 0, inL: false, k: 0 } };
+      m.rotation.y = YAW(C.D); C.G.add(m); const c = { o: m, dir: C.D, x: C.X0, lane: Lo, z: laneZ(C.D, Lo), v: 22, v0: 26, L: m.userData.towL || TOW_L, heavy: false, cool: 0, inc: 'chase', vz: 0, ch: { role: 'tow', ph: 'go', yaw: 0, inL: false, k: 0 } };
       if (!laneFree(c, Lo, 10, 30)) { C.G.remove(m); return; } C.cars.push(c); C.tow = c; enter(c); pose(c); return; }
     const c = C.tow, ch = c.ch; if (ch.ph === 'none' || ch.ph === 'gone') return;
-    const sT = C.sF + (F.L + TOW_L) / 2 + 1.4, dS = sT - sOf(c.x);
+    const sT = C.sF + (F.L + c.L) / 2 + 1.4, dS = sT - sOf(c.x);
     if (ch.ph === 'go') { ch.lim = Math.max(0, dS); drive(c, dS > 0.3 ? Math.min(24, Math.sqrt(2 * 3 * dS) + 0.3) : 0, dt, 3, 7, 2); if (dS < 0.6 && c.v < 0.5) { ch.ph = 'in'; c.lane = Lc; ch.lim = 0; } return; }
     if (ch.ph === 'in') { drive(c, 0, dt, 1, 8, 1.4); if (Math.abs(c.z - laneZ(c.dir, Lc)) < 0.03) { ch.ph = 'hoist'; dropPeople(); } return; }
     if (ch.ph === 'hoist') {
-      if (!ch.load) { const sc = c.o.scale.x || 1, d = new THREE.Object3D(); d.position.set(0, 0.35 / sc, -(TOW_L / 2 + F.L / 2 - 0.35) / sc); d.rotation.x = -0.09; c.o.add(d); ch.load = { t: 0, p0: F.o.position.clone(), q0: F.o.quaternion.clone(), d }; }
+      if (!ch.load) { const sc = c.o.scale.x || 1, d = new THREE.Object3D(); d.position.set(0, 0.35 / sc, -(c.L / 2 + F.L / 2 - 0.35) / sc); d.rotation.x = -0.09; c.o.add(d); ch.load = { t: 0, p0: F.o.position.clone(), q0: F.o.quaternion.clone(), d }; }
       const Lo2 = ch.load; Lo2.t = Math.min(1, Lo2.t + dt / 3); const u = Lo2.t * Lo2.t * (3 - 2 * Lo2.t);
       C.G.updateMatrixWorld(true); Lo2.d.getWorldPosition(V); C.G.worldToLocal(V); C.G.getWorldQuaternion(Q).invert(); Lo2.d.getWorldQuaternion(Q2); Q.multiply(Q2);
       F.o.position.lerpVectors(Lo2.p0, V, u); F.o.quaternion.slerpQuaternions(Lo2.q0, Q, u);

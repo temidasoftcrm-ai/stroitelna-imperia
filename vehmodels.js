@@ -13,6 +13,7 @@ import { loadVans } from './vanlogo.js';   // бусовете (вместо У�
 import { bake } from './tehnikanashi.js';
 import { TIR_ON, loadNashiTir, loadNashiKamioni } from './tirnashi.js';   // 🚛 nashi_tir: нашите ТИР-ове вместо Scania R / Volvo (sf-trk-*, sf-semi-*)
 import { NI_ON, NI_AMB, NI_CAR, NI_AMB_REG, NI_FIRE_REG, niLoadCar, niUse } from './nashiind.js';
+import { NS2_ON, NS2_SCHOOL, ns2SchoolSign, ns2SchoolLamps, ns2SignMat } from './sluzh2nashi.js';   // 🚌 nashi_sluzh2 (ТОП 14.12, по подразбиране; ?nashi_sluzh2=0 — старият): училищният микробус — uchilishten_mikrobus25
 import { NP_ON, NP_CAR, NP_REG, npLoad, npUse } from './policianashi.js';   // 🚓 nashi_policia (ТОП 14.12, по подразбиране; ?nashi_policia=0 — старите): strazh22 / dozor22 / patrul22   // 🚑🚒 nashi_ind (?nashi_ind=1): линейките и пожарните — нашите (lineika23, puls24, pozharna24, pozharna_letishte)
    // 🚒 tehnika_nashi: сливането на нашата пожарна (функция — без проблем с кръговия import)
 
@@ -156,8 +157,10 @@ function loadSchoolBuses(load, A) {
   const prep = g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = false; for (const m of [].concat(o.material)) { if (m.metalness > 0.5) m.metalness = 0.3; if (m.emissiveMap) { m.emissive?.setScalar(0.35); } } } }); return g; };   /* емисивната карта на американския (светлините) — не на пълна сила денем */
   return Promise.all([
     load(AB_ON ? AB_DIR + AB_MAP.school + '.glb' : 'assets/heavy/cars/bus-school.glb').then(g => { if (AB_ON) abLamps(g.scene); const sc = wrap(prep(g).scene, 0, M_PER); addCarLights(sc); A['sf-bus-school'] = { scene: sc }; }).catch(e => console.warn('school-bus', e)),
-    load('assets/heavy/cars/bus-schoolvan.glb').then(g => { prep(g); for (const [r, txt] of Object.entries(SCHOOL_TXT)) {
-      const sc = wrap(g.scene.clone(true), 0, M_PER); sc.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(sc), s = b.getSize(new THREE.Vector3()), mat = schoolSign(txt);
+    load(NS2_ON ? NS2_SCHOOL : 'assets/heavy/cars/bus-schoolvan.glb').then(g => { prep(g); if (NS2_ON) ns2SchoolLamps(g.scene); for (const [r, txt] of Object.entries(SCHOOL_TXT)) {
+      const sc = wrap(g.scene.clone(true), 0, M_PER);
+      if (NS2_ON) { ns2SchoolSign(sc, r === 'bg' ? null : ns2SignMat(txt)); addCarLights(sc); A['sf-bus-schoolvan-' + r] = { scene: sc }; continue; }   /* 🚌 nashi_sluzh2: табелите са на модела — bg: вграденият „УЧИЛИЩЕН“, ru/eu: платното по региона върху табелата (без отделни плоскости) */
+      sc.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(sc), s = b.getSize(new THREE.Vector3()), mat = schoolSign(txt);
       for (const f of [1, -1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(s.x * 0.62, s.x * 0.155), mat); p.position.set((b.min.x + b.max.x) / 2, b.max.y - s.y * 0.07, f > 0 ? b.max.z - s.z * 0.115 : b.min.z - 0.02); if (f < 0) p.rotation.y = Math.PI; else p.rotation.x = -0.35; sc.add(p); }   /* отпред — над челното стъкло, леко наклонена; отзад — на вратите */
       addCarLights(sc); A['sf-bus-schoolvan-' + r] = { scene: sc }; } }).catch(e => console.warn('school-bus van', e)),
   ]);

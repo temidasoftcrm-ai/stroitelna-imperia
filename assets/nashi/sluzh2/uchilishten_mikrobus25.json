@@ -1,0 +1,268 @@
+{
+ "ime": "uchilishten_mikrobus25",
+ "nazvanie": "Училищен микробус 25 (ЕС/БГ/РУ — извън САЩ), висок покрив, ~6 м, жълт",
+ "data": "2026-12-14",
+ "status": "ТОП ★ чата 14.12.2026 — ЗАКЛЮЧЕН, в библиотеката",
+ "grupa": "извън САЩ",
+ "zamenya": "city-builder/assets/heavy/cars/bus-schoolvan.glb (чужд, Sketchfab CC-BY) — vehmodels.js school-bus (sf-bus-schoolvan-bg/ru/eu)",
+ "opisanie": "Нашият одобрен микробус van_mikrobus25 (библиотеката, само внесен — заключеният оригинал не е пипан) + жълта боя, табели отпред/отзад (nadpis_pred / nadpis_zad), знак „ДЕЦА“ (наша рисунка), светлините разделени ляво/дясно. Без марки и истински лога.",
+ "os": "Y нагоре, предницата към +Z, земя y = 0, метри",
+ "generator": "koli_nashi/patna_pomosht/uchilishten.py (основа: koli_nashi/vanove/van_mikrobus25/*.glb)",
+ "merki_klas": {
+  "opis": "училищен микробус на ван 3,5 t, висок покрив, L2, 16+1 места (ЕС)",
+  "L": 5.93,
+  "W": 2.02,
+  "H": 2.6,
+  "mezhduosie": 3.665
+ },
+ "merki_model": {
+  "L": 5.945,
+  "W_s_ogledala": 2.51,
+  "H": 2.581,
+  "osnova": {
+   "L": 5.945,
+   "W_karoseria": 2.0,
+   "W_s_ogledala": 2.51,
+   "H": 2.58,
+   "mezhduosie": 3.665,
+   "prednadves": 0.98,
+   "zadnadves": 1.285,
+   "r_guma": 0.355,
+   "sleda": 1.71
+  }
+ },
+ "lod0": {
+  "tri": 59615,
+  "mesh_obekti": 37,
+  "kb": 1672,
+  "materiali": 24,
+  "animacii": []
+ },
+ "lod1": {
+  "tri": 23793,
+  "mesh_obekti": 36,
+  "kb": 693,
+  "materiali": 23,
+  "animacii": []
+ },
+ "lod2_trafik": {
+  "tri": 7572,
+  "mesh_obekti": 26,
+  "kb": 269,
+  "materiali": 18,
+  "animacii": []
+ },
+ "web_kb": 332,
+ "glb": "/home/dimiter/Documents/Games/shared/koli_nashi/patna_pomosht/uchilishten_mikrobus25/uchilishten_mikrobus25.glb",
+ "glb_lod1": "/home/dimiter/Documents/Games/shared/koli_nashi/patna_pomosht/uchilishten_mikrobus25/uchilishten_mikrobus25_lod1.glb",
+ "glb_lod2": "/home/dimiter/Documents/Games/shared/koli_nashi/patna_pomosht/uchilishten_mikrobus25/uchilishten_mikrobus25_lod2.glb",
+ "glb_web": "/home/dimiter/Documents/Games/shared/koli_nashi/patna_pomosht/uchilishten_mikrobus25/uchilishten_mikrobus25_web.glb (EXT_meshopt_compression → MeshoptDecoder)",
+ "vazli": {
+  "kolela": "wheel_FL/FR/RL/RR (центърът в главината, въртене около X)",
+  "tabeli": [
+   {
+    "ime": "nadpis_pred",
+    "centar": [
+     0.0,
+     -0.759,
+     2.42
+    ],
+    "shirina": 1.22,
+    "visochina": 0.27,
+    "normala": [
+     0.0,
+     -0.517,
+     0.856
+    ]
+   },
+   {
+    "ime": "nadpis_zad",
+    "centar": [
+     0.0,
+     2.964,
+     2.241
+    ],
+    "shirina": 1.22,
+    "visochina": 0.27,
+    "normala": [
+     0.0,
+     0.998,
+     0.059
+    ]
+   }
+  ],
+  "tabeli_belezhka": "nadpis_pred / nadpis_zad — плоскост, материал nadpis_tabela, лицевата страна с UV 0..1 (u наляво→надясно, v нагоре): играта може да сложи canvas текстура по региона (УЧИЛИЩЕН / ДЕТИ / SCHOOL BUS) и да скрие детето nadpis_*_tekst (геометричен „УЧИЛИЩЕН“ + рамка, брат на табелата); nadpis_*_skobi — скобите до каросерията",
+  "znak": "znak_deca — „ДЕЦА“ (жълт квадрат, червена рамка, две фигурки) отзад и от двете страни",
+  "lampi": "lamp_head_L/R, lamp_tail_L/R, lamp_ind_L/R (отпред), lamp_ind_LZ/RZ (отзад) — vehmodels.js LAMP_RX; lampa_stop3, lampa_zaden_hod — по материал",
+  "boya": "материал „boya“ — жълт",
+  "mesh_imena": "данните на мешовете са „m_<възел>“"
+ },
+ "proverki": {
+  "lod0": {
+   "gumi_min_z": {
+    "wheel_FL": 0.0,
+    "wheel_FR": 0.0,
+    "wheel_RL": 0.0,
+    "wheel_RR": 0.0
+   },
+   "min_z": 0.0,
+   "otvoreni_chasti": {
+    "drazhki": 20,
+    "far_kutia": 172,
+    "nomer": 16,
+    "relsa": 16,
+    "wheel_FL": 172,
+    "wheel_FR": 172,
+    "wheel_RL": 172,
+    "wheel_RR": 172
+   },
+   "ostrovi_obshto": 287,
+   "visyashti": [],
+   "visyashti_broi": 0,
+   "normali_navan": "1853/1868",
+   "normali_obratni_po_obekti": {
+    "shasi": 11,
+    "karoseria_glass": 2,
+    "ogledala": 2
+   }
+  },
+  "lod2": {
+   "gumi_min_z": {
+    "wheel_FL": 0.0,
+    "wheel_FR": 0.0,
+    "wheel_RL": 0.0,
+    "wheel_RR": 0.0
+   },
+   "min_z": 0.0,
+   "otvoreni_chasti": {
+    "nomer": 16,
+    "wheel_FL": 84,
+    "wheel_FR": 84,
+    "wheel_RL": 84,
+    "wheel_RR": 84
+   },
+   "ostrovi_obshto": 172,
+   "visyashti": [],
+   "visyashti_broi": 0,
+   "normali_navan": "1814/1832",
+   "normali_obratni_po_obekti": {
+    "karoseria_salon": 7,
+    "karoseria": 6,
+    "karoseria_glass": 3,
+    "ogledala": 2
+   }
+  },
+  "lod2_sreshtu_lod0": {
+   "fugi": {
+    "lod0": 2328,
+    "lod2": 0,
+    "ok": true,
+    "belezhka": "нарочно махнат в LOD2 (дребен детайл)"
+   },
+   "karoseria": {
+    "lod0": 35998,
+    "lod2": 3239,
+    "dyal": 0.09,
+    "ramka_razlika_m": 0.007,
+    "ok": true
+   },
+   "karoseria_glass": {
+    "lod0": 3820,
+    "lod2": 955,
+    "dyal": 0.25,
+    "ramka_razlika_m": 0.004,
+    "ok": true
+   },
+   "karoseria_lens": {
+    "lod0": 920,
+    "lod2": 0,
+    "ok": true,
+    "belezhka": "нарочно махнат в LOD2 (дребен детайл)"
+   },
+   "karoseria_salon": {
+    "lod0": 2493,
+    "lod2": 623,
+    "dyal": 0.25,
+    "ramka_razlika_m": 0.058,
+    "ok": true
+   },
+   "ogledala": {
+    "lod0": 832,
+    "lod2": 208,
+    "dyal": 0.25,
+    "ramka_razlika_m": 0.006,
+    "ok": true
+   },
+   "reshetka": {
+    "lod0": 792,
+    "lod2": 0,
+    "ok": true,
+    "belezhka": "нарочно махнат в LOD2 (дребен детайл)"
+   },
+   "salon_det": {
+    "lod0": 5052,
+    "lod2": 0,
+    "ok": true,
+    "belezhka": "нарочно махнат в LOD2 (дребен детайл)"
+   },
+   "shasi": {
+    "lod0": 308,
+    "lod2": 0,
+    "ok": true,
+    "belezhka": "нарочно махнат в LOD2 (дребен детайл)"
+   },
+   "wheel_FL": {
+    "lod0": 1268,
+    "lod2": 432,
+    "dyal": 0.341,
+    "ramka_razlika_m": 0.009,
+    "ok": true
+   },
+   "wheel_FR": {
+    "lod0": 1268,
+    "lod2": 432,
+    "dyal": 0.341,
+    "ramka_razlika_m": 0.009,
+    "ok": true
+   },
+   "wheel_RL": {
+    "lod0": 1268,
+    "lod2": 432,
+    "dyal": 0.341,
+    "ramka_razlika_m": 0.009,
+    "ok": true
+   },
+   "wheel_RR": {
+    "lod0": 1268,
+    "lod2": 432,
+    "dyal": 0.341,
+    "ramka_razlika_m": 0.009,
+    "ok": true
+   },
+   "znak_deca": {
+    "lod0": 324,
+    "lod2": 306,
+    "dyal": 0.944,
+    "ramka_razlika_m": 0.004,
+    "ok": true
+   }
+  }
+ },
+ "proveri_web": {
+  "validate_lod0": 0,
+  "validate_lod1": 0,
+  "validate_lod2": 0,
+  "validate_web": 0,
+  "meshopt": true,
+  "imena_savpadat": true,
+  "vazli_lipsvat_lod0": [],
+  "edin_primitiv_lod0": {},
+  "vazli_lipsvat_lod1": [],
+  "edin_primitiv_lod1": {},
+  "vazli_lipsvat_lod2": [],
+  "edin_primitiv_lod2": {},
+  "kb_web": 332,
+  "kb_lod0": 1672,
+  "ok": true
+ }
+}

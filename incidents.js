@@ -296,13 +296,13 @@ export function createIncidents(ctx) {
   // пътната помощ (incidents2, горяща кола): идва след гасенето, спира пред останките, повдига ги отзад за 3 s и тръгва с тях
   function towStep(rdt, fireOn) {
     if (!inc.towC && inc.hold !== undefined && !inc.leave && fireOn <= 0.03) {
-      const o = K2.tow(), st = pickStart(inc.at), wl = lenOf(inc.fx.wreck), path = o && st && pathTo(st.x, st.z, inc.at, -(wl / 2 + 2.83 + 0.6));   // спира отвъд останките — задницата му до тях
+      const o = K2.tow(), st = pickStart(inc.at), wl = lenOf(inc.fx.wreck), path = o && st && pathTo(st.x, st.z, inc.at, -(wl / 2 + (o.userData.towL || 5.66) / 2 + 0.6));   /* 🚚 nashi_sluzh2: половината от истинската дължина на влекача (старите — 5,66) */   // спира отвъд останките — задницата му до тях
       if (!o || !path) { inc.towC = { done: true }; return; }
       o.position.set(st.x, 0, st.z); ctx.scene.add(o); inc.towC = { o, x: st.x, z: st.z, yaw: 0, path, pi: 0, stage: 'go', delay: 0, kind: null, wl }; inc.cars.push(inc.towC); return;
     }
     const c = inc.towC; if (!c || c.done || c.stage !== 'hold') return;
     const w = inc.fx.wreck;
-    if (!c.load) { ctx.scene.attach(w); inc.wreckOn = w; const d = new THREE.Object3D(); d.position.set(0, 0.32, -(2.83 + c.wl / 2 - 0.35)); d.rotation.x = -0.1; c.o.add(d); c.o.updateMatrixWorld(true);
+    if (!c.load) { ctx.scene.attach(w); inc.wreckOn = w; const d = new THREE.Object3D(); d.position.set(0, 0.32, -((c.o.userData.towL || 5.66) / 2 + c.wl / 2 - 0.35)); d.rotation.x = -0.1; c.o.add(d); c.o.updateMatrixWorld(true);
       c.load = { t: 0, p0: w.position.clone(), q0: w.quaternion.clone(), d }; }
     const Lo = c.load; Lo.t = Math.min(1, Lo.t + rdt / 3); const p1 = Lo.d.getWorldPosition(new THREE.Vector3()), q1 = Lo.d.getWorldQuaternion(new THREE.Quaternion()), u = Lo.t * Lo.t * (3 - 2 * Lo.t);
     w.position.lerpVectors(Lo.p0, p1, u); w.quaternion.slerpQuaternions(Lo.q0, q1, u);

@@ -1,0 +1,138 @@
+{
+ "ime": "sgrada_sredizemna_b",
+ "nazvanie": "Средиземноморска сграда Б — 6 етажа, сьомга/травертин, сини капаци, покривна тераса с пергола",
+ "grupa": "В5",
+ "data": "2026-12-14",
+ "status": "ТОП ★ чата 14.12.2026 — ЗАКЛЮЧЕН, в библиотеката",
+ "opisanie": "Наш модел от нулата в Blender (gen_v5v10d12/mv_modeli.py): кутии, призми, профили, пръстени; наши цветове и процедурни текстури (tex/, ≤ 256 px, JPEG в GLB), без лога и надписи.",
+ "os": "Y нагоре, предницата към +Z, основата y = 0, метри; началото — в средата на основата",
+ "razmeri_m": {
+  "shirochina_x": 12.57,
+  "visochina_y": 22.4,
+  "dalzhina_z": 14.22
+ },
+ "center_osnova_m": {
+  "x": -0.035,
+  "z": 0.26
+ },
+ "lod0": {
+  "tri": 9900,
+  "mesh_obekti": 8,
+  "kb": 586,
+  "materiali": 17,
+  "animacii": []
+ },
+ "lod1": {
+  "tri": 3632,
+  "mesh_obekti": 6,
+  "kb": 249,
+  "materiali": 15,
+  "animacii": []
+ },
+ "lod1_dial": 0.367,
+ "tri_po_obekti": {
+  "balkoni": 4860,
+  "detajli": 88,
+  "kapaci": 1440,
+  "obramchvane": 1260,
+  "parter": 636,
+  "prozorci": 852,
+  "steni": 252,
+  "terasa": 512
+ },
+ "vazli": {
+  "steni": "корпусът: стени (мазилка), партер (по-тъмна рустика), цокъл, корнизи, пояси по етажите, ъглови пиластри; при Б — и парапетът на терасата",
+  "prozorci": "стъклата (прозорци, балконски врати, витрини) — материал window_size_staklo (nightfloors „mk-medkit“: /^window_size/ → solidW)",
+  "kapaci": "дървените капаци (отворени до прозореца или затворени ~22 %)",
+  "obramchvane": "надпрозоречия и первази",
+  "balkoni": "балконите: каменна плоча, конзоли, кован парапет (пръчки + ромбове)",
+  "parter": "входният портал и вратата, рамките на витрините, тентите, решетките на партерните прозорци",
+  "terasa": "покривната тераса: настилка, стълбищна надстройка с врата, резервоар, пергола, саксии (само Б)",
+  "detajli": "климатици отзад/отстрани и водосточни тръби (само LOD0)"
+ },
+ "vazli_v_glb": [
+  "balkoni",
+  "detajli",
+  "kapaci",
+  "obramchvane",
+  "parter",
+  "prozorci",
+  "steni",
+  "terasa",
+  "sgrada_sredizemna_b"
+ ],
+ "materiali": [
+  "korniz_b",
+  "kovano",
+  "klimatik",
+  "lamarina",
+  "kapaci_b",
+  "vrata_darvo",
+  "tenta_b",
+  "ramka_t",
+  "window_size_staklo",
+  "mazilka_b",
+  "parter_b",
+  "cokal",
+  "teraso",
+  "pergola",
+  "sakcija",
+  "zelenina",
+  "rezervoar"
+ ],
+ "zamestva": {
+  "chuzhd": "heavy/rome/it-sf-medkit",
+  "kluch_v_igrata": "it-sf-medkit (game.js mid-bld: midSouth, H10 = 18; romenear.js ROME_PICK / IT_PICK)"
+ },
+ "glb": "/home/dimiter/Documents/Games/shared/dekor_gradski/sgrada_sredizemna/sgrada_sredizemna_b.glb",
+ "glb_lod1": "/home/dimiter/Documents/Games/shared/dekor_gradski/sgrada_sredizemna/sgrada_sredizemna_b_lod1.glb",
+ "glb_web": "/home/dimiter/Documents/Games/shared/dekor_gradski/sgrada_sredizemna/sgrada_sredizemna_b_web.glb (EXT_meshopt_compression → MeshoptDecoder)",
+ "generator": "dekor_gradski/gen_v5v10d12/gen.py modeli sgrada_sredizemna_b",
+ "proverki": {
+  "lod0": {
+   "min_z": 0.0,
+   "otvoreni_ili_nemnogoobrazni": {},
+   "ostrovi": 809,
+   "visyashti_broi": 0,
+   "visyashti": [],
+   "normali_navan": "2094/2094",
+   "normali_obratni": {}
+  },
+  "lod1": {
+   "min_z": 0.0,
+   "otvoreni_ili_nemnogoobrazni": {},
+   "ostrovi": 292,
+   "visyashti_broi": 0,
+   "visyashti": [],
+   "normali_navan": "2114/2114",
+   "normali_obratni": {}
+  }
+ },
+ "info": {
+  "Ht": 19.4,
+  "H_obshto": 22.4,
+  "etazhi": 6
+ },
+ "web_kb": 144,
+ "proveri_web": {
+  "validate_lod0": {
+   "greshki": 0,
+   "preduprezhdenia": 0
+  },
+  "validate_lod1": {
+   "greshki": 0,
+   "preduprezhdenia": 0
+  },
+  "validate_web": {
+   "greshki": 0,
+   "preduprezhdenia": 0
+  },
+  "meshopt": true,
+  "vazli_web_ednakvi": true,
+  "vazli_lod1_ednakvi": false,
+  "kb_lod0": 586,
+  "kb_lod1": 249,
+  "kb_web": 144,
+  "ok": true
+ }
+}
