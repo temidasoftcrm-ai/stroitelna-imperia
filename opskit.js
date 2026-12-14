@@ -10,6 +10,7 @@ import { ngHas, ngLoad, ngOld } from './nashigrad.js';   // 🏙️ nashi-grad: 
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { KINDS } from './opskinds.js';
+import { HN_ON, hnPeds, hnClip } from './horanashi.js';   // 🚶 nashi_hora (?nashi_hora=1): нашите минувачи; полицаят/пожарникарят — със своите Mixamo клипове
 import { feature } from './lab/feature.js';
 import { flameSprite, flameSize } from './fireflip.js';   // истинските пламъци (Блендър) — Лабораторията → fire-real
 import { emergCar } from './vehmodels.js';   // спешните коли — като в играта: правилна посока и светлинна лента
@@ -18,6 +19,7 @@ export { THREE };
 const SHARED = new WeakSet(), cache = {}, loader = new GLTFLoader();
 export const load = p => cache[p] || (cache[p] = (ngHas(p) ? ngLoad(p) : loader.loadAsync(ngOld(p))).then(g => { g.scene.traverse(o => { if (o.geometry) SHARED.add(o.geometry); for (const m of o.material ? [].concat(o.material) : []) { SHARED.add(m); for (const v of Object.values(m)) if (v && v.isTexture) SHARED.add(v); } }); return g; }).catch(() => null));
 export const PEDS = ['adam', 'brian', 'steve', 'elizabeth', 'kate', 'louise'].map(k => `assets/heavy/people/peds/ped-${k}.glb`);
+const hnShare = a => { for (const g of a) g.scene.traverse(o => { if (o.geometry) SHARED.add(o.geometry); }); return a; };   // 🚶 nashi_hora: общите с играта — не се освобождават при затваряне
 const ANIMS = 'assets/heavy/people/peds/peds-anims.glb', COP = 'assets/heavy/riot/riot-cop.glb', FF = 'assets/heavy/ops/firefighter.glb';
 // нормализиране → обвивка: len — най-дългата хоризонтала (колите се обръщат по +Z), w — ширина, h — височина; долу на y = 0
 export function fitTo(o, { len, w, h, maxH }) {
@@ -71,23 +73,23 @@ export function openOpsScene(ops, o, cfg) {
   const place = (path, opt, cb) => load(path).then(g => { if (!g || shut) return null; const v = fitTo(g.scene.clone(true), opt); shadows(v); cb && cb(v); return v; });
 
   // ---- хора: минувачи (свои клипове), полицай и пожарникар (Mixamo — само завъртанията от клиповете на минувачите, повдигнати от таза)
-  let pedSrc = [], copSrc = null, ffSrc = null; const clips = {}, people = [];
+  let pedSrc = [], copSrc = null, ffSrc = null, rigAn = null; const clips = {}, people = [];
   const rotCache = new Map(), rotOnly = c => rotCache.get(c) || (rotCache.set(c, new THREE.AnimationClip(c.name, c.duration, c.tracks.filter(t => /\.quaternion$/.test(t.name)))), rotCache.get(c));
   function person(src, opt = {}) {
     const rig = src === copSrc || src === ffSrc, body = cloneSkinned(src.scene), p = rig ? new THREE.Group() : body; if (rig) { body.position.y = 0.98; p.add(body); }
     p.scale.setScalar((rig ? 0.97 : src.k) * (0.95 + Math.random() * 0.1));
-    p.traverse(q => { if (!q.isMesh) return; q.castShadow = true; q.frustumCulled = false; if (opt.tint) { q.material = own(q.material.clone()); q.material.color.lerp(new THREE.Color(opt.tint), 0.6); } });
-    scene.add(p); const mixer = new THREE.AnimationMixer(body), acts = {}, anims = src.animations.length && !rig ? src.animations : (pedSrc[0] ? pedSrc[0].animations : []);
-    const play = n => { let c = clips[n] || anims.find(a => a.name === n) || anims.find(a => a.name.includes(n)) || anims.find(a => /Idle/.test(a.name)); if (!c) return; if (rig) c = rotOnly(c);
+    p.traverse(q => { if (!q.isMesh) return; q.castShadow = true; q.frustumCulled = false; if (opt.tint && !src.nashi) { q.material = own(q.material.clone()); q.material.color.lerp(new THREE.Color(opt.tint), 0.6); } });
+    scene.add(p); const mixer = new THREE.AnimationMixer(body), acts = {}, anims = src.animations.length && !rig ? src.animations : (rigAn ? rigAn.animations : pedSrc[0] ? pedSrc[0].animations : []);   /* 🚶 nashi_hora: ригът (Mixamo) — Ped_Walk/Ped_Idle от стария ped-adam (само клиповете) */
+    const play = n => { let c = (src.nashi && hnClip(src, n)) || clips[n] || anims.find(a => a.name === n) || anims.find(a => a.name.includes(n)) || anims.find(a => /Idle/.test(a.name)); if (!c) return; if (rig) c = rotOnly(c);   /* 🚶 nashi_hora: нашите — само нашите клипове */
       if (!acts[n]) acts[n] = mixer.clipAction(c); for (const [k, a] of Object.entries(acts)) if (k !== n && a.isRunning()) a.fadeOut(0.3); acts[n].reset().fadeIn(0.3).play(); };
     const P = { p, body, mixer, play, src, x: 0, z: 0, y: 0, ry: 0, cur: '', anim(n) { if (this.cur !== n) { this.cur = n; play(n); } }, at(x, z, ry, y = 0) { this.x = x; this.z = z; this.y = y; if (ry != null) this.ry = ry; p.position.set(x, y, z); p.rotation.y = this.ry; } };
     people.push(P); return P;
   }
   function drop(P) { scene.remove(P.p); P.mixer.stopAllAction(); P.mixer.uncacheRoot(P.body); const i = people.indexOf(P); if (i >= 0) people.splice(i, 1); }
   const walkTo = (P, x, z, sp, dt) => { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); if (d < 0.3) return true; const s0 = Math.min(d, sp * dt); P.at(P.x + dx / d * s0, P.z + dz / d * s0, Math.atan2(dx, dz), P.y); return false; };
-  const pedsReady = Promise.all([...PEDS.map(load), load(ANIMS), load(COP), load(FF), load('assets/heavy/directors/clips.glb')]).then(gs => {
+  const pedsReady = Promise.all([...(HN_ON ? [hnPeds().then(hnShare), load(PEDS[0])] : PEDS.map(load)), load(ANIMS), load(COP), load(FF), load('assets/heavy/directors/clips.glb')]).then(gs => {
     if (shut) return; const dc = gs.pop(); if (dc) for (const c of dc.animations) if (/^Sit_/.test(c.name)) clips[c.name] = c;   /* седнали пози (Mixamo, от директорите) */ ffSrc = gs.pop(); copSrc = gs.pop(); const an = gs.pop(); if (an) for (const c of an.animations) clips[c.name] = c;
-    pedSrc = gs.filter(Boolean).map(g => { if (!g.k) { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene, true); g.k = 1.8 / ((b.max.y - b.min.y) || 1); } return g; });
+    pedSrc = (HN_ON ? (rigAn = gs[1], gs[0] || []) : gs.filter(Boolean)).map(g => { if (!g.k) { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene, true); g.k = 1.8 / ((b.max.y - b.min.y) || 1); } return g; });   // 🚶 nashi_hora: g.k — по ръста на аватара
   });
 
   // ---- огън и дим (спрайтове), водни струи

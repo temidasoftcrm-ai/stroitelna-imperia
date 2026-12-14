@@ -9,6 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { feature } from './lab/feature.js';
 import { lampsReal } from './vehmodels.js';
+import { HN_ON, hnPeds, hnClip } from './horanashi.js';   // 🚶 nashi_hora (?nashi_hora=1): зяпачите/пострадалите — нашите хора; полицаят, пожарникарят, парамедикът — Mixamo (непроменени)
 import { NI_ON, NI_MOTO } from './nashiind.js';   // 🏍️ nashi_ind (?nashi_ind=1): падналият мотор — нашият motor_enduro_v1 вместо inc/moto (Sketchfab)   // car-lights2: фаровете на пътната помощ (lamp_*)
 // 🚚 tow-trucks (T1): влекачите на потребителя (Meshy AI, Темидасофт) — лекият (пикап със стрела) в града, тежкият (3 оси, стрела) на магистралата;
 // в Blender: колелата (wheel_*), стрелата (boom, шарнир в основата), бурканите (beacon_*) и фаровете — отделни; тук: колелата се въртят по пътя,
@@ -21,9 +22,9 @@ const NEAR = 180;   // м — по-далеч анимациите на хора
 let lib = null;
 export function loadInc2() {
   if (lib) return lib; const L = new GLTFLoader(), ld = u => L.loadAsync(u).catch(e => { console.warn('incidents2', u, e); return null; });
-  return lib = Promise.all([...PEDS.map(ld), ...FILES.map(ld), ...(TOW2 ? [ld(`${H}inc/tow-light.glb`), ld(`${H}inc/tow-heavy.glb`)] : [])]).then(gs => {
-    const peds = gs.slice(0, PEDS.length).filter(Boolean), [an, cop, ff, medic, moto, tow, towL, towH] = gs.slice(PEDS.length), clips = {};
-    for (const g of peds) { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene, true); g.k = 1.75 / ((b.max.y - b.min.y) || 1); for (const c of g.animations) clips[c.name] = clips[c.name] || c; }
+  return lib = Promise.all([...(HN_ON ? [hnPeds()] : PEDS.map(ld)), ...FILES.map(ld), ...(TOW2 ? [ld(`${H}inc/tow-light.glb`), ld(`${H}inc/tow-heavy.glb`)] : [])]).then(gs => {
+    const NP = HN_ON ? 1 : PEDS.length, peds = HN_ON ? (gs[0] || []) : gs.slice(0, NP).filter(Boolean), [an, cop, ff, medic, moto, tow, towL, towH] = gs.slice(NP), clips = {};   // 🚶 nashi_hora: един елемент — масивът с нашите
+    for (const g of peds) { if (g.nashi) continue;   /* 🚶 нашите: g.k — по ръста; клиповете им — само през hnClip (не в общия речник на Mixamo) */ g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene, true); g.k = 1.75 / ((b.max.y - b.min.y) || 1); for (const c of g.animations) clips[c.name] = clips[c.name] || c; }
     if (an) for (const c of an.animations) clips[c.name] = c;
     for (const g of [cop, ff, medic, moto, tow, towL, towH]) if (g) g.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
     for (const g of [tow, towL, towH]) if (g) lampsReal(g.scene);
@@ -54,7 +55,7 @@ export function createInc2Kit(L) {
     const root = new THREE.Group(); let mixer = null;
     if (kind === 'medic') { const m = wrapTo(L.medic.scene, 0); const b = bodyBox(m), h = b.max.y - b.min.y; m.scale.setScalar(1.74 / (h || 1) * (0.96 + Math.random() * 0.06)); root.add(m); }
     else if (kind === 'cop' || kind === 'ff') { const body = cloneSkinned(L[kind].scene); body.position.y = 0.98; root.add(body); root.scale.setScalar(0.97 * (0.96 + Math.random() * 0.07)); mixer = new THREE.AnimationMixer(body); const c = clipOf(anim, true); if (c) { const a = mixer.clipAction(rotOnly(c, kind)); a.time = Math.random() * c.duration; a.play(); } }   // Mixamo без свои клипове — завъртанията от минувачите (както opskit.js)
-    else { const src = o.src || pick(L.peds), body = cloneSkinned(src.scene); body.scale.setScalar(src.k * (0.94 + Math.random() * 0.1)); root.add(body); mixer = new THREE.AnimationMixer(body); const c = clipOf(anim) || src.animations[0]; if (c) { const a = mixer.clipAction(c); a.time = Math.random() * c.duration; a.play(); } }
+    else { const src = o.src || pick(L.peds), body = cloneSkinned(src.scene); body.scale.setScalar(src.k * (0.94 + Math.random() * 0.1)); root.add(body); mixer = new THREE.AnimationMixer(body); const c = src.nashi ? hnClip(src, (ANIM[anim] || [anim])[0]) : clipOf(anim) || src.animations[0]; if (c) { const a = mixer.clipAction(c); a.time = Math.random() * c.duration; a.play(); } }
     root.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
     if (mixer) mixer.update(0);
     let out = root;

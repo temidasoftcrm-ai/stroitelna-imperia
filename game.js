@@ -36,6 +36,7 @@ import { createRivals, LOCAL_FIRMS, FIRMS } from './rivals.js';
 import { perf, createPerfPanel } from './perfpanel.js';
 import { createCityCull } from './citycull.js';
 import { createPedLod } from './pedlod.js';   // ⚡ ped-lod
+import { HN_ON, HN_WALK_V, hnPeds, hnKids, hnAnims } from './horanashi.js';   // 🚶 nashi_hora (?nashi_hora=1, чака ТОП): нашите минувачи (аватарите от библиотеката) вместо Mixamo ped-*
 import { initSmallScreen } from './smallscreen.js';   // 💻 small-screen
 if (feature('small-screen')) initSmallScreen();
 import { createStill } from './perfstill.js';   // ⚡ perf3-still
@@ -3582,7 +3583,8 @@ function roadNotice() {
 // №7 (school-bus): училищният автобус — в 7 ч. от кварталите до училищата (децата слизат), в 13 ч. обратно (качват се пред училището);
 // училищата — от общинските сгради (muni: училище/детска градина), моделът — по региона (55: жълтият американски / микробусът с табелата)
 function makeKid() {
-  loadPeds(); if (!pedReal.length) return null; const src = pick(pedReal), m = cloneSkinned(src.scene); m.scale.setScalar(src.k * rand(0.55, 0.68)); m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; } });
+  loadPeds(); if (HN_ON && !pedKids.hn) pedKids.hn = hnKids().then(a => { pedKids.push(...a); });   /* 🚶 nashi_hora: децата — едва при първото дете */
+  if (!pedReal.length || (HN_ON && !pedKids.length)) return null; const kid = HN_ON && pedKids.length, src = kid ? pick(pedKids) : pick(pedReal), m = cloneSkinned(src.scene); m.scale.setScalar(kid ? src.k * rand(0.95, 1.04) : src.k * rand(0.55, 0.68));   /* 🚶 nashi_hora: истински деца, не смалени възрастни */ m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; } });
   const mixer = new THREE.AnimationMixer(m), walk = src.animations.find(c => c.name === 'Walk') || src.animations.find(c => /Walk/.test(c.name)), wa = walk ? mixer.clipAction(walk) : null;
   return { obj: m, tick: dt => mixer.update(dt), walk: on => { if (wa) { if (on) wa.play(); else wa.stop(); } } };
 }
@@ -3615,6 +3617,7 @@ var SKINFREE = feature('skin-free');   // 🦴 skin-free (T3, паметта к�
 function cl3Ped() {
   if (gfxStill()) return null;   // vlow-still
   loadPeds(); if (!pedReal.length) return null;
+  if (!cl3SitP && HN_ON) cl3SitP = Promise.resolve(cl3Sit = pedClips.find(c => c.name === 'Sit_Breathing') || null).then(c => { if (!c) cl3SitP = null; });   // 🚶 nashi_hora: нашият sit_idle (Mixamo клипът на директорите е за другия риг)
   if (!cl3SitP) cl3SitP = load('assets/heavy/directors/clips.glb').then(g => { const c = g.animations.find(a => a.name === 'Sit_Breathing'); if (c) { c.tracks = c.tracks.filter(t => t.name.endsWith('.quaternion') || /Hips\.position$/.test(t.name)); cl3Sit = c; } }).catch(() => {});
   const src = pick(pedReal), m = cloneSkinned(src.scene); if (PEDLOD) PEDLOD.add(m); m.scale.setScalar(src.k * rand(0.94, 1.06)); m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   const C = src.animations || []; return { m, mixer: new THREE.AnimationMixer(m), walk: C.find(c => /Walk/.test(c.name)), idle: C.find(c => /Idle/.test(c.name)), extra: pedClips, sit: cl3Sit, fem: C.some(c => /Female/.test(c.name)) };
@@ -3911,10 +3914,11 @@ const peds = [];
 const PED_SIDE = 3.3;   // разстояние от оста на улицата до тротоара
 // истински минувачи (Mixamo, от „Бригада“ — assets/heavy/people/peds): зареждат се при нужда, зад feature('peds-real')
 const PEDMERGE = feature('ped-merge');
-const PED_REAL = ['adam', 'brian', 'steve', 'elizabeth', 'kate', 'louise'], pedReal = [], pedClips = [], standMix = [];
+const PED_REAL = ['adam', 'brian', 'steve', 'elizabeth', 'kate', 'louise'], pedReal = [], pedClips = [], standMix = [], pedKids = [];   // pedKids — 🚶 nashi_hora: нашите деца (училищният автобус)
 let pedLoad = null;
 function loadPeds() {
   if (pedLoad || !feature('peds-real')) return;
+  if (HN_ON) { pedLoad = Promise.all([hnAnims().then(g => { pedClips.push(...g.animations); }), hnPeds().then(a => { pedReal.push(...a); })]).then(() => { if (!pedReal.length) return; for (const p of [...peds]) if (!p.real) { scene.remove(p.m); peds.splice(peds.indexOf(p), 1); } for (const m of [...standers]) if (!m.userData.mixer) { scene.remove(m); standers.splice(standers.indexOf(m), 1); } }); return; }   // 🚶 nashi_hora: нашите хора + нашите клипове (g.k — по ръста им; без ped-merge — 1 меш)
   load('assets/heavy/people/peds/peds-anims.glb').then(g => { pedClips.push(...g.animations); }).catch(() => {});   // телефон, говор, пушене, оглеждане, махане
   pedLoad = Promise.all(PED_REAL.map(k => load(`assets/heavy/people/peds/ped-${k}.glb`).then(g => {
     g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isSkinnedMesh) o.skeleton.update(); });
@@ -3956,6 +3960,7 @@ function makePed() {
   let rp = roadPoint();
   if (feature('traffic-grow') && rp) { const B = city.lots.filter(l => l.built); for (let k = 0; k < 8; k++) { let n = 0; for (const b of B) if (Math.abs(b.x - rp.x) < 70 && Math.abs(b.z - rp.z) < 70 && ++n >= 3) break; if (Math.random() < 0.15 + 0.85 * n / 3) break; rp = roadPoint() || rp; } }   /* #42.8: хората — главно до застроеното */
   const pd = { wa, ia, m, mixer, real, x: rp ? rp.x : tx(i), z: rp ? rp.z : tx(j), path: null, pi: 0, side: Math.random() < 0.5 ? 1 : -1, sp: rand(1.2, 1.8), yaw: 0 };
+  if (src.nashi) { pd.sp = rand(1.1, 1.5); if (wa) wa.timeScale = 1.5 / (HN_WALK_V * m.scale.x); }   // 🚶 nashi_hora: pedPose върти миксера с dt·sp/1,5 → клипът трябва да „върви“ 1,5 ед./с; нашият walk е ~0,95 м/с на място — без плъзгане (и по-спокойна крачка)
   peds.push(pd);
 }
 // #42.8 traffic-grow: новите коли — главно до застроените парцели (лентата: 0,12 без нищо наоколо … 1 при 3+ застроени на ±70 м); кешът — на 20 s
