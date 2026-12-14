@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-export const LN_ON = new URLSearchParams(location.search).get('nashi_letishte') === '1';
+export const LN_ON = new URLSearchParams(location.search).get('nashi_letishte') !== '0';   // ТОП ★ 14.12 (073043_3q) — по подразбиране; ?nashi_letishte=0 — старите
 const BASE = 'assets/nashi/';
 // вид самолет в играта (airport.js PLANE_KINDS) → наш модел; null — чака наш модел (остава старият)
 export const PLANE_ZA = {

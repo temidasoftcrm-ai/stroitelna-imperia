@@ -12,7 +12,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NG_U } from './nashigrad.js';
 
-export const NK_ON = new URLSearchParams(location.search).get('nashi_korabi') === '1';   // 🚢 само с ?nashi_korabi=1 (за сравнение на Дъската)
+export const NK_ON = new URLSearchParams(location.search).get('nashi_korabi') !== '0';   // 🚢 ТОП ★ 14.12 (073043_q) — по подразбиране; ?nashi_korabi=0 — старите
 const DIR = 'assets/nashi/korabi/';
 // свален файл (спрямо assets/heavy/ или assets/_svaleni/) → наш
 export const NK_MAP = {
