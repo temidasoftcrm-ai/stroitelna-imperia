@@ -6,6 +6,7 @@ import { hasTrainModel, trainCar } from './trainmodels.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ngHas, ngLoad, ngOld } from './nashigrad.js';   // 🚉 nashi-gari: нашите гари през подмяната (?nashi_gari=1)
 import { feature } from './lab/feature.js';
+import { NASHI_ZP, ZP, zpInst, zpPeronMats, zpStoperM, zpRachkaM } from './zpnashi.js';   // 🛤️ nashi_zp (?nashi_zp=1): релсите — едно извикване за цялата гара; буфери, перони, стрелкови ръчки — нашите
 // истински гарови сгради (Sketchfab, CC-BY): small — „Train Station - Nieborowice“ (нива 2–4), big — „Milwaukee Road Depot“ (ниво 5)
 const ST_MODEL = {};
 let stLoad = null;
@@ -68,30 +69,38 @@ export function createStation(deps) {
   const rails = (x, z0, z1) => {
     const q = new THREE.Quaternion(), s = new THREE.Vector3(4, 4, 4), p = new THREE.Vector3(), mats = [], up = new THREE.Vector3(0, 1, 0);
     for (let z = z0; z <= z1; z += 4) { const m = deps.path ? deps.path(x, z) : { x, z, yaw: 0 }; q.setFromAxisAngle(up, m.yaw); mats.push(new THREE.Matrix4().compose(p.set(m.x, 0, m.z), q, s)); }
+    if (zpPool) { zpPool.push(...mats); return new THREE.Group(); }   // nashi_zp: в пула — едно InstancedMesh на материал за цялата гара
     return deps.instanced('track', mats);
   };
   // строи гарата за дадено ниво (0 = само главната линия); building: строи се следващото ниво (ограда и скеле)
   let buildingNow = null, bldObj = null;   // bldObj — сградата (station-area)
+  let zpPool = null, zpX = null;   // nashi_zp: матриците на релсите, перони/буфери/ръчки → в края на build()
   function build(lv, building = null) {
     buildingNow = building;
     if (g) deps.group.remove(g);
-    g = new THREE.Group(); lamps = []; pools = []; glows = []; bldObj = null; g.position.z = ZS;   // rail-coast A (st-inland): цялата гара — на ZS на юг (коловозите в нея — с отместване назад)
+    g = new THREE.Group(); lamps = []; pools = []; glows = []; bldObj = null; g.position.z = ZS; zpPool = NASHI_ZP && ZP.tileB ? [] : null; zpX = NASHI_ZP ? { peron: [], stoper: [], rachka: [] } : null;   // rail-coast A (st-inland): цялата гара — на ZS на юг (коловозите в нея — с отместване назад)
     deps.group.add(g);
     level = lv;
     const LN = deps.len || LEN;   // rail-crossings: до тунелите в края на земята
     const ZN = (deps.zN != null ? Math.max(-LN, deps.zN) : -LN) - ZS, LNs = LN - ZS;   // rail-coast: на север — до буферите преди брега; ZS — гарата е изместена (локално)
     g.add(rails(X, ZN, LNs));   // главната линия
-    if (deps.zN != null) { const bm = mat(0xc62828), wm = mat(0xeeeeee); for (let k = 0; k <= Math.max(0, lv - 1) + 2; k++) { const x = k <= lv - 1 ? trackX(k) : X - 6.5 * k; const b = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 0.5), bm); b.position.set(x, 0.75, ZN - 0.5); b.castShadow = true; g.add(b);
+    if (deps.zN != null && zpX && ZP.stoper) for (let k = 0; k <= Math.max(0, lv - 1) + 2; k++) zpX.stoper.push(zpStoperM(k <= lv - 1 ? trackX(k) : X - 6.5 * k, ZN - 0.5, -1));   // nashi_zp: нашият буфер (stoper) — гредата там, където беше червената
+    else if (deps.zN != null) { const bm = mat(0xc62828), wm = mat(0xeeeeee); for (let k = 0; k <= Math.max(0, lv - 1) + 2; k++) { const x = k <= lv - 1 ? trackX(k) : X - 6.5 * k; const b = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 0.5), bm); b.position.set(x, 0.75, ZN - 0.5); b.castShadow = true; g.add(b);
         const st = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.18, 0.52), wm); st.position.set(x, 1.0, ZN - 0.5); g.add(st); } }   // буферите (червени с бяла ивица)
     if (lv >= 1) {
       const plen = 30 + lv * 8, side = lv >= 3 ? 0x8f8a80 : 0xb9b2a3;
       for (let k = 1; k < lv; k++) g.add(rails(trackX(k), ZN, LNs));   // гаровите коловози също минават от край до край
       // перон откъм града + островни перони между коловозите
+      if (zpX && ZP.peron) {   // nashi_zp: peron_10 — главният (X + 3 … X + 8, като кутията) и островните: два модула гръб в гръб (ръбът на 1,6 м от всеки коловоз)
+        zpPeronMats(X, -plen, plen, 1, 5, 3, zpX.peron);
+        for (let k = 0; k < lv - 1; k++) { const w = (TRACK_GAP - 3.2) / 2; zpPeronMats(trackX(k), -plen * 0.8, plen * 0.8, -1, w, 1.6, zpX.peron); zpPeronMats(trackX(k + 1), -plen * 0.8, plen * 0.8, 1, w, 1.6, zpX.peron); }
+      } else {
       const main = new THREE.Mesh(new THREE.BoxGeometry(5, 0.8, plen * 2), mat(side));
       main.position.set(X + 5.5, 0.4, 0); main.receiveShadow = main.castShadow = true; g.add(main);
       for (let k = 0; k < lv - 1; k++) {
         const isl = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.8, plen * 1.6), mat(side));
         isl.position.set(trackX(k) - TRACK_GAP / 2, 0.4, 0); isl.receiveShadow = isl.castShadow = true; g.add(isl);
+      }
       }
       // навеси само над пероните (между тях влаковете се виждат отгоре)
       const lampM = mat(0xfff4d6, { emissive: 0xffe2a8, emissiveIntensity: 0.2 }); lamps.push(lampM);
@@ -162,6 +171,9 @@ export function createStation(deps) {
       }
     }
     if (lv >= 1) yard(lv);
+    if (zpPool && zpPool.length) g.add(deps.instanced('track', zpPool));   // nashi_zp: всички релси на гарата — едно извикване (3 рисувания)
+    if (zpX) for (const k of ['peron', 'stoper', 'rachka']) { const o = zpInst(k, zpX[k]); if (o) g.add(o); }
+    zpPool = null;
     site = null;
     if (building) {   // строеж на следващото ниво: оранжева ограда и скеле около новия коловоз
       site = new THREE.Group();
@@ -190,6 +202,7 @@ export function createStation(deps) {
     const diag = (x0, z0, x1, z1) => {   // коловоз по права от (x0, z0) до (x1, z1): парчета по 4 м, обърнати по посоката
       const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), s = new THREE.Vector3(4, 4, 4), mats = [];
       for (let d = 2; d < L - 1; d += 4) mats.push(new THREE.Matrix4().compose(new THREE.Vector3(x0 + dx * d / L, 0.01, z0 + dz * d / L), q, s));
+      if (zpPool) { zpPool.push(...mats); return new THREE.Group(); }   // nashi_zp: в пула на гарата
       return deps.instanced('track', mats);
     };
     const end = lv >= 5 ? -1 : 1;   // прелезът — откъм края без гаровата сграда
@@ -198,6 +211,7 @@ export function createStation(deps) {
       for (let k = 0; k + 1 < tracks.length; k++) {   // всяка двойка съседни коловози — стрелка; посоката се редува (кръстосване)
         const zA = z0 + sgn * (k % 2 ? 0 : 30), zB = zA + sgn * 26;
         g.add(k % 2 ? diag(tracks[k], zA, tracks[k + 1], zB) : diag(tracks[k + 1], zA, tracks[k], zB));
+        if (zpX && ZP.rachka) { zpX.rachka.push(k % 2 ? zpRachkaM(tracks[k], zA, 1) : zpRachkaM(tracks[k + 1], zA, -1)); continue; }   // nashi_zp: нашата стрелкова ръчка до началото на стрелката, откъм страната без отклонението
         const pt = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.8), mat(0xd8d8d0)); pt.position.set((tracks[k] + tracks[k + 1]) / 2 + 1.6, 0.18, zA); g.add(pt);   // стрелочен механизъм
       }
     }

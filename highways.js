@@ -8,6 +8,7 @@ import { feature } from './lab/feature.js';
 import { loadSigns, sign } from './roadsigns.js';
 import { NF_MATS } from './nightfloors.js';   // daynight.js пали тези материали вечер (emissiveIntensity = нощта)
 import { makeWater } from './water.js';
+import { PN, pnRow, pnReveal } from './patnashi.js';   // 🛣️ nashi_pat=1 (14.12): разделителят, мантинелите и бариерите — нашите модули (InstancedMesh)
 import { t as tr } from './i18n.js';   // 🌐 lang-en: надписите на платното (f9, част C)
 const HW_FAIR = feature('hw-pay-fair');
 
@@ -249,7 +250,7 @@ function clone(A, n, s) {
   return o;
 }
 // прави нещо видимо само до текущия фронт на строежа
-function reveal(list, front) { for (const o of list) o.visible = o.userData.z <= front; }
+function reveal(list, front) { for (const o of list) if (o.userData.zs) pnReveal(o, front); else o.visible = o.userData.z <= front; }   // nashi_pat: редица инстанции — до фронта
 
 // opts: { len = 240, river = true, ground = true, title, service } — без река/терен може да се сложи покрай град; service — z на крайпътния комплекс
 // изходи към града (Лабораторията → hw-ramps): пътят от града минава ПОД магистралата (тя се вдига като над релсите — opts.over);
@@ -419,7 +420,7 @@ export function buildHighwayView(A, opts = {}) {
     const zc = z + 5;
     for (const sd of [-1, 1]) {
       const a = new THREE.Mesh(new THREE.PlaneGeometry(cw, 10), abLaneMat()); a.rotation.x = -Math.PI / 2; if (sd > 0) a.rotation.z = Math.PI; a.position.set(sd * (cw + med) / 2, H(zc) + 0.03, zc); a.receiveShadow = true; a.userData.z = zc; g.add(a); asphalt.push(a);
-      if (noRail(sd, zc)) continue;
+      if (noRail(sd, zc) || (PN && A['pn-mantinela'])) continue;   // nashi_pat: мантинелите — по-долу (mantinela_w_4)
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.7, 10), abRailMat); rail.position.set(sd * (W / 2 + 0.1), H(zc) + 0.4, zc); rail.userData.z = zc; g.add(rail); asphalt.push(rail);
     }
   }
@@ -435,7 +436,14 @@ export function buildHighwayView(A, opts = {}) {
   }
   // 3) оборудване: бетонен разделител, двойно осветление, сини табели
   const medMat = new THREE.MeshStandardMaterial({ color: 0xd8d8d0, roughness: 0.8 });
-  for (let z = z0; z < z0 + LEN; z += 10) {
+  // 🛣️ nashi_pat=1: разделителят — razdelitel_beton_4 (F-профил 1,07 м), мантинелите на аутобана — mantinela_w_4; модулите по 4 м (от z = 0 до −4 в модела),
+  // всички — в няколко InstancedMesh-а (по един на материал); надлезът е вече в y (overLift), reveal — по броя инстанции до фронта
+  const PNM = PN && !!A['pn-razdelitel'];
+  const Yo = z => H(z) + overLift(OV, z), tilt = z => Math.asin(Math.max(-1, Math.min(1, -(Yo(z + 4) - Yo(z)) / 4)));   // модулът [z, z+4] — наклонен по рампата на надлеза
+  if (PNM) { const L = []; for (let z = z0; z < z0 + LEN - 0.01; z += 4) L.push([0, Yo(z + 4), z + 4, 0, tilt(z)]); const R = pnRow(A, 'pn-razdelitel', L); if (R) { g.add(R); gear.push(R); } }
+  if (PN && AB && A['pn-mantinela']) { const L = []; for (let z = z0; z < z0 + LEN - 0.01; z += 4) for (const sd of [-1, 1]) { if (noRail(sd, z + 2)) continue; L.push([sd * (W / 2 + 0.1), Yo(sd > 0 ? z + 4 : z) + 0.03, sd > 0 ? z + 4 : z, sd > 0 ? 0 : Math.PI, tilt(z)]); }   /* вдясно: пътят е към −x на модела; вляво — завъртян */
+    const R = pnRow(A, 'pn-mantinela', L); if (R) { g.add(R); asphalt.push(R); } }
+  for (let z = z0; z < z0 + LEN; z += 10) { if (PNM) break;
     const zc = z + 5;
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.9, 10), medMat);
     m.position.set(0, H(zc) + 0.45, zc); m.castShadow = true; m.userData.z = zc; g.add(m); gear.push(m);
@@ -490,7 +498,8 @@ export function buildHighwayView(A, opts = {}) {
   for (const x of [-W / 2 - 2, W / 2 + 2]) { const b = clone(A, 'construction-barrier', 5); b.position.set(x, 0, 0); front.add(b); }
   const fl = clone(A, 'construction-light', 6); fl.position.set(W / 2 + 3, 0, -3); front.add(fl);
   // Лабораторията → road-signs: истински пластмасови бариери (оранжево-бели) напреки на платното пред строежа
-  if (feature('road-signs')) loadSigns().then(() => { for (let x = -W / 2 + 0.8, k = 0; x < W / 2; x += 1.3, k++) { const b = sign(k % 2 ? 'barrier' : 'barrier2', x, 1.2, 0); if (b) { b.position.y = 0.9; front.add(b); } } });
+  if (PN && A['pn-bariera']) { const L = []; for (let x = -W / 2 + 0.3; x + 2.14 <= W / 2; x += 2.2) L.push([x + 2.14, 0.9, 1.2, Math.PI / 2]); const R = pnRow(A, 'pn-bariera', L); if (R) front.add(R); }   // nashi_pat: пластмасовите бариери напреки (по 2,14 м)
+  else if (feature('road-signs')) loadSigns().then(() => { for (let x = -W / 2 + 0.8, k = 0; x < W / 2; x += 1.3, k++) { const b = sign(k % 2 ? 'barrier' : 'barrier2', x, 1.2, 0); if (b) { b.position.y = 0.9; front.add(b); } } });
   // машини: асфалтополагач и валяк (процедурни), плюс самосвали от Kenney, ако са заредени
   const paver = makePaver(CW), rollers = [makeRoller(), makeRoller()];
   g.add(paver, ...rollers);

@@ -3,6 +3,7 @@
 // Моделите са същите като в самостоятелната игра (Kenney/Quaternius от assets/). Мрежата е като в game.js: плочки 8 м,
 // улица на всеки 3 плочки, ядро 9×9 парцела, офисът на (4,5).
 import * as THREE from 'three';
+import { pnPath, pnFix } from './patnashi.js';   // 🛣️ nashi_pat=1 (14.12): конусът и лампата на Kenney → нашите
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -61,7 +62,7 @@ export async function createCity3D(el, { onProgress } = {}) {
 
   // ── модели ──
   const A = {}, loader = new GLTFLoader(), jobs = [];
-  for (const [dir, list] of Object.entries(LIST)) for (const n of list) jobs.push(new Promise(res => loader.load(PAT[n] ? (NOPAT ? `assets/_svaleni/${dir}/${n}.glb` : `assets/nashi/pat/np_pat_${PAT[n]}.glb`) : `assets/${dir}/${n}.glb`, g => { if (PAT[n] && !NOPAT) g.scene.traverse(o => { if (o.isMesh) o.material = patMat(); }); A[n] = g.scene; res(); }, undefined, () => res())));
+  for (const [dir, list] of Object.entries(LIST)) for (const n of list) jobs.push(new Promise(res => loader.load(pnPath(n) || (PAT[n] ? (NOPAT ? `assets/_svaleni/${dir}/${n}.glb` : `assets/nashi/pat/np_pat_${PAT[n]}.glb`) : `assets/${dir}/${n}.glb`), g => { pnFix(n, g); if (PAT[n] && !NOPAT) g.scene.traverse(o => { if (o.isMesh) o.material = patMat(); }); A[n] = g.scene; res(); }, undefined, () => res())));
   const SF = [];   // trees-kenney-off: отделните дървета (височина 1, основа в 0)
   if (TREES_OFF) for (const [f, opt] of [['forest', { trunksOnly: true }], ['pine', {}]]) jobs.push(new Promise(res => loader.load(`assets/heavy/trees/${f}.glb`, g => { SF.push(...splitTrees(g.scene, opt)); res(); }, undefined, () => res())));
   let done = 0; jobs.forEach(j => j.then(() => onProgress && onProgress(++done / jobs.length)));

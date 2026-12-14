@@ -16,7 +16,7 @@ const BASE = 'assets/nashi/';
 export const PLANE_ZA = {
   a320: 'tesen_dvumotoren',   // тесен двумоторен (клас A320/737), TEMIDA AIR, LZ-TMA — 13.12
   regional: null,             // чака: регионален (турбовитлов / малък реактивен)
-  wide: null,                 // чака: широкофюзелажен двумоторен
+  wide: 'shirok_dvumotoren',  // широкофюзелажен двумоторен (клас 777/A350/787), TEMIDA AIR, LZ-TMB — ТОП 14.12
   cargo: null,                // чака: товарен четиримоторен
 };
 const TEH = ['pozharna_letishte', 'cisterna_gorivo', 'ketaring_kamion', 'avtobus_peron', 'follow_me', 'lentov_tovarach', 'vlekach_bagazh', 'bagazhna_kolichka', 'bagazhna_kolichka_pokrita'];
@@ -64,7 +64,7 @@ function tpl(url, url1, d1) {   // шаблон: слят LOD0 (+ LOD1 от d1 �
 let LOAD = null, P = null;
 // load(url) → Promise<gltf> (зареждачът на играта, с meshopt). Веднъж; грешка в един модел не спира другите (той остава стар).
 export function lnLoad(load) {
-  if (P) return P; LOAD = load;
+  if (P) return P; LOAD = load; if (NP_ON) lnPistaLoad();   // 🛬 nashi_pista: модулите на пистата — без да се чакат (летището се пресъздава, щом дойдат)
   const job = (k, p) => p.then(s => { TPL[k] = s; }).catch(e => console.warn('nashi_letishte', k, e));
   return P = Promise.all([
     ...Object.entries(PLANE_ZA).filter(([, n]) => n).map(([k, n]) => job('plane:' + k, tpl(BASE + 'samoleti_civilni/' + n + '.glb', BASE + 'samoleti_civilni/' + n + '_lod1.glb', 170))),
@@ -109,4 +109,142 @@ export function lnFollowAt(o, plane, tt, wait) {   // wait = [x, z] — чака
   if (tt < 34) { o.position.set(wait[0], 0, wait[1] + ahead); o.rotation.set(0, 0, 0); return; }
   _d.set(0, 0, 1).applyQuaternion(plane.quaternion); _d.y = 0; _d.normalize();
   o.position.set(plane.position.x + _d.x * ahead, 0, plane.position.z + _d.z * ahead); o.rotation.set(0, Math.atan2(_d.x, _d.z), 0);
+}
+
+// ===================================================================================================================================
+// 🛬 nashi_pista (14.12, ?nashi_pista=1 — само с LN_ON; без флага — процедурните): облицовка на пистите, рулежките и перона с НАШИТЕ модули
+// от pat_i_ulica/letishte (копие в assets/nashi/letishte_infra, blender/nash_letishte_nashi.sh pista) + светлините, подходната система,
+// ILS локализаторът, радарът, оградата и КПП. Само за air-runways2 (по подразбиране). Процедурните ивици остават в сцената (скрити) —
+// самолетите карат по същите линии (LAND/TAKE в airport.js не се пипат); тревата на полето и нощното сияние около светлините остават.
+// Мащаб: нашата писта е 45 м, в играта 14 м → напречно ×0,311; по дължината — цял брой модули (праг 250 + TDZ 300 + n × 50 + праг/край),
+// разпънати точно до краищата в играта (×0,26–0,32 — близо до напречния, маркировката остава четима). Рулежката 23 м → 8 м (×0,348).
+// Плоските модули — ×0,3 по височина (короната и банкетите остават, без да стърчат). Всичко — InstancedMesh (един draw call на шаблон × материал);
+// материалите с едно име са общи за всички модули (текстурите са еднакви — по веднъж в паметта на видеокартата).
+export const NP_ON = LN_ON && new URLSearchParams(location.search).get('nashi_pista') === '1';
+const SURF = /^(treva_let|asfalt_|boya_|guma_sledi|beton_plochi|nomer_stoyanka|maslo)/;   // плоските модули: настилка, банкети, трева, боя (без вградените лампи — те са отделни модели по-долу; без номерата 09/27 — в играта пистите са 36/18 с L/C/R)
+const NPT = {
+  prag_09: { f: 'pista_45_prag_09', keep: SURF }, prag_27: { f: 'pista_45_prag_27', keep: SURF }, tdz: { f: 'pista_45_tdz', keep: SURF }, p50: { f: 'pista_45_50', keep: SURF }, krai: { f: 'pista_45_krai', keep: SURF },
+  t50: { f: 'pateka_23_50', keep: SURF }, zavoj: { f: 'pateka_23_zavoj_90', keep: SURF }, vrazka: { f: 'pateka_23_vrazka_90', keep: SURF }, izhod: { f: 'pateka_23_barz_izhod_30', keep: SURF },
+  plocha: { f: 'peron_plocha_60', keep: SURF }, stoyanka: { f: 'peron_stoyanka_60', keep: SURF },
+  l_kray: { f: 'svetlina_kray_pista', lamp: 1 }, l_vgr: { f: 'svetlina_kray_pista_vgradena', lamp: 1 }, l_sinya: { f: 'svetlina_pateka_sinya', lamp: 1 }, l_zelena: { f: 'svetlina_pateka_zelena_vgradena', lamp: 1 },
+  podhod: { f: 'svetlini_podhod_300', drop: /^treva_let$/, lamp: 1 }, ils_lok: { f: 'ils_lokalizator', drop: /^treva_let$/, shadow: 1 },
+  radar: { f: 'radar_letishte', noNode: /^antena/, shadow: 1 }, radar_ant: { f: 'radar_letishte', onlyNode: /^antena/, shadow: 1 },
+  ograda: { f: 'ograda_letishte_10' }, kpp: { f: 'kpp_portal', shadow: 1 },
+};
+const NPL = {}, NPM = {}, NPC = new Map();   // NPL: шаблон → [{ geo, mat, lit }]; NPM — огледаните; NPC: име на материала → общият материал
+let NPP = null, NPDONE = false;
+function npParts(scene, c) {   // като bake(), но → части за InstancedMesh; c.keep/drop — по материал, c.noNode/onlyNode — по възел; c.lamp — дребните материали в един
+  scene.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(scene.matrixWorld).invert(), groups = new Map(); let body = null;
+  scene.traverse(m => {
+    if (!m.isMesh || Array.isArray(m.material)) return;
+    let no = false, only = false; for (let o = m; o && o !== scene; o = o.parent) { if (c.noNode && c.noNode.test(o.name)) no = true; if (c.onlyNode && c.onlyNode.test(o.name)) only = true; }
+    if (no || (c.onlyNode && !only)) return;
+    const nm = m.material.name || ''; if ((c.keep && !c.keep.test(nm)) || (c.drop && c.drop.test(nm))) return;
+    let mat = NPC.get(nm); if (!mat) NPC.set(nm, mat = m.material);
+    if (c.lamp && !/^svetl_/.test(nm)) mat = body ||= mat;   // лампа 0,5 м: корпус, болтове, чупливо съединение — един материал; лещата — отделно (свети нощем)
+    (groups.get(mat) || groups.set(mat, []).get(mat)).push(m);
+  });
+  const out = [];
+  for (const [mat, L] of groups) {
+    const uv = !!(mat.map || mat.normalMap || mat.roughnessMap || mat.emissiveMap) && L.every(m => m.geometry.attributes.uv), col = !!mat.vertexColors;
+    const geo = mergeGeometries(L.map(m => flatGeo(m.geometry, new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), uv, col)), false); if (!geo) continue;
+    const e = mat.emissive ? mat.emissive.r + mat.emissive.g + mat.emissive.b : 0;
+    if (e > 0.02 && !NIGHT.has(mat)) NIGHT.set(mat, [Math.max(1, mat.emissiveIntensity), 0]);
+    out.push({ geo, mat, lit: e > 0.02 });
+  }
+  return out;
+}
+function mirGeo(src) { const g = src.clone(); g.scale(-1, 1, 1); const ix = g.index.array; for (let i = 0; i + 2 < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.index.needsUpdate = true; return g; }
+export function lnPistaLoad() {
+  if (NPP || !NP_ON || !LOAD) return NPP; const F = {}, get = f => F[f] ||= LOAD(BASE + 'letishte_infra/' + f + '.glb');
+  return NPP = Promise.all(Object.entries(NPT).map(([k, c]) => get(c.f).then(gl => { NPL[k] = npParts(gl.scene, c); }).catch(e => console.warn('nashi_pista', k, e)))).then(() => { NPDONE = true; });
+}
+export const lnPistaReady = () => NPP;
+const NY = { rw: 0.09, tw: 0.07, x: 0.06, ap: 0.075, plate: 0.19 }, SY = 0.3;   // височините на облицовката (над процедурната: асфалт 0,04, боя 0,06, перон 0,03)
+// P: { R, T — осите на пистите/рулежките (rwLayout), z0, z1 — краищата, hw — полуширина на пистата, mainX, twX — главните, cz — напречните рулежки,
+//      xl — най-източната ос, xe — краят на полето, apron: { xa — ръбът към рулежката, xb — към терминала, za, zb, stands: [[z, ширина]] }, apron2: [x0, x1, z0, z1] | null }
+// → { g, calls — draw calls, inst — инстанции, plate(x, z) → новото z на номера на пистата } или null (модулите още не са заредени)
+export function lnPista(par, P) {
+  if (!NPDONE) return null;
+  if (par.userData.np) par.userData.np.traverse(o => { if (o.isInstancedMesh) o.dispose(); });   // предишното ниво (lvG.clear() не освобождава буферите)
+  const g = new THREE.Group(); g.name = 'nashi-pista'; par.add(g); par.userData.np = g;
+  const B = new Map(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), S = new THREE.Vector3();
+  const add = (k, x, y, z, ry = 0, sx = 1, sy = 1, sz = 1) => { if (!NPL[k] || !NPL[k].length) return; let key = k; if (sx < 0) { key += '~m'; sx = -sx; }
+    const m = new THREE.Matrix4().compose(V.set(x, y, z), Q.setFromAxisAngle(UP, ry), S.set(sx, sy, sz)); (B.get(key) || B.set(key, []).get(key)).push(m); };
+  const hw = P.hw, sR = 2 * hw / 45, sT = 8 / 23, rw = [];
+  // ---- пистите: от южния край (подходът е от юг, кацането — на север, т.е. по −z = посоката на модулите) — праг, TDZ, n × 50, праг отсреща (главната) / край с джоб (другите)
+  for (const x of P.R) {
+    const main = x === P.mainX, L = P.z1 - P.z0, base = main ? 800 : 610, k = Math.max(0, Math.round((L / sR - base) / 50)), sz = L / (base + 50 * k);
+    let z = P.z1; const step = (n, len) => { add(n, x, NY.rw, z, 0, sR, SY, sz); z -= len * sz; };
+    step('prag_09', 250); step('tdz', 300); for (let i = 0; i < k; i++) step('p50', 50);
+    if (main) add('prag_27', x, NY.rw, P.z0, Math.PI, sR, SY, sz); else add('krai', x, NY.rw, z, 0, sR, SY, sz);
+    rw.push({ x, sz, main });
+    for (let zz = P.z0; zz <= P.z1 + 0.1; zz += 10) for (const sd of [-1, 1]) add('l_kray', x + sd * (hw + 0.5), NY.rw - 0.015, zz);   // издигнатите крайни (както процедурните — през 10 м)
+    for (let zz = P.z0 + 7.5; zz < P.z1; zz += 15) add('l_vgr', x, NY.rw + 0.27 * SY, zz);   // вградените осови (върху короната)
+  }
+  // ---- рулежките: прави модули по z; главната завършва със завои към пистата (север — огледан = надясно, юг — наляво), по средата — Т-връзка
+  const Rz = 45 * sT, cz = P.cz;
+  const straight = (x0, z0, x1, z1, y) => { const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz); if (L < 1) return; const n = Math.max(1, Math.round(L / (50 * sT))), s = L / (50 * n), ry = Math.atan2(-dx, -dz);
+    for (let i = 0; i < n; i++) add('t50', x0 + dx * i / n, y, z0 + dz * i / n, ry, sT, SY, s); };
+  for (const x of P.T) {
+    const main = x === P.twX, za = main ? cz[0] + Rz : P.z0 + 5, zb = main ? cz[2] - Rz : P.z1 - 5;
+    straight(x, zb, x, za, NY.tw);
+    for (let zz = P.z0 + 5; zz <= P.z1 - 5; zz += 15) for (const sd of [-1, 1]) add('l_sinya', x + sd * 4.4, NY.tw - 0.015, zz);   // сините странични — както процедурните
+    for (let zz = za; zz <= zb; zz += 7.5) add('l_zelena', x, NY.tw + 0.14 * SY, zz);   // зелените осови
+  }
+  if (P.T.includes(P.twX)) { const x = P.twX;
+    add('zavoj', x, NY.tw, cz[0] + Rz, 0, -sT, SY, sT); add('zavoj', x, NY.tw, cz[2] - Rz, Math.PI, sT, SY, sT);   // краищата на главната рулежка → към пистата (кацналият излиза по северния, излитащият влиза по южния)
+    add('vrazka', x, NY.tw, cz[1], -Math.PI / 2, sT, SY, (P.mainX - x) / 130);   // Т-връзката по средата: точката „pista“ (130 м) — на оста на главната писта
+  }
+  if (P.xl > P.mainX + 1) for (const c of cz) straight(P.mainX, c, P.xl, c, NY.x);   // напречните — под пистите и рулежките на изток
+  P.R.forEach((x, i) => { if (P.R.length === 4 && i === 1) return;   // бързите изходи — както процедурните (вътрешната от близката двойка — без)
+    const tx = P.T.reduce((a, t) => Math.abs(t - x) < Math.abs(a - x) ? t : a, P.T[0]), dx = tx - x, s = Math.abs(dx) / 103.686;   // B на модела — (103,7; 327) м
+    for (const zs of [44, -22]) add('izhod', x, NY.tw, zs, 0, dx < 0 ? -s : s, SY, s); });
+  // ---- перонът: стоянка на всеки ръкав (входът — откъм рулежката, носът — към терминала), между тях — празни плочи
+  const A = P.apron;
+  if (A) { const D = A.xa - A.xb, sd = D / 60, iv = A.stands.map(([z, w]) => [z - w / 2, z + w / 2]).sort((a, b) => a[0] - b[0]);
+    for (const [z, w] of A.stands) add('stoyanka', A.xa, NY.ap, z, Math.PI / 2, w / 60, SY, sd);
+    const fill = (a, b) => { if (b - a < 0.5) return; const n = Math.ceil((b - a) / D), w = (b - a) / n; for (let i = 0; i < n; i++) add('plocha', A.xa, NY.ap, a + w * (i + 0.5), Math.PI / 2, w / 60, SY, sd); };
+    let z = A.za; for (const [a, b] of iv) { fill(z, Math.min(a, A.zb)); z = Math.max(z, b); } fill(z, A.zb); }
+  if (P.apron2) { const [x0, x1, z0, z1] = P.apron2, nc = Math.max(1, Math.round((x1 - x0) / 28)), d = (x1 - x0) / nc, nr = Math.max(1, Math.ceil((z1 - z0) / 28)), w = (z1 - z0) / nr;   // отделният перон на мега хъба — само плочи
+    for (let c = 0; c < nc; c++) for (let r = 0; r < nr; r++) add('plocha', x1 - c * d, NY.ap, z0 + w * (r + 0.5), Math.PI / 2, w / 60, SY, d / 60); }
+  // ---- полето: подходната система (на юг от прага на главната), ILS локализаторът (на север, след края), радарът и КПП (северозападно, до кулата), оградата
+  add('podhod', P.mainX, 0.02, P.z1, 0, 0.3, 0.45, 0.3);   // 310 м → 93 м (процедурните „бягащи“ стробове стигат до +82 м)
+  add('ils_lok', P.mainX, 0, P.z0 - 14, 0, 0.35, 0.35, 0.35);   // антените — към пистата (+z)
+  const RX = 16, RZ = P.z0 - 8; add('radar', RX, 0, RZ, 0, 0.6, 0.6, 0.6);   // далеч от крилата (излитащите — по x = 46 ± 23, рулежката — до z0 + 14)
+  add('kpp', 4, 0, P.z0 - 13, 0, 0.8, 0.8, 0.8);   // служебният вход: пътят по z през северната ограда (z0 − 18)
+  const xE = P.xe - 1, zS = P.z1 + 18, zN = P.z0 - 18, gaps = P.R.map(x => [x - hw - 3, x + hw + 3]);   // пролуки срещу всяка писта (ниско летящите на подход/излитане)
+  const fence = (x0, z0, x1, z1) => { const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz); if (L < 2) return; const n = Math.max(1, Math.round(L / 8)), s = L / (10 * n), ry = Math.atan2(-dx, -dz);
+    for (let i = 0; i < n; i++) add('ograda', x0 + dx * i / n, 0, z0 + dz * i / n, ry, 0.8, 0.8, s); };   // бодливата тел (+x на модела) — навън
+  const spans = (a, b) => { const out = []; let x = a; for (const [g0, g1] of gaps.slice().sort((p, q) => p[0] - q[0])) { if (g1 <= x || g0 >= b) continue; if (g0 > x) out.push([x, g0]); x = Math.max(x, g1); } if (x < b) out.push([x, b]); return out; };
+  fence(xE, zS, xE, zN);   // изток: на север
+  for (const [a, b] of spans(7.5, xE)) fence(b, zN, a, zN);   // север: на запад (до КПП)
+  for (const [a, b] of spans(30, xE)) fence(a, zS, b, zS);   // юг: на изток (от рулежката — на запад са хангарите и отделният перон)
+  // ---- InstancedMesh: един на шаблон × материал
+  let calls = 0, inst = 0;
+  for (const [key, Ms] of B) {
+    const mir = key.endsWith('~m'), k = mir ? key.slice(0, -2) : key, parts = mir ? (NPM[k] ||= NPL[k].map(p => ({ ...p, geo: mirGeo(p.geo) }))) : NPL[k];
+    for (const p of parts) { const im = new THREE.InstancedMesh(p.geo, p.mat, Ms.length); Ms.forEach((m, i) => im.setMatrixAt(i, m)); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
+      im.receiveShadow = !p.lit; im.castShadow = !!NPT[k].shadow && !p.lit; im.name = 'np_' + k; g.add(im); calls++; }
+    inst += Ms.length;
+  }
+  if (NPL.radar_ant && NPL.radar_ant.length) {   // антената на радара се върти (единична — обикновен обект)
+    const ant = new THREE.Group(); ant.position.set(RX, 0, RZ); ant.scale.setScalar(0.6); g.add(ant);
+    for (const p of NPL.radar_ant) { const o = new THREE.Mesh(p.geo, p.mat); o.castShadow = true; ant.add(o); calls++; }
+    ant.children[0].onBeforeRender = () => { ant.rotation.y = performance.now() / 1000 * 0.9; };
+  }
+  const plate = (x, z) => { const r = rw.find(q => Math.abs(q.x - x) < 1); if (!r) return null; const zp = Math.max(16, 80 * r.sz + 6.5);   // номерът — след „пианото“ (50 + 30 м от края)
+    return z > (P.z0 + P.z1) / 2 ? P.z1 - zp : r.main ? P.z0 + zp : null; };
+  return { g, calls, inst, plate };
+}
+// скрива процедурните ивици/лампи на пистите (objs — каквото runways2 е сложил в lvG): остават keep(o) (тревата), нощното сияние (адитивно) и номерата (вдигнати над нашата настилка, след „пианото“)
+export function lnPistaHide(objs, keep, np) {
+  let n = 0;
+  for (const o of objs) {
+    if (!o.isMesh || keep(o) || (o.material && o.material.blending === THREE.AdditiveBlending)) continue;
+    const gp = o.geometry.parameters; if (gp && gp.width === 7 && gp.height === 10.5) { o.position.y = NY.plate; const z = np.plate(o.position.x, o.position.z); if (z != null) o.position.z = z; continue; }
+    if (o.visible) { o.visible = false; n++; }
+  }
+  return n;
 }

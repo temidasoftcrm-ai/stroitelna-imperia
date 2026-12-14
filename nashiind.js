@@ -1,0 +1,60 @@
+// nashiind.js — 🏭🚑 nashi_ind (14.12, САМО с ?nashi_ind=1; без флага — старите свалени/Meshy модели, нищо не се променя):
+// индустрията и служебните машини → НАШИТЕ от Темида библиотеката (~/3D_biblioteka/nashi, само четене; копията — assets/nashi/ind/ и assets/nashi/tehnika/).
+//   • кранът в двора на завода (ind/crane-yellow, Meshy) → avtokran24_l2 (Титан 50) с вдигната стрела (поза от клипа „raise“); slew → Slew (factory.js го върти)
+//   • строежите (construct.js): truck-dump-red/green (gear/dump, Sketchfab) → samosval24_l2 · truck-concrete-red (construct/sf-mixer) → betonovoz24_lod2
+//   • линейките (cars/sirens/amb-*) → lineika23 (тип C, всички региони) + puls24_bial / puls24_bat (SUV за бързо реагиране, Европа)
+//   • пожарните (cars/sirens/fire-*) → pozharna24 навсякъде (вкл. Америка и мегаполисите) · fire-airport → pozharna_letishte (ARFF 6×6)
+//   • падналият мотор при инцидент (inc/moto, Sketchfab) → motor_enduro_v1
+// Сините лампи → siren_L / siren_R (tehnikanashi.js bake — сливането, sirens-real ги прави мигащи), фаровете/стоповете — светещите материали.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { bake } from './tehnikanashi.js';
+import { lampsReal } from './vehmodels.js';   // фаровете/стоповете светят нощем (като техниката в tehnikanashi.js)
+
+export const NI_ON = new URLSearchParams(location.search).get('nashi_ind') === '1';
+export const NI_KRAN = new URLSearchParams(location.search).get('nashi_kran') !== '0' || NI_ON;   // 🏗️ ТОП ★ 14.12 (073043_2q ✓) — нашият автокран в индустриалния двор, по подразбиране; ?nashi_kran=0 — Meshy
+export const NI_AMB = NI_ON && new URLSearchParams(location.search).get('nashi_lineika') === '1';   // 🚑 КОР 14.12 (073043_2q): lineika23 по-слаба от старата → линейките остават старите; ?nashi_ind=1&nashi_lineika=1 — нашите
+const D = 'assets/nashi/ind/', T = 'assets/nashi/tehnika/';
+// служебните: ключ → [файл, дължина (м)]
+export const NI_CAR = {
+  lineika23: [D + 'lineika23_lod2.glb', 6.96], puls24_bial: [D + 'puls24_bial_web.glb', 4.55], puls24_bat: [D + 'puls24_bat_web.glb', 4.55],
+  pozharna24: [T + 'pozharna24_l2.glb', 8.2], pozharna_letishte: [D + 'pozharna_letishte_web.glb', 11.42],
+};
+// регионите (vehmodels.js polReg / fireReg; services3d.js SVC_CARS)
+export const NI_AMB_REG = { lineika23: ['bg', 'eu', 'ru', 'am', 'xx'], puls24_bial: ['bg', 'eu', 'ru', 'xx'], puls24_bat: ['eu'] };
+export const NI_FIRE_REG = { pozharna24: ['bg', 'eu', 'ru', 'am', 'xx', 'cyber'], pozharna_letishte: ['airport'] };
+export const NI_SVC = { ambulance: { am: ['lineika23'], ru: ['lineika23', 'puls24_bial'], eu: ['lineika23', 'puls24_bat', 'puls24_bial'], bg: ['lineika23', 'puls24_bial'], xx: ['lineika23', 'puls24_bial'] },
+  fire: { am: ['pozharna24'], ru: ['pozharna24'], eu: ['pozharna24'], bg: ['pozharna24'], xx: ['pozharna24'] } };
+export const NI_MOTO = D + 'motor_enduro_v1_lod1.glb';
+export const NI_CONSTRUCT = { 'truck-dump-red': T + 'samosval24_l2.glb', 'truck-dump-green': T + 'samosval24_l2.glb', 'truck-concrete-red': D + 'betonovoz24_lod2.glb' };
+
+// сливане на служебна кола: сигналните групи (lampa_signal_1/2) → lampa_sinya_1/2 (bake ги прави siren_L / siren_R)
+export function niPrep(sc) {
+  if (sc.userData.niBaked) return sc;
+  sc.traverse(o => { const m = /^lampa_signal_(\d)/.exec(o.name); if (m) o.name = 'lampa_sinya_' + m[1]; });
+  bake(sc, [], { sirens: 1 }); sc.userData.niBaked = 1; return sc;
+}
+const L = new GLTFLoader(), CACHE = {};   // config.js закача meshopt на всеки GLTFLoader
+// шаблонът — веднъж; всеки път ново копие (vehmodels.js / services3d.js местят и чистят сцената)
+export function niLoadCar(k) {
+  const f = NI_CAR[k]; if (!f) return Promise.reject(new Error('nashi_ind: няма ' + k));
+  const p = CACHE[k] || (CACHE[k] = L.loadAsync(f[0]).then(g => niPrep(g.scene)));
+  return p.then(sc => ({ scene: sc.clone(true), animations: [] }));
+}
+// строителните коли (construct.js): слети (без клипове) — по-малко рисувания; partOf/fitTo ги нагласят в кутията на старите
+export const niConstructPrep = sc => { bake(sc, [], {}); lampsReal(sc); return sc; };
+
+// кранът в двора на завода: стрелата вдигната и опорите спуснати (краят на „raise“), горната част (slew) и шасито — слети поотделно
+export function niCrane(load) {
+  return load(T + 'avtokran24_l2.glb').then(g => {
+    const sc = g.scene, mx = new THREE.AnimationMixer(sc), c = g.animations.find(a => a.name === 'raise');
+    if (c) { const a = mx.clipAction(c); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play(); mx.update(c.duration + 1); }
+    sc.updateMatrixWorld(true);
+    const slew = sc.getObjectByName('slew');
+    if (slew) { const par = slew.parent; par.remove(slew); bake(sc, [], {}); bake(slew, [], {}); par.add(slew); slew.name = 'Slew'; }   // горната част се върти около своята ос (factory.js: Slew.rotation.y)
+    else bake(sc, [], {});
+    lampsReal(sc); sc.traverse(m => { if (m.isMesh && !/^lamp/.test(m.name)) m.castShadow = m.receiveShadow = true; });
+    const w = new THREE.Group(); w.name = 'indCrane'; w.add(sc); w.userData.nashiInd = 'avtokran24';
+    return { scene: w, animations: [] };
+  });
+}

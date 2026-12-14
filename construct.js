@@ -5,6 +5,7 @@
 // Всеки застава под старото име в кутията на детския модел при мащаб 1 (KID) — кодът навсякъде остава model('crane-tower', k) и т.н.
 // Кулокранът: мачтата му — там, където беше мачтата на детския (game.js го върти около нея).
 import * as THREE from 'three';
+import { NI_ON, NI_CONSTRUCT, niConstructPrep } from './nashiind.js';   // 🚛 nashi_ind (?nashi_ind=1): самосвалите и бетоновозът — нашите (samosval24, betonovoz24)
 
 // детският модел при мащаб 1: [ширина x, височина y, дължина z, център x, основа y, център z]
 const KID = {
@@ -22,6 +23,7 @@ const SRC = {
   'truck-concrete-red': ['heavy/construct/sf-mixer'], 'truck-dump-red': ['heavy/gear/dump'], 'truck-dump-green': ['heavy/gear/dump'],
   'container-office-green': ['heavy/boats/sf-container', null, false, 0x5f8f5a], 'container-office-red': ['heavy/boats/sf-container', null, false, 0xb85a48],
 };
+if (NI_ON) for (const [n, f] of Object.entries(NI_CONSTRUCT)) SRC[n] = [f.replace(/^assets\//, '').replace(/\.glb$/, '')];   // 🚛 nashi_ind: в метри, нос +Z — fitTo ги слага в кутията на старите (7 м)
 export const CONSTRUCT_NAMES = Object.keys(SRC);
 
 const box = o => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o); };
@@ -52,7 +54,7 @@ function kontMat(sc) { const t = new THREE.TextureLoader().load('assets/nashi/at
 // load(url) → Promise<gltf>; A — моделите. asScene: online3d.js пази A[n] = сцена (не gltf)
 export function loadConstruct(load, A, asScene = false) {
   const files = [...new Set(Object.values(SRC).map(s => s[0]))], G = {};
-  return Promise.all(files.map(f => load(f === 'heavy/boats/sf-container' ? (NOBR ? 'assets/_svaleni/boats/sf-container.glb' : 'assets/nashi/nash_kontejner.glb') : `assets/${f}.glb`).then(g => { G[f] = g.scene || g; if (f === 'heavy/boats/sf-container' && !NOBR) kontMat(G[f]); }).catch(e => console.warn('construct', f, e)))).then(() => {
+  return Promise.all(files.map(f => load(f === 'heavy/boats/sf-container' ? (NOBR ? 'assets/_svaleni/boats/sf-container.glb' : 'assets/nashi/nash_kontejner.glb') : `assets/${f}.glb`).then(g => { G[f] = g.scene || g; if (f === 'heavy/boats/sf-container' && !NOBR) kontMat(G[f]); if (NI_ON && f.startsWith('nashi/')) niConstructPrep(G[f]); }).catch(e => console.warn('construct', f, e)))).then(() => {
     for (const [n, [f, re, byH, tint]] of Object.entries(SRC)) {
       if (!G[f]) continue; const sc = fitTo(partOf(G[f], re), n, byH, tint);
       A[n] = asScene ? sc : { scene: sc };

@@ -5,6 +5,7 @@
 // Искри: от колелата по стрелките и при спиране (евтини частици, с adding blend — по-ярки нощем).
 // Локални координати: u — отстояние от главната линия (side: +1 на изток, −1 на запад), v — z (на юг е +).
 // const d = createDepot2({ THREE, parent, instanced, trainCar, hasTrainModel, side, X, u0, N, za, zb, shed });  d.update(dt, night); d.dispose()
+import { NASHI_ZP, ZP, zpInst, zpStoperM } from './zpnashi.js';   // 🛤️ nashi_zp (?nashi_zp=1): нашите буфери (stoper); релсите — prava_5_darvo през o.instanced (game.js)
 const G = 5, COT = 2.75, FOUL = 12;   // между коловозите; стълбата — под ~20° (2,75 м по v за всеки метър по u); FOUL — след стрелката коловозите се разделят на ≥ 3,5 м
 
 export function createDepot2(o) {
@@ -26,7 +27,8 @@ export function createDepot2(o) {
   const own = [], M = (geo, mat) => { const m = new THREE.Mesh(geo, mat); own.push(geo); g.add(m); return m; };
   { const w = (N - 1) * G + 8, l = vB - vH + 4, b = M(new THREE.PlaneGeometry(w, l), new THREE.MeshStandardMaterial({ color: 0x7a7266, roughness: 1 })); b.rotation.x = -Math.PI / 2; b.position.set(wx(uk(0) + (N - 1) * G / 2), 0.006, wz((vH + vB) / 2)); b.receiveShadow = true; }
   const bufM = new THREE.MeshStandardMaterial({ color: 0xc8302a, roughness: 0.7 }), bufG = new THREE.BoxGeometry(2.8, 1.3, 0.6);
-  for (let k = 0; k < N; k++) { const b = M(bufG, bufM); b.position.set(wx(uk(k)), 0.65, wz(vB + 0.6)); b.castShadow = true; }
+  if (NASHI_ZP && ZP.stoper) { const sm = []; for (let k = 0; k < N; k++) sm.push(zpStoperM(wx(uk(k)), wz(vB + 0.6), o.flip ? -1 : 1)); const so = zpInst('stoper', sm); if (so) g.add(so); }   // nashi_zp: гредата — където беше червената кутия
+  else for (let k = 0; k < N; k++) { const b = M(bufG, bufM); b.position.set(wx(uk(k)), 0.65, wz(vB + 0.6)); b.castShadow = true; }
   // прожекторните мачти (нощем — светли петна), от външната страна на парка
   if (o.lampMat) { const post = new THREE.MeshStandardMaterial({ color: 0x7d8288, roughness: 0.6, metalness: 0.4 }), pg = new THREE.CylinderGeometry(0.18, 0.25, 14, 6).translate(0, 7, 0), hg = new THREE.BoxGeometry(2.4, 0.5, 0.9);
     const uL = uk(N - 1) + 4.5; for (let v = vA - 10; v <= vB - 5; v += 42) { const p = M(pg, post); p.position.set(wx(uL), 0, wz(v)); const h = M(hg, o.lampMat); h.position.set(wx(uL - 0.6), 14, wz(v));

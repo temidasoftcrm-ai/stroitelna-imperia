@@ -12,6 +12,7 @@ import { ngHas, ngLoad, ngOld } from './nashigrad.js';   // 🏙️ nashi-grad: 
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { OPS_TEAMS, OPS_CHOICES, opsPhaseName, RIOT_AT } from './ops.js';
+import { PN, pnTlight } from './patnashi.js';   // 🛣️ nashi_pat=1 (14.12): светофарът — наш
 import { emergCar } from './vehmodels.js';   // линейката и полицейските коли — като в играта (посока, светлинна лента)
 const EMC = { med: ['ambulance', 7.2], pol: ['police', 5.4] };
 
@@ -22,7 +23,8 @@ const load = p => cache[p] || (cache[p] = (ngHas(p) ? ngLoad(p) : loader.loadAsy
 const PEDS = ['adam', 'brian', 'steve', 'elizabeth', 'kate', 'louise'].map(k => `assets/heavy/people/peds/ped-${k}.glb`);
 const ANIMS = 'assets/heavy/people/peds/peds-anims.glb';
 const BLD = ['brick', 'richmond', 'dbrick', 'modoffice', 'asian', 'jade'].map(k => `assets/heavy/blocks/${k}.glb`);   // реалистичните сгради от града (Sketchfab, CC BY)
-const TLIGHT = 'assets/heavy/signs/tlight.glb', FOREST = 'assets/heavy/trees/forest.glb';
+const TLIGHT = PN ? 'assets/nashi/nashi_svetofari.glb' : 'assets/heavy/signs/tlight.glb',   // 🛣️ nashi_pat=1: нашият светофар tl_stalb (patnashi.js)
+  FOREST = 'assets/heavy/trees/forest.glb';
 const RIOT = 'assets/heavy/riot/';   // изгорели коли, контейнер, боклук, бусът и полицаят на силите на реда (Sketchfab, CC BY — CREDITS.txt)
 const VEH = { neg: 'assets/heavy/cars/car-accord.glb', med: 'assets/heavy/cars/amb-eu.glb', pol: 'assets/heavy/cars/pol-belasco.glb', riot: RIOT + 'riot-van.glb' };
 const TRAFFIC = ['polo', 'corolla', 'taxi', 'renegade', 'p206', 'hilux', 'accord', 'polo', 'taxi', 'corolla', 'renegade', 'p206'].map(k => `assets/heavy/cars/car-${k}.glb`), BUS = 'assets/heavy/cars/bus-citaro.glb';
@@ -115,7 +117,7 @@ export function openOpsSquare(ops, o = {}) {
   // светофарите на кръстовището (истински модел; червено/зелено — по фазата)
   const lights = [];
   load(TLIGHT).then(g => { if (!g || shut) return; for (const [x, z, ry, ax] of [[eB0 - 1, eA0 - 1, 0, 'b'], [eB1 + 1, eA1 + 1, Math.PI, 'b'], [eB1 + 1, eA0 - 1, -Math.PI / 2, 'a'], [eB0 - 1, eA1 + 1, Math.PI / 2, 'a']]) {
-    const t = fitTo(g.scene.clone(true), { h: 4.6 }); t.position.set(x, 0.15, z); t.rotation.y = ry; scene.add(t); shadows(t);
+    const t = PN ? pnTlight(g.scene) : fitTo(g.scene.clone(true), { h: 4.6 }); if (!t) return;   // nashi_pat: истински ръст 3,4 м, лещите със старите имена t.position.set(x, 0.15, z); t.rotation.y = ry; scene.add(t); shadows(t);
     const L = { ax, red: [], green: [] }; t.traverse(o => { if (!o.isMesh) return; if (/Red_Emissive/i.test(o.name)) L.red.push(o); else if (/Green_Emissive|Yellow/i.test(o.name)) L.green.push(o); }); lights.push(L); } });
   // парк (вляво) с истински дървета, дървета покрай площада и спирка (на улица А)
   plane(13, 15, mat(0x5f8f42), -21, 0.04, -4);

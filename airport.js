@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { feature } from './lab/feature.js';
 import { createLotLife, lotOcc } from './citylife3.js';   // 🚗 city-life3: колите на паркингите идват и си отиват по часа
-import { LN_ON, PLANE_ZA, lnLoad, lnPlaneTpl, lnNav, lnObj, lnNight, lnStand, lnField, lnFollow, lnFollowAt } from './letishtenashi.js';   // ✈️ nashi_letishte (14.12, ?nashi_letishte=1): нашите самолети, техника и знаци
+import { LN_ON, PLANE_ZA, lnLoad, lnPlaneTpl, lnNav, lnObj, lnNight, lnStand, lnField, lnFollow, lnFollowAt, NP_ON, lnPista, lnPistaHide, lnPistaReady } from './letishtenashi.js';   // ✈️ nashi_letishte (14.12, ?nashi_letishte=1): нашите самолети, техника и знаци
 
 const mat = (c, r = 0.8, m = 0, e) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...(e ? { emissive: e, emissiveIntensity: 0 } : {}) });
 const box = (w, h, d, m, x, y, z, g) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
@@ -335,11 +335,12 @@ export function buildAirport(group, deps, opts = {}) {
   function setLevel(n) {
     n = Math.max(1, Math.min(7, n | 0)); if (n === lv) return; lv = n;
     const big = n; n = Math.min(5, n);   // ниво 6–7 (мега/световен хъб): терминалът е като на 5, плюс още хангари и самолети
+    const npSt = []; let npA2 = null, npC = [0, 0];   // 🛬 nashi_pista: стоянките на ръкавите [z, ширина], отделният перон, какво е сложил runways2 в lvG
     lvG.clear(); parked.length = 0; windows.length = 0; towerGlows.length = 0; smalls.length = 0; lotSt.length = 0; gCars.length = 0; if (airLot) { airLot.dispose(); airLot = null; }
     const tLen = Math.min(40 + n * 22, 112), tz = -tLen / 2 + 20;   // до 112 — кулата в северния край остава на сушата (не над морето)
     // писти колкото е нивото: ниво 3 — 3 писти, ниво 7 — 7 (успоредни на изток, през 26 м)
     shuttle = null; if (IL && big >= 5) landside(big);
-    if (RW2) { runways2(big); [Z0, Z1] = rwZ(big); keysDirty = true; } else { const extra = big - 1, wm = new THREE.MeshBasicMaterial({ color: 0xf2f2f2 }), asph = mat(0x2b2d31, 0.95), tw = mat(0x3a3d42, 0.95), em = mat(0xfff4c0, 0.4, 0, 0xffe080);
+    if (RW2) { npC[0] = lvG.children.length; runways2(big); npC[1] = lvG.children.length; [Z0, Z1] = rwZ(big); keysDirty = true; } else { const extra = big - 1, wm = new THREE.MeshBasicMaterial({ color: 0xf2f2f2 }), asph = mat(0x2b2d31, 0.95), tw = mat(0x3a3d42, 0.95), em = mat(0xfff4c0, 0.4, 0, 0xffe080);
       for (let k = 1; k <= extra; k++) {
         const x = RW.x + k * 26, z0 = RW.z0 + 10 * k, z1 = RW.z1 - 10 * k;
         flat(RW.w + 14, z1 - z0 + 20, mat(0x6f8f4e, 1), x, 0.016, (z0 + z1) / 2, lvG);   // трева под пистата (земята на летището е до x≈60)
@@ -384,7 +385,7 @@ export function buildAirport(group, deps, opts = {}) {
       if (AIR.hangar2 && zg - sp < tz - tLen / 2 + 2) break;
       const z = AIR.hangar2 ? zg - sp / 2 : 10 - k * 22; zg -= sp + 5;
       box(10, 2.6, 2.6, wall, TERM.x + 8, 4.6, z, lvG); box(2.6, 4.2, 2.6, wall, TERM.x + 13, 3, z, lvG);
-      p.position.set(TERM.x + 15 + K.r, p.userData.gearY, z); p.rotation.y = -Math.PI / 2; lvG.add(p); parked.push(p); if (LN_ON) lnStand(p, { len: planeDims(p).len, r: K.r * 1.25, k });   /* ✈️ nashi_letishte: техниката на стоянката */
+      p.position.set(TERM.x + 15 + K.r, p.userData.gearY, z); p.rotation.y = -Math.PI / 2; lvG.add(p); parked.push(p); npSt.push([z, sp + (AIR.hangar2 ? 5 : 0)]); if (LN_ON) lnStand(p, { len: planeDims(p).len, r: K.r * 1.25, k });   /* ✈️ nashi_letishte: техниката на стоянката */
     }
     // контролна кула до северния край на терминала
     const tw = new THREE.Group(); tw.position.set(TERM.x - 4, 0, tz - tLen / 2 - 10); lvG.add(tw);
@@ -458,8 +459,16 @@ export function buildAirport(group, deps, opts = {}) {
     if (AIR.hangar2) { let zr = cargoP ? 120 : 114; if (cargoP) { const d = planeDims(cargoP); cargoP.position.set(18 - d.len / 2, cargoP.userData.gearY, zr + d.span / 2); zr += d.span + 5; }   // air-runways2: карго самолетът — първи на отделния перон (югозападно, далеч от рулежките), след него широките
       for (let k = 0; k < big - 5; k++) {   // air-hangar2: отделният перон на мега хъба — колона на югозапад от хангарите (на изток от x≈26 е коридорът за кацане), земята — продължена на юг
         const p = makePlane('wide', 7 + k), d = planeDims(p); p.position.set(18 - d.len / 2, p.userData.gearY, zr + d.span / 2); p.rotation.y = -Math.PI / 2; lvG.add(p); parked.push(p); if (LN_ON) lnStand(p, { len: d.len, r: PLANE_KINDS.wide.r * 1.25, k: 7 + k }); zr += d.span + 5; }
-      if (big > 5 || cargoP) { flat(70, zr - 105, mat(0x6f8f4e, 1), -5, 0.015, (105 + zr + 5) / 2, lvG); flat(56, zr - 108, mat(0x8a8d92, 0.9), -5, 0.03, (108 + zr) / 2, lvG); flat(8, 12, mat(0x3a3d42, 0.95), TW.x - 6, 0.035, 108, lvG); } }
+      if (big > 5 || cargoP) { npA2 = [-33, 23, 108, zr]; flat(70, zr - 105, mat(0x6f8f4e, 1), -5, 0.015, (105 + zr + 5) / 2, lvG); flat(56, zr - 108, mat(0x8a8d92, 0.9), -5, 0.03, (108 + zr) / 2, lvG); flat(8, 12, mat(0x3a3d42, 0.95), TW.x - 6, 0.035, 108, lvG); } }
     else for (let k = 0; k < big - 5; k++) { const p = makePlane('wide', 7 + k); p.position.set(TW.x - 4, p.userData.gearY, 140 + k * 40); p.rotation.y = -Math.PI / 2; lvG.add(p); parked.push(p); }
+    if (NP_ON && RW2) {   // 🛬 nashi_pista (?nashi_pista=1): нашите писти, рулежки, перон, светлини, ограда — процедурните се скриват (остават за логиката)
+      const L = rwLayout(big), xl = Math.max(...L.R, ...L.T), np = lnPista(lvG, { R: L.R, T: L.T, z0: Z0, z1: Z1, hw: RW.w / 2, mainX: RW.x, twX: TW.x, cz: [Z0 + 14, -10, Z1 - 14], xl, xe: xl + 22,
+        apron: { xa: TW.x - 4, xb: TERM.x + 4, za: AIR.hangar2 ? Math.min(-85, tz - tLen / 2 - 8) : -85, zb: HG && HG.length ? Math.max(85, hz0 - 4) : 85, stands: npSt }, apron2: npA2 });
+      if (np) { let hid = lnPistaHide(lvG.children.slice(npC[0], npC[1]), o => o.material === R2M.grass || o.material?.color?.getHex?.() === 0xcfc3a5, np);
+        if (rwG.visible) { rwG.traverse(o => { if (o.isMesh) hid++; }); rwG.visible = false; }
+        window.__lnPista = { lv: big, calls: np.calls, inst: np.inst, hidden: hid }; }
+      else lnPistaReady()?.then(() => { if (lv === big && g.parent) refresh(); });   // модулите още идват — пресъздава нивото, щом дойдат
+    }
     if (sign) { sign.position.set(TERM.x - 6, 16, tz); }
     lotMake();   // 🚗 city-life3
   }

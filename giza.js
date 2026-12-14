@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { feature } from './lab/feature.js';
+import { NNY, nnyLoad } from './nashiny.js';   // 🗽 nashi_ny: нашите пирамида и Сфинкс
 
 const LAYOUT = {   // м, спрямо центъра на платото
   pyr: [[180, -260, 230, 139, 'Хеопс'], [-60, 60, 215, 136, 'Хефрен', 1], [-260, 380, 103, 65, 'Микерин']],
@@ -52,7 +53,15 @@ export function buildGiza(o = {}) {
   // Сфинксът — 56 м (моделът е по-висок от истинския — при 68 м щеше да е 40 м висок), на същото място, гледа на изток. Белият връх на Хефрен остава. Нощем светят със „звука и светлината“
   // (emissive = текстурата, цветът — от stone.emissive). Без флага или при грешка — процедурните.
   const real = [];
-  if (feature('giza-real')) { const L = new GLTFLoader();
+  // 🗽 nashi_ny (?nashi_ny=1): НАШИТЕ — Хеопс (piramida: основа 230 м, с пясъка, блоковете и храма — 620 × 580 м) за трите големи, мащабиран до основата на всяка
+  // (пясъкът им — на различна височина, без трептене); пирамидите на цариците остават процедурни; Сфинксът (sfinks: 73 м, с ямата и храма; лицето +z → изток) — в истински ръст
+  if (NNY) Promise.all([nnyLoad('piramida'), nnyLoad('sfinks')]).then(([P, X]) => {
+    const lit = sc => { const ms = []; sc.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; const mt = m.material = m.material.clone(); mt.emissive = new THREE.Color(0xffb060); if (!mt.emissiveMap) mt.emissiveMap = mt.map; mt.emissiveIntensity = 0; mt.fog = false; mt.needsUpdate = true; ms.push(mt); }); return ms; };   // „звук и светлина“: оцветената нощна карта
+    if (P) { real.push(...lit(P)); LAYOUT.pyr.forEach(([x, z, b], i) => { const p = proc[i]; const o2 = P.clone(true), k = b / 230; o2.scale.setScalar(k); o2.position.set(x, 0.02 + i * 0.06, z); g.add(o2); if (p) p[0].visible = false; });
+      g.traverse(o => { if (o.isMesh && (o.material === cap || (o.material === wall && o.geometry.parameters && o.geometry.parameters.height === 6))) o.visible = false; }); }   // и процедурните заупокойни храмове — нашият носи своя   // белият връх на Хефрен — нашият модел е стъпаловиден (без облицовка)
+    if (X) { real.push(...lit(X)); const sx = X.clone(true); sx.rotation.y = Math.PI / 2; for (const c of sphProc.grp.children) c.visible = false; sphProc.grp.add(sx); }   // и процедурната яма — нашият носи своята
+  }).catch(e => console.warn('nashi_ny giza', e));
+  else if (feature('giza-real')) { const L = new GLTFLoader();
     Promise.all([L.loadAsync('assets/heavy/lm/pyramid-giza.glb'), L.loadAsync('assets/heavy/lm/sphinx.glb')]).then(([P, X]) => {
       const lit = sc => { const ms = []; sc.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; const mt = m.material = m.material.clone(); mt.metalness = 0; mt.roughness = 0.95; mt.metalnessMap = null; mt.emissive = new THREE.Color(0xffb060); mt.emissiveMap = mt.map; mt.emissiveIntensity = 0; mt.fog = false; mt.needsUpdate = true; ms.push(mt); }); return ms; };
       const pm = lit(P.scene); real.push(...pm);

@@ -8,14 +8,15 @@ import { canvasTex } from './texdata.js';   // fac-data (T1): статичнит
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { feature } from './lab/feature.js';
-import { lampsReal } from './vehmodels.js';   // car-lights2: фаровете на пътната помощ (lamp_*)
+import { lampsReal } from './vehmodels.js';
+import { NI_ON, NI_MOTO } from './nashiind.js';   // 🏍️ nashi_ind (?nashi_ind=1): падналият мотор — нашият motor_enduro_v1 вместо inc/moto (Sketchfab)   // car-lights2: фаровете на пътната помощ (lamp_*)
 // 🚚 tow-trucks (T1): влекачите на потребителя (Meshy AI, Темидасофт) — лекият (пикап със стрела) в града, тежкият (3 оси, стрела) на магистралата;
 // в Blender: колелата (wheel_*), стрелата (boom, шарнир в основата), бурканите (beacon_*) и фаровете — отделни; тук: колелата се въртят по пътя,
 // бурканите мигат, стрелата се вдига, щом нещо е закачено. Предницата — към +z.
 const TOW2 = feature('tow-trucks');
 
 const H = new URL('./assets/heavy/', import.meta.url).href,   /* от модула — и от Лабораторията (lab/) */ PEDS = ['adam', 'brian', 'steve', 'elizabeth', 'kate', 'louise'].map(k => `${H}people/peds/ped-${k}.glb`);
-const FILES = [`${H}people/peds/peds-anims.glb`, `${H}riot/riot-cop.glb`, `${H}ops/firefighter.glb`, `${H}inc/paramedic.glb`, `${H}inc/moto.glb`, `${H}inc/towtruck.glb`];
+const FILES = [`${H}people/peds/peds-anims.glb`, `${H}riot/riot-cop.glb`, `${H}ops/firefighter.glb`, `${H}inc/paramedic.glb`, NI_ON ? new URL('./' + NI_MOTO, import.meta.url).href : `${H}inc/moto.glb`, `${H}inc/towtruck.glb`];
 const NEAR = 180;   // м — по-далеч анимациите на хората спират
 let lib = null;
 export function loadInc2() {

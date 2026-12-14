@@ -54,6 +54,7 @@ import { createBeachPeople } from './beachpeople.js';   // 🏖️ beach-people:
 let beachPeople = null;   // 🏖️ beach-people (createBeachPeople — при строенето на крайморски град; старият е в групата на стария град)
 import { setEmpireHoliday } from './empirenight.js';
 import { lmNight } from './lmnight.js';   // 🌃 lm-night-*: Голдън Гейт (останалите — в landmarks.js)   // 🌃 empire-night3: празничното осветяване (Лабораторията)
+import { NNY, NNY_KEYS, nnyFoot, nnyNyPoints, nnyGameCfg, nnyPlan2Strip, nnyPlan2Load, nnyGoldenGate } from './nashiny.js';   // 🗽 nashi_ny (?nashi_ny=1): нашите уникални — Ню Йорк, ГУМ, Голдън Гейт (nashiny.js)
 import { nySouthZ } from './nybay.js';   // 🗽 ny-south-compact: южно от плана на Ню Йорк — по-сгъстено (и забележителностите там)
 import { gantrySigns } from './hwsigns.js';   // 🛣️ флаг hw-gantry: порталите с табели над магистралата в града
 import { buildBillboards } from './billboards3d.js';   // 🪧 флаг billboards: билбордове с фирмата по булевардите   // 🔥 флаг fire-seq: пожарът като последователност (здравина, гасене, оценка, ремонт/разчистване)   // ⚡ флаг perf-cliff: детайлите и хората по разстояние, сливане на статичните модели   // ⏱️ панел за производителност (флаг perf-panel, F8)
@@ -64,12 +65,14 @@ import { createBankrupt } from './bankrupt.js';
 import { createCoop } from './coop.js';
 import { RAIL_STAGES, railStageOf, buildRailView } from './railbuild.js';
 import { createStation, STATION_LEVELS, STATION_LEN } from './station.js';
+import { NASHI_ZP, ZP, zpLoad, zpInst, zpSpan } from './zpnashi.js';   // 🛤️ nashi_zp (?nashi_zp=1): нашият релсов път, проводници, буфери, перони, стрелкови механизми
 import { buildGiza } from './giza.js';   // 🏜️ giza2 (T2)
 import { createResorts, RESORTS, seasonOf, monthName } from './resorts.js';
 import { buildResortView, RESORT_MODELS } from './resortview.js';
 import { createDemolition } from './demolish.js';
 import { createDemolition2, machineWork, craneLift, loadSiteRigs, rigPlay, swapRig } from './sitework.js';
 import { TN_ON, loadTehnika, tnUnits, tnRig } from './tehnikanashi.js';
+import { NI_KRAN, niCrane } from './nashiind.js';   // 🏭🚑 nashi_ind (?nashi_ind=1): нашата индустрия и служебни машини
 import { DN_ON, loadDarvetaNashi } from './darvetanashi.js';
 import { DK_ON, DK, loadDekorNashi } from './dekornashi.js';   // 🪑 dekor_nashi (?dekor_nashi=1): нашата пейка и спирка
 const TRAM_NASHI = new URLSearchParams(location.search).get('tramvai_nashi') !== '0';   // ТОП ★ 13.12 (162832_q) — по подразбиране; ?tramvai_nashi=0 — старият
@@ -250,6 +253,7 @@ import { pcGate, perfCheck } from './perfmeter.js';   // 🖥️ perf-meter (f9)
 import { NASHI_ON, loadNashi, nashiPick, PANEL_IZ } from './nashisgradi.js';   // 🏢 nashi-sgradi (одобрено 1.12): нашите панелни блокове (blender/nash_panelki.py) в българските градове; ?nashi_sgradi=0 — старите
 import { NK_ON, loadKashti, kashtaPick, kashtaStil, kashtiMat } from './nashikashti.js';
 import { NG_ON, NG_T5, NG_FIRMA, NG_BLK, ngPrepare, ngHas, ngLoad, ngOld, ngOnMat, ngTick, ngSetEnv, ngSetLoader } from './nashigrad.js';   // 🏙️ nashi-grad (одобрено 2.12, по подразбиране): нашите градски сгради, небостъргачи и арт деко — подмяна при зареждането (?nashi_grad=0 — свалените)   // 🏡 nashi-kashti (2.12): нашите къщи (3 стила по региона) вместо houses2/houses3
+import { pnPath, pnFix, HW_PN } from './patnashi.js';   // 🛣️ nashi_pat=1 (14.12): свалените пътни модели (Kenney конуси/бариери/лампи/табели) → нашите
 import { createXrView } from './xrview.js';   // 🥽 xr-view (опит 29.11): градът като макет в Quest 3 (флаг или ?xr=1)
 
 const $ = id => document.getElementById(id);
@@ -750,8 +754,8 @@ const koliLoad = url => { const sv = SAVR && SAVR_MAP[(/cv-(\w+)\.glb$/.exec(url
     const mig = []; g.scene.traverse(o => { if (!o.isMesh) return; if (o.material.name === 'detajli') o.material = KOLI_DET; else if (o.material.name === 'steklo') { o.material = KOLI_GL; o.castShadow = false; } else if (o.material.name === 'sjanka') { o.material = KOLI_SJ; o.castShadow = false; o.receiveShadow = false; o.renderOrder = -1; } else if (o.material.name === 'boya') { o.material = KOLI_BOYA ? koliBoya(THREE, o.material, KOLI_TEX, KOLI_NM) : Object.assign(o.material, { map: KOLI_TEX, normalMap: KOLI_NM }); o.material.needsUpdate = true; } if (/^migach_/.test(o.name)) mig.push(o); });
     for (const o of mig) { const b = o.clone(); b.material = KOLI_MIG; b.name = 'lamp_blink_' + o.name.slice(7); b.userData.lamp = 'blink'; b.userData.side = o.name.endsWith('L') ? 'L' : 'R'; b.visible = false; o.parent.add(b); }   // мигачът: светещо копие (traffic.js / hwtraffic.js го палят)
     return g; }); };
-const patPath = (dir, n) => PAT_MAP[n] ? (NASHI_PAT ? `assets/nashi/pat/np_pat_${PAT_MAP[n]}.glb` : `assets/_svaleni/${dir}/${n}.glb`) : `assets/${dir}/${n}.glb`;
-function patLook(n, g) { if (!NASHI_PAT || !PAT_MAP[n]) return; if (!PAT_MAT) { const t = new THREE.TextureLoader().load('assets/nashi/atlas_pat.webp'); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; PAT_MAT = new THREE.MeshStandardMaterial({ name: 'nash_pat', map: t, roughness: 0.92 }); }
+const patPath = (dir, n) => pnPath(n) || (PAT_MAP[n] ? (NASHI_PAT ? `assets/nashi/pat/np_pat_${PAT_MAP[n]}.glb` : `assets/_svaleni/${dir}/${n}.glb`) : `assets/${dir}/${n}.glb`);   // 🛣️ nashi_pat=1: конусите, бариерите, лампите, табелите на Kenney → нашите (patnashi.js)
+function patLook(n, g) { if (pnFix(n, g)) return; if (!NASHI_PAT || !PAT_MAP[n]) return; if (!PAT_MAT) { const t = new THREE.TextureLoader().load('assets/nashi/atlas_pat.webp'); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; PAT_MAT = new THREE.MeshStandardMaterial({ name: 'nash_pat', map: t, roughness: 0.92 }); }
   g.scene.traverse(o => { if (o.isMesh) o.material = PAT_MAT; }); }
 const loader = new GLTFLoader();
 const load0 = (url, tries = 3) => new Promise((res, rej) => loader.load(url, g => { if (g && g.scene) g.scene.userData.url = url; res(g); }, undefined, e => tries > 1 ? setTimeout(() => load0(url, tries - 1).then(res, rej), 800 * (4 - tries)) : rej(e)));
@@ -799,7 +803,7 @@ const MODELS = {
   // Commercial 2.1: модерни сгради и стъклени небостъргачи — за центъра на мегаполисите
   commercial2: ['building-skyscraper-d', 'building-skyscraper-e'],   // building-i…n (детските) са изтрити — вместо тях истинските от heavy/blocks2 (blk2Pick)
   trains: ['track', 'train-carriage-box', 'train-carriage-flatbed-wood', 'train-carriage-coal', 'train-carriage-container-red', 'train-carriage-container-blue', 'train-carriage-lumber'],
-  highway: HW_MODELS.highway,
+  highway: [...HW_MODELS.highway, ...HW_PN],   // HW_PN — nashi_pat=1: модулите за облицовката на магистралата (patnashi.js)
   vehicles: [],   // №2 (55, потребителят: „тези модели не трябва да се ползват“): детските коли/техника на Kenney вече не се зареждат — всичко е с истинските (sf-*)
   // Kenney City Kit Industrial (CC0): заводи в градовете с доставчици
   industrial: ['building-a', 'building-b', 'building-c', 'building-d', 'building-e', 'building-f', 'building-g', 'building-h', 'building-i', 'building-j', 'building-k', 'building-l', 'water-tower', 'windmill', 'solar-panel-landscape-group', 'solar-panel-portrait-group'],
@@ -864,6 +868,7 @@ let europe = null;
   if (feature('catenary') && ZH_NASHI) jobs.push(load('assets/nashi/zheleznica/kn_stalb_beton.glb').then(g => { const sc = g.scene; sc.rotation.y = Math.PI; sc.position.x = 3.1; const w = new THREE.Group(); w.add(sc); w.scale.setScalar(1 / 1.8);
     const r = new THREE.Group(); r.add(w); r.updateMatrixWorld(true); r.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); A['cat-mast'] = { scene: r }; }).catch(e => console.warn('zh_nashi mast', e)));
   if (feature('catenary') && !ZH_NASHI) jobs.push(load('assets/heavy/rail/catenary-mast.glb').then(g => { g.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.material.metalness = 0.25; m.material.roughness = 0.6; } }); A['cat-mast'] = g; })   /* без огледална среда металът излиза черен */.catch(() => {}));   // ⚡ catenary (#19): стълб с конзола (Low poly catenary — Ogfmh/mtafan, CC BY; оцветен в Blender)
+  if (NASHI_ZP) jobs.push(zpLoad().then(() => { if (ZP.tileB) A['zp-track'] = { scene: ZP.tileB }; if (ZP.tileD) A['zp-track-d'] = { scene: ZP.tileD }; }).catch(e => console.warn('nashi_zp', e)));   // 🛤️ nashi_zp: нашата ЖП инфраструктура (zpnashi.js)
   if (feature('rail-real')) jobs.push(load('assets/heavy/rail/track-tile.glb').then(g => { g.scene.traverse(m => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = true; } }); A['track-real'] = g; }).catch(() => {}));   // 🛤️ rail-real (#19): истинските релси (hifrak958, CC BY) — парче 1 × 0,75, като детското 'track'
   if (feature('wh-mats')) jobs.push(whMatsLoad(load));   // 📦 палети тухли, цимент, дъски, греди, пясък, кашони (assets/heavy/whmat, CC-BY)
   if (feature('yards-real')) for (const k of ['bench', 'fence-wood', 'fence-iron', 'fence-cement', 'fence-modern', 'play-swings', 'play-tower', 'play-small']) jobs.push(load(`assets/heavy/street/${k}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); A['st-' + k] = g; }).catch(() => {}));   // 🛝 yards-real: пейка, площадки, огради (Sketchfab, CC-BY — assets/heavy/CREDITS.txt)
@@ -898,7 +903,7 @@ let europe = null;
   if (feature('houses-sf') && NASHI_SGR2) jobs.push(loadBenz(load, BENZ_VAR['shop-petrol']).then(g => { tyrgNight(); A['shop-petrol'] = g; }).catch(() => {}));   // ⛽ nashi-sgradi2: магазинът shop-petrol — нашата малка станция (вариант 1)
   else if (feature('houses-sf')) jobs.push(load('assets/_svaleni/shops/shop-petrol.glb').then(g => { A['shop-petrol'] = g; atNight(() => { shopNight(g.scene, 'shop-petrol'); const lp = g.scene.getObjectByName('Lamps'); if (lp) { const m = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, emissive: 0xfff2dc, emissiveIntensity: 0 }); m.userData.winK = 3; lp.material = m; dayNight.winMats.add(m); } }); }).catch(() => {}));   // ⛽ houses-sf: градската бензиностанция (Gas station Props, Elbolillo, CC BY 4.0) — сглобена в Blender: навес с 4 колонки отпред, магазинът зад него; лампите под навеса светят нощем
   if (feature('garbage-truck')) jobs.push(load('assets/heavy/vans/garbage.glb').then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = true; }); lampsReal(g.scene); garbageNarrow(g.scene); A['garbage'] = g; }).catch(() => {}));   // 🚛 garbage-truck (f6): Meshy, Темидасофт
-  if (feature('ind-zone2')) { for (const k of ['ind-heritage', 'ind-decay', 'crane-yellow']) jobs.push(load(`assets/heavy/ind/${k}.glb`).then(g => { g.scene.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); A[k] = g; if (k !== 'crane-yellow' && !g.scene.userData.nashiGrad) atNight(() => indNight(g.scene)); }).catch(() => {}));   /* ind-night: без бежовите петна */   // 🏭 ind-zone2 (f6): индустриалната зона (Meshy, Темидасофт)
+  if (feature('ind-zone2')) { if (NI_KRAN) jobs.push(niCrane(load).then(g => { A['crane-yellow'] = g; }).catch(e => console.warn('nashi_ind кран', e)));   /* 🏗️ nashi_ind: нашият автокран вместо Meshy crane-yellow */ for (const k of ['ind-heritage', 'ind-decay', ...(NI_KRAN ? [] : ['crane-yellow'])]) jobs.push(load(`assets/heavy/ind/${k}.glb`).then(g => { g.scene.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); A[k] = g; if (k !== 'crane-yellow' && !g.scene.userData.nashiGrad) atNight(() => indNight(g.scene)); }).catch(() => {}));   /* ind-night: без бежовите петна */   // 🏭 ind-zone2 (f6): индустриалната зона (Meshy, Темидасофт)
     for (const k of ['worker-build', 'worker-hivis']) jobs.push(load(`assets/heavy/people/${k}.glb`).then(g => { A[k] = g; }).catch(() => {})); }
   if (feature('forklift-real') && feature('ind-workers')) jobs.push(load('assets/heavy/ind/forklift.glb').then(g => { g.scene.traverse(m => { if (m.isMesh) m.castShadow = true; }); lampsReal(g.scene); A['ind-forklift'] = g; }).catch(() => {}));   // 🚜 forklift-real (T2): мотокарът на собственика (Meshy) — вилиците (възел forks) вдигат палета; фаровете — car-lights2   // 👷 работниците (Meshy, раздвижени — Темидасофт)
   if (feature('ind-factory')) jobs.push(load('assets/heavy/ind/factory.glb').then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); A['factory-meshy'] = g; atNight(() => factoryNight(g.scene, THREE, m => dayNight.winMats.add(m))); }).catch(() => {}));   // 🏭 ind-factory (f6): Meshy, Темидасофт
@@ -1100,6 +1105,7 @@ const PLAN2_MODELS = { paris: { 'lm-lazare2': 'lm/lazare2.glb' }, newyork: { 'lm
 if (feature('lm-kremlin2')) PLAN2_MODELS.moscow = { 'kr-parts': 'lm/kremlin-parts.glb', 'kr-spass': 'lm/kremlin-spasskaya.glb', 'kr-wall': 'lm/kremlin-wall.glb' };   // lm-kremlin2: Кремъл от моделите на потребителя (Meshy) — kremlin2.js
 if (feature('lm-kremlin3') && PLAN2_MODELS.moscow) PLAN2_MODELS.moscow['kr-inner'] = 'lm/kremlin-inner.glb';   // lm-kremlin3 (55): Сенатът, „Иван Велики“ и катедралите от Blender (kremlin2.js)
 if (feature('lm-gum')) (PLAN2_MODELS.moscow ||= {})['lm-gum'] = 'lm/gum.glb';
+if (NNY) nnyPlan2Strip(PLAN2_MODELS);   // 🗽 nashi_ny: Гранд Сентрал, Таймс Скуеър, ГУМ — не се теглят; нашите (plan2Preload → nnyPlan2Load)
 const RIVER_CITIES = ['rome', 'paris', 'london', 'moscow', 'newyork', 'washington'];   // 🛥️ river-boats (f9): туристически корабчета (фериботът, умален и снишен) и яхти по реката
 if (feature('bridges-real')) for (const id of ['paris', 'london', 'moscow', 'newyork', 'washington']) Object.assign(PLAN2_MODELS[id] ||= {}, { 'br-stone': 'bridge/stone.glb', 'br-susp': 'civic/bridge.glb' });   // 🌉 bridges-real (f6): мостовете над реката — каменни с арки / висящ
 if (feature('river-boats')) for (const id of RIVER_CITIES) Object.assign(PLAN2_MODELS[id] ||= {}, { 'rb-tour': 'ships/ferry-bandirma.glb', 'rb-motor': 'marina/motoryacht.glb', 'rb-yacht': 'boats/sf-yacht.glb' });   // lm-gum (f6): ГУМ — модел от Blender (процедурен) вместо кутиите
@@ -1180,7 +1186,7 @@ async function plan2Preload(s) {
   const id = s && s.cityId; if (!id || !(s.plan2 && s.plan2[id]) || plan2.data[id]) return;
   try { const [m, v] = await Promise.all([import('./cityplan2game.js'), import('./cityplan2-3d.js')]); plan2.mod = m; plan2.view = v; const d = await m.loadPlan2(id, !!(s.osmC && feature('osm-connect'))); if (d) plan2.data[id] = d;   /* osm-connect (T2): новите игри — свързаният план */
     if (!A['station-big']) await load('assets/heavy/station/big.glb').then(g => { A['station-big'] = g; }, () => {});   // през load(): нашата гара (?nashi_gari=1) / свалената
-    await Promise.all(Object.entries(PLAN2_MODELS[id] || {}).filter(([k]) => !plan2.models[k]).map(([k, u]) => new Promise(res => (ngHas('assets/heavy/' + u) ? ngLoad('assets/heavy/' + u, load0) : new GLTFLoader().loadAsync(ngOld('assets/heavy/' + u))).then(g => { plan2.models[k] = g.scene; if (k === 'lm-lazare2') prepNightFloors(g.scene, 'lazare2'); if (k === 'lm-gc2') prepNightFloors(g.scene, 'grandcentral2'); res(); }, () => res())))); }   // Термини (cityplan2-3d.js: termini)
+    await Promise.all(Object.entries(PLAN2_MODELS[id] || {}).filter(([k]) => !plan2.models[k]).map(([k, u]) => new Promise(res => (ngHas('assets/heavy/' + u) ? ngLoad('assets/heavy/' + u, load0) : new GLTFLoader().loadAsync(ngOld('assets/heavy/' + u))).then(g => { plan2.models[k] = g.scene; if (k === 'lm-lazare2') prepNightFloors(g.scene, 'lazare2'); if (k === 'lm-gc2') prepNightFloors(g.scene, 'grandcentral2'); res(); }, () => res())))); if (NNY) await nnyPlan2Load(id, plan2.models, m => dayNight.winMats.add(m)); }   // Термини (cityplan2-3d.js: termini)
   catch (e) { console.warn('plan2', e); }
 }
 // fix-stab: записът иска плана v2 (истинската карта), а той не се зареди → не се строи тихо по стария план (друга подредба на парцелите), а питаме
@@ -1340,6 +1346,7 @@ function bfs(a, b) {
 
 const tmpM = new THREE.Matrix4();
 function instanced(name, mats) {
+  if (name === 'track' && NASHI_ZP && A['zp-track']) name = 'zp-track';   // 🛤️ nashi_zp: нашият релсов път (prava_5_beton, zpnashi.js) — същите матрици (парче 4 м)
   if (name === 'track' && feature('rail-real') && A['track-real']) name = 'track-real';   // rail-real: истинските релси вместо детските
   const g = new THREE.Group(), src = A[name].scene;
   src.updateMatrixWorld(true);
@@ -8713,6 +8720,7 @@ if (feature('lm-galata2') && hasLandmark('galata2')) { LM_PREF.galata = 'galata2
 if (feature('ny-dense')) { Object.assign(LM_REAL_H, { whitehall: 80, nyannex: 120, fifth500: 212, park605: 55 }); for (const k of ['whitehall', 'nyannex', 'fifth500', 'park605']) { LM_EXTRA.newyork.add(k); LM_PROP[k] = 1; } }   // 🗽 ny-dense: четирите истински сгради (точките — lmNy2Points)
 if (feature('lm-ny2')) { LM_REAL_H.onewtc = 541; LM_REAL_H.fourts = 247; LM_EXTRA.newyork.add('onewtc'); LM_EXTRA.newyork.add('fourts'); }   // 🇺🇸 lm-ny2 (f6): One WTC и 4 Times Square — точките се добавят в плана (lmNy2Points)
 if (LM_CHRYSLER2) { LM_PREF.chrysler = 'chrysler2'; LM_REAL_H.chrysler2 = 319; LM_EXTRA.newyork.add('chrysler'); LANDMARK_NM.chrysler2 = 'Крайслер Билдинг'; }
+if (NNY) nnyGameCfg({ LM_EXTRA, LM_REAL_H, LM_PROP, LM_TALL, LM_TURN, LANDMARK_NM });   // 🗽 nashi_ny: новите в Ню Йорк — в списъка, ръстът, кулите, завъртането
 // 🗽 ny-lm-heights (собственикът, 01.11, след замерването — Емпайър 489 м, One WTC 577, Крайслер 346, Рокфелер 444: „нека да са над жълтите блокове, да кажем 170–180 метра,
 // Емпайър — 190 метра, Световният търговски — 210“): точните височини (жълтите сгради в Мидтаун са до ~150 м); моделите — в пропорции (равномерно мащабирани)
 if (feature('ny-lm-heights')) { const T = { onewtc: 196, empire2: 171, chrysler2: 166, rockefeller2: 156, fifth500: 171, fourts: 156, radiocity2: 147 };   /* целите 210/190/180/175/175/170/170 м — минус антените/шпиловете (кутията на модела е ~7–11 % по-висока, замерено) */ Object.assign(LM_REAL_H, T); for (const k in T) LM_PROP[k] = 1; if (NYTALL) Object.assign(LM_NYTALL, { rockefeller2: 156, radiocity2: 147 }); }
@@ -8751,6 +8759,22 @@ function lmNy2Points() {
   const [wx, wz] = xz(40.7130, -74.0132), wOk = feature('ny-wtc-real') && (feature('ny-south-compact') || wz < zMax - 40);   /* южно от плана — като Уайтхол (там е земята на Долен Манхатън) */
   if (wOk) add('onewtc', wx, wz, [64, 64]); else add('onewtc', -300, Math.min(zMax - 90, 700), [64, 64]);   // в южния край на картата, към Долен Манхатън
   if (feature('ny-dense')) for (const [k, la, lo, fp] of [['whitehall', 40.70438, -74.01555, [53, 22]], ['nyannex', 40.70468, -74.01612, [36, 65]], ['fifth500', 40.75372, -73.98103, [72, 59]], ['park605', 40.76640, -73.96650, [50, 38]]]) { const [x, z] = xz(la, lo); add(k, x, z, fp); }   // ny-dense: по истинските им места (Батъри Плейс, 5-о авеню/42-ра, Парк авеню/65-а)
+  if (NNY) nnyNyPoints(P, add, xz, K);   // 🗽 nashi_ny: 11-те нови сгради + Бруклинският мост (nashiny.js)
+}
+// 🗽 nashi_ny: под новите забележителности на Ню Йорк — чуждите (фонови) сгради по парцелите се махат (като lmBigFit); твой парцел/строеж там → сградата не се показва
+function nnyLotsClear() {
+  const own = bgOwn(); for (const b of S.built || []) if (b.lot != null) own.add(b.lot); for (const p of projects) if (p.lot != null) own.add(p.lot); for (const o of est().owned || []) own.add(o.lot);
+  for (const l of city.lots) if (l.busy && l.busy !== 'bg' && l.busy !== 'landmark' && l.busy !== 'reserved') own.add(l.id);
+  const inL = (l, x, z) => { const r = lotRot(l), c = Math.cos(r), s = Math.sin(r), [W, D] = lotHalf(l), ex = x - l.x, ez = z - l.z; return Math.abs(ex * c - ez * s) < W && Math.abs(ex * s + ez * c) < D; };
+  for (const o of city.landmarks) { if (!NNY_KEYS.has(o.kind)) continue; const at = city.plan.landmarks.find(L => L.k === o.kind); if (!at) continue;
+    const r = at.vrot ?? at.rot ?? 0, c = Math.cos(r), sn = Math.sin(r), [fw, fd] = nnyFoot(at), hw = fw / 2, hd = fd / 2, R = Math.hypot(hw, hd), hits = [];
+    for (const l of city.lots) { if (l.lm || Math.hypot(l.x - at.x, l.z - at.z) > R + 40) continue; let hit = false;
+      const iu = Math.min(3, hw * 0.3), iv = Math.min(3, hd * 0.3);   /* 3 м навътре — съседите само се допират до ръба */
+      for (let u = -hw + iu; u <= hw - iu + 0.01 && !hit; u += 3) for (let v = -hd + iv; v <= hd - iv + 0.01 && !hit; v += 3) hit = inL(l, at.x + u * c + v * sn, at.z - u * sn + v * c);
+      if (hit) hits.push(l); }
+    if (hits.some(l => own.has(l.id))) { o.group.visible = false; o.nnyHidden = hits.filter(l => own.has(l.id)).map(l => l.id); continue; }
+    for (const l of hits) { if (l.obj) city.group.remove(l.obj); for (const t of l.trees || []) city.group.remove(t); l.obj = null; l.built = null; l.trees = []; l.busy = 'landmark'; }
+    o.nnyCleared = hits.map(l => l.id); }
 }
 function landmarkPlan2(kinds) {
   const P = city.plan, box = new THREE.Box3(), sz = new THREE.Vector3();
@@ -8785,6 +8809,7 @@ function landmarkPlan2(kinds) {
     city.group.add(o.group); city.landmarks.push(o); lmFlood(o); if (o.kind === 'whitehall' || o.kind === 'nyannex') lmEdgeClear(o, at);   // 🌃 ny-night2: прожекторите
   }
   if (feature('lv-hotels') && S.cityId === 'lasvegas') lvHotelsPlace();
+  if (NNY && S.cityId === 'newyork') nnyLotsClear();   // 🗽 nashi_ny
   if (feature('lm-caesars') && S.cityId === 'lasvegas') lvCaesarsPlace();   // 🏛️ lm-caesars (f6)
   if (feature('lv-glow') && S.cityId === 'lasvegas') lvGlowPlace();   // ✨ lv-glow (f6)
 }
@@ -8819,6 +8844,7 @@ function ggPlace() {
     let w = 0; while (w < 1500 && wet(sq.x + dx * (d + w), sq.z + dz * (d + w))) w += 20; const sc = w - d * 0.3; if (!best || sc > best.sc) best = { sc, t, d, w, sx: sq.x + dx * d, sz: sq.z + dz * d }; }
   city.ggDbg.best = best && { d: best.d, w: best.w }; if (!best || best.w < 600) return;   // няма залив — не се слага
   const g = new THREE.Group(); g.name = 'goldengate'; city.group.add(g); city.gg = g; g.userData.spot = { d: best.d, water: best.w };
+  if (NNY) { nnyGoldenGate(g, best, GG_K, () => city.gg === g, m => dayNight.winMats.add(m)); return; }   // 🗽 nashi_ny: нашият мост (без lmNight и спрайтовете — нощната карта)
   (GG_SRC ||= load('assets/heavy/lm/goldengate.glb').catch(e => { console.warn('goldengate', e); return null; })).then(gl => { if (!gl || city.gg !== g) return; const m = gl.scene.clone(true), dx = Math.sin(best.t), dz = Math.cos(best.t);
     const e1 = m.getObjectByName('End_1'), e2 = m.getObjectByName('End_2'), L = Math.abs(e2.position.z - e1.position.z), k = Math.min(GG_K, (best.w - 60) / (L - 60));   // не отвъд откритата вода
     m.scale.setScalar(k); m.rotation.y = best.t + (e1.position.z < e2.position.z ? 0 : Math.PI); m.position.set(best.sx + dx * (L * k / 2 - 40), 0, best.sz + dz * (L * k / 2 - 40)); g.add(m); m.updateMatrixWorld(true);
@@ -9873,7 +9899,7 @@ function buildDepot() {
   const z0 = free(60, 60 + LEN) ? 60 : free(-60 - LEN, -60) && !SEASIDE.includes(S.cityId) ? -60 - LEN : null; if (z0 == null) return;
   const g = new THREE.Group(); g.name = 'depot'; city.group.add(g); city.depot = g;
   const up = new THREE.Vector3(0, 1, 0), line = (x0, za, x1, zb) => { const dx = x1 - x0, dz = zb - za, Ln = Math.hypot(dx, dz), q = new THREE.Quaternion().setFromAxisAngle(up, Math.atan2(dx, dz)), mats = [];
-    for (let d = 2; d < Ln - 1; d += 4) { const m = trackMap(x0 + dx * d / Ln, za + dz * d / Ln); mats.push(new THREE.Matrix4().compose(new THREE.Vector3(m.x, 0.01, m.z), q, new THREE.Vector3(4, 4, 4))); } g.add(instanced('track', mats)); };
+    for (let d = 2; d < Ln - 1; d += 4) { const m = trackMap(x0 + dx * d / Ln, za + dz * d / Ln); mats.push(new THREE.Matrix4().compose(new THREE.Vector3(m.x, 0.01, m.z), q, new THREE.Vector3(4, 4, 4))); } g.add(instanced(NASHI_ZP && A['zp-track-d'] ? 'zp-track-d' : 'track', mats)); };   /* 🛤️ nashi_zp: дървените траверси */
   for (const x of xs) line(x, z0, x, z0 + LEN);
   line(xw, z0 - 30, xs[0], z0); line(xs[0], z0 + 6, xs[1], z0 + 26); line(xs[1], z0 + 32, xs[2], z0 + 52);   // стрелката от външния коловоз и разклоненията
   // стоп-огради (червено-бели) в края на всеки коловоз
@@ -9918,7 +9944,7 @@ let D2_LAMP = null; const depotLampMat = () => { if (!D2_LAMP) { D2_LAMP = new T
 function depot2Build() {
   const sp = depot2Spot(); if (!sp) return false;
   const u0 = sp.u0 ?? 8, X = STATION_X, linkX = sp.side > 0 ? X : station.outerX() - 6.5;
-  city.depot2 = createDepot2({ THREE, parent: city.group, instanced, trainCar, hasTrainModel, side: sp.side, flip: sp.flip, X, u0, N: sp.N, za: sp.za + 8, zb: sp.zb, hs: D2_HS, maxCut: D2_BODY - 24, seed: hashStr('depot:' + S.cityId), link: [linkX, sp.za - 22], lampMat: depotLampMat(), poolMat: dayNight.poolMat,
+  city.depot2 = createDepot2({ THREE, parent: city.group, instanced: NASHI_ZP && A['zp-track-d'] ? (n, m) => instanced(n === 'track' ? 'zp-track-d' : n, m) : instanced /* 🛤️ nashi_zp: в депото — дървените траверси (prava_5_darvo) */, trainCar, hasTrainModel, side: sp.side, flip: sp.flip, X, u0, N: sp.N, za: sp.za + 8, zb: sp.zb, hs: D2_HS, maxCut: D2_BODY - 24, seed: hashStr('depot:' + S.cityId), link: [linkX, sp.za - 22], lampMat: depotLampMat(), poolMat: dayNight.poolMat,
     shed: (g, x, z, w, sg = 1) => { if (!A['depot-shed']) return; const sh = A['depot-shed'].scene.clone(true), bb = new THREE.Box3().setFromObject(A['depot-shed'].scene), sz = bb.getSize(new THREE.Vector3()), along = sz.z >= sz.x;
       const k = w / (along ? sz.x : sz.z), inner = new THREE.Group(); inner.add(sh); if (!along) inner.rotation.y = Math.PI / 2; inner.scale.setScalar(k);
       const wrap = new THREE.Group(); wrap.add(inner); wrap.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(wrap), c2 = b2.getCenter(new THREE.Vector3());
@@ -9931,7 +9957,7 @@ function buildCatenary() {
   if (city.catenary) { city.group.remove(city.catenary); city.catenary.traverse(o => { if (o.isInstancedMesh && o.userData.own) o.geometry.dispose(); }); city.catenary = null; }
   if (!feature('catenary') || !A['cat-mast'] || !station) return;
   const GAPc = 6.5, outer = station.outerX(), xs = []; for (let x = STATION_X; x >= outer - GAPc - 0.1; x -= GAPc) xs.push(x);   // главната, гаровите и двата на минаващите влакове
-  const L = railLen() || 600, SC = 1.8, ARM = 3.2, CW = 5.65, MW = 6.6, TOP = 7.4, east = STATION_X + ARM, west = xs[xs.length - 1] - ARM;
+  const L = railLen() || 600, SC = 1.8, ARM = 3.2, CW = 5.65, MW = NASHI_ZP && ZP.wires ? 6.9 : 6.6, TOP = 7.4, east = STATION_X + ARM, west = xs[xs.length - 1] - ARM;
   const g = new THREE.Group(); g.name = 'catenary'; city.group.add(g); city.catenary = g;
   const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), M4 = () => new THREE.Matrix4();
   // стълбовете
@@ -9944,7 +9970,9 @@ function buildCatenary() {
   const segs = [], seg = (a, b, w) => { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, len = Math.hypot(dx, dy, dz); if (len < 0.01) return; const dir = new THREE.Vector3(dx, dy, dz).normalize();
     segs.push(M4().compose(v.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir), sc.set(w, w, len))); };
   const P = (x, y, z) => { const m = trackMap(x, z); return new THREE.Vector3(m.x, y, m.z); };
-  for (const x of xs) for (const h of [CW, MW]) for (let z = -LN0 + 25; z < L - 25; z += 10) seg(P(x, h, z), P(x, h, Math.min(z + 10, L - 25)), h === CW ? 0.035 : 0.05);
+  const zw = NASHI_ZP && ZP.wires ? [] : null;   // 🛤️ nashi_zp: проводниците — нашият модул kn_zhici_20 (20 м: контактен 5,52 м, носещо въже 6,90 м — като на стълба kn_stalb_beton) по хордата между две точки на линията
+  for (const x of xs) if (zw) for (let z = -LN0 + 25; z < L - 25; z += 20) zw.push(zpSpan(P(x, 0, z), P(x, 0, Math.min(z + 20, L - 25)), 20, 0, 2.5));   /* × 2,5 напречно — проводникът (14 мм) да се вижда от камерата на играта */ else for (const h of [CW, MW]) for (let z = -LN0 + 25; z < L - 25; z += 10) seg(P(x, h, z), P(x, h, Math.min(z + 10, L - 25)), h === CW ? 0.035 : 0.05);
+  if (zw) { const w = zpInst('wires', zw, false); if (w) g.add(w); }
   if (xs.length > 1) for (let z = -LN0 + 25; z <= L - 25; z += 50) if (!onX(z)) { seg(P(west, TOP, z), P(east, TOP, z), 0.28);   // портал: греда между стълбовете
     for (const x of xs.slice(1, -1)) seg(P(x, TOP, z), P(x, MW, z), 0.06); }   // висулки до носещото въже над вътрешните коловози
   const wg = new THREE.BoxGeometry(1, 1, 1), wim = new THREE.InstancedMesh(wg, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.3, roughness: 0.55 }), segs.length);   /* цветът — по инстанция */
@@ -15444,6 +15472,8 @@ if (AUTOTEST) {
     wx3Speed(k = 1) { weather.setFadeSpeed(k); return k; },   // weather3: по-бърза смяна в тестовете (headless рисува ~1 кадър/s)
     stormLight() { return storm ? storm.light : null; },   // ⚡ мълния сега (dist — м от точката, която гледаме)
     hwOpen() { const s = allSegs().find(q => q.a === S.cityId || q.b === S.cityId); if (!s) return null; S.hwDone = [...new Set([...(S.hwDone || []), s.id])]; buildCityHighway(); return s.id; },
+    pnHw(stage = 3, prog = 0.45, ab = false) { const s = (ab ? ALL_AB : allSegs()).find(q => q.a === S.cityId || q.b === S.cityId); if (!s) return null; S.hwDone = (S.hwDone || []).filter(x => x !== s.id); S.hwJobs = [...(S.hwJobs || []).filter(j => j.seg !== s.id), { seg: s.id, ...(ab ? { ab: true } : {}), km: 50, ...segmentQuote(50), stage, prog, mat: {}, start: S.day, v2: true, city: S.cityId }]; buildCityHighway();   /* 🛣️ nashi_pat=1: магистралата при града в строеж (фронтът: бариери, ремарке-стрелка, конуси) — колко наши модула има */
+      const n = {}; if (cityHw) cityHw.g.traverse(o => { if (o.name && /^pn(Row)?_/.test(o.name)) n[o.name] = (n[o.name] || 0) + (o.userData.zs ? o.userData.zs.length : 1); }); return { seg: s.id, pn: n }; },
     enterResort: id => openHwView('resort:' + id),
     siteStage(n) { const p = projects.find(q => !q.own && q.type !== 'house'); if (!p) return null; p.stage = n; p.prog = 0.3; p.mat = { 0: true, 1: true, 2: true, 3: true }; for (const u of units) if (u.proj === p) releaseUnit(u); dispatch(); return p.lot; },
     lookCash(dist = 60) { const g = cashObjs[0]; if (!g) return false; controls.target.set(g.position.x, g.position.y - 6, g.position.z); camera.position.set(g.position.x + dist * 0.7, g.position.y + dist * 0.6, g.position.z + dist * 0.8); fly = null; return true; },
