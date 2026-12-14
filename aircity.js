@@ -37,7 +37,8 @@ export function createAirCity(deps) {
     dropPlanes(); key = k; G = new THREE.Group(); G.name = 'air-approach'; deps.parent().add(G);
     const kinds = ap ? [['a320', 2], ['a320', 0], ['regional', 1]] : [['wide', 3]];
     planes = kinds.map(([kd, lv]) => { const p = deps.plane(kd, lv);
-      p.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.fog = false; } });   // далече е — без мъглата на града (иначе денем се слива с небето); копия, за да не пипаме самолетите на летището
+      p.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.fog = false; } });
+      if (p.userData.nashi) { const W = new Set(); p.traverse(m => { if (m.isMesh && /^(avion_(prozorec|kabina_st)|sv_far)/.test(m.material.name)) W.add(m.material); }); p.userData.lnWin = [...W]; }   // ✈️ nashi_letishte: прозорците и фаровете на нашия — нощем (копията вече не са в lnNight)   // далече е — без мъглата на града (иначе денем се слива с небето); копия, за да не пипаме самолетите на летището
       const land = sprite(0xfff4d8, 9); land.position.set(0, -0.6, (p.userData.len || 26) * 0.56); p.add(land); p.userData.landL = land; G.add(p); return p; });
   }
   function dropPlanes() { if (G) { G.parent && G.parent.remove(G); } G = null; planes = []; key = null; }
@@ -67,6 +68,7 @@ export function createAirCity(deps) {
   }
   function lights(p, night, blink, landOn) {
     for (const n of p.userData.nav || []) n.material.emissiveIntensity = 0.3 + night * (0.6 + blink * 1.5);
+    for (const m of p.userData.lnWin || []) m.emissiveIntensity = 1.4 * night;
     const L = p.userData.landL; L.material.opacity = landOn ? 0.15 + 0.85 * night : 0; const s = 9 + 14 * night; L.scale.set(s, s, 1);
   }
   // ---- хеликоптерът
