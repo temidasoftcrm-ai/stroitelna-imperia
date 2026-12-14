@@ -23,7 +23,7 @@ const EU = ['bg', 'eu', 'ru', 'xx'], AM = ['am', 'xx'];
 export const TIR_REG = { magistrala26: EU, balkan25: EU, trakia24: EU, preria26: AM, strela27: AM, kanyon25: AM };
 // файлът на целия ТИР за магистралата: LOD2 (~9 000 △); при хладилните/фургоните LOD2 е развалил тялото на ремаркето (rem_boya — 1 триъгълник),
 // при kanyon25 — дървения товар (drvo1 — 13 △) → LOD1 (~25 000 △)
-const SEMI_F = { magistrala26: '_lod1', preria26: '_lod1', strela27: '_lod1', kanyon25: '_lod1' };
+const SEMI_F = {};   // 14.12: LOD2 оправен в библиотеката — всички _lod2
 export const tirStat = {};   // за проверка: { име: { trk: рисувания, semi: рисувания } }
 
 // материалите на модела → вид светлина (останалите светещи — габарити, заден ход — като обикновена боя, без светене денем)
