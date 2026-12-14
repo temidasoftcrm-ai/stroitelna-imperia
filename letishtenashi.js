@@ -14,9 +14,9 @@ export const LN_ON = new URLSearchParams(location.search).get('nashi_letishte') 
 const BASE = 'assets/nashi/';
 // вид самолет в играта (airport.js PLANE_KINDS) → наш модел; null — чака наш модел (остава старият)
 export const PLANE_ZA = {
-  a320: 'tesen_dvumotoren',   // тесен двумоторен (клас A320/737), TEMIDA AIR, LZ-TMA — 13.12
+  a320: 'tesen_dvumotoren_v2',   // тесен двумоторен (клас A320/737), TEMIDA AIR, LZ-TMA — v2 ТОП 14.12: прибиращ се колесник (клипа kolesnik_pribirane, ANIM)
   regional: 'turbovitlov',    // регионален турбовитлов (клас ATR 72), TEMIDA AIR CONNECT, LZ-TMC — ТОП 14.12; витлата и колесникът — подвижни (lnParts)
-  wide: 'shirok_dvumotoren',  // широкофюзелажен двумоторен (клас 777/A350/787), TEMIDA AIR, LZ-TMB — ТОП 14.12
+  wide: 'shirok_dvumotoren_v2',  // широкофюзелажен двумоторен (клас 777/A350/787), TEMIDA AIR, LZ-TMB — v2 ТОП 14.12: прибиращ се колесник с талиги (ANIM)
   cargo: 'tovaren',           // товарен широкофюзелажен двумоторен, TEMIDA CARGO, LZ-TMF — ТОП 14.12; вентилаторите, колесникът и товарната врата — подвижни (lnParts)
 };
 const TEH = ['pozharna_letishte', 'cisterna_gorivo', 'ketaring_kamion', 'avtobus_peron', 'follow_me', 'lentov_tovarach', 'vlekach_bagazh', 'bagazhna_kolichka', 'bagazhna_kolichka_pokrita'];
@@ -29,6 +29,11 @@ const NAV_RE = /^sv_(nav|strob|beacon)/;
 //   турбовитловият — колесник 0→90°, капаци 0→95° (0,6 / 0,4); товарният — клипа kolesnik_pribirane: колесник кадри 15–195, капаци 195–255 → 0,75 / 0,25, 90°.
 // Товарният има и вентилатори (ventilator_L/R — като витлата) и главната товарна врата (vrata_tovarna — шарнир горе, 0–120°).
 const PODV = new Map([['turbovitlov', { s: 0.6, d: 95 }], ['tovaren', { s: 0.75, d: 90 }]]), PODV_RE = /^(vitlo_|ventilator_|kolesnik_|vratichka_|vrata_tovarna$)/;
+// ✈️ v2 (14.12): многозвенният колесник (подпори от 2 звена, талигите на широкия, капаци с различни фази) — по glTF клипа kolesnik_pribirane
+// (9 s: капаци 0–1 s → прибиране 1–7 s → капаци 7–9 s; 0 s — спуснат, 9 s — прибран; спускането — същите пози назад). Всеки LOD се пече на 3 части:
+//   тялото (слято по материал) + „dol“ (колесникът и капаците в поза 0 s, слети по материал) + „gor“ (поза 9 s, без краката — те са зад затворените капаци)
+//   + „a“ (анимираните възли като отделни групи в йерархията им — видима само докато колесникът се движи). Така паркираният/летящият е ~33 рисувания.
+const ANIM = new Set(['tesen_dvumotoren_v2', 'shirok_dvumotoren_v2']), CLIP = new Map();   // CLIP: име → { dur, tr: [[възел, свойство, interpolant]] } (от LOD0)
 
 // ---- сливането по материал (геометрията → Float32 в пространството на корена; квантизираните атрибути на _web се разгъват)
 function flatGeo(src, M, uv, col) {
@@ -86,8 +91,39 @@ function mergeInto(out, groups, inv) {
     o.receiveShadow = true;
   }
 }
-function tpl(url, url1, d1, podv) {   // шаблон: слят LOD0 (+ LOD1 от d1 м); podv — с подвижни части (опорите — от LOD1): { s, d } от PODV
+// v2: клипа → [[обект в scene, свойство, interpolant]]; поза t на сцената на glTF-а
+const clipOf = (g, scene) => { const c = (g.animations || []).find(a => a.name === 'kolesnik_pribirane'); if (!c) return null;
+  const tr = []; for (const k of c.tracks) { const i = k.name.lastIndexOf('.'), o = scene.getObjectByName(k.name.slice(0, i)); if (o) tr.push([o, k.name.slice(i + 1) === 'position' ? 'position' : k.name.slice(i + 1), k.createInterpolant()]); }
+  return { dur: c.duration || 9, tr }; };
+const poseAt = (C, t) => { for (const [o, p, ip] of C.tr) o[p].fromArray(ip.evaluate(t)); };
+function bakeA(g, nm) {
+  const scene = g.scene, C = clipOf(g, scene); if (!C || !C.tr.length) return bake(scene);
+  if (!CLIP.has(nm)) CLIP.set(nm, { dur: C.dur, tr: C.tr.map(([o, p, ip]) => [o.name, p, ip]) });
+  const AS = new Set(C.tr.map(x => x[0])), own = m => { for (let q = m; q && q !== scene; q = q.parent) if (AS.has(q)) return q; return null; };
+  const body = new Map(), mov = [], add = (G, m) => (G.get(m.material) || G.set(m.material, []).get(m.material)).push(m);
+  scene.traverse(m => { if (!m.isMesh || Array.isArray(m.material)) return; const o = own(m); if (o) mov.push([m, o]); else add(body, m); });
+  poseAt(C, 0); scene.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(scene.matrixWorld).invert(), out = new THREE.Group(); mergeInto(out, body, inv);
+  // „a“: анимираните възли — групи в същата йерархия (родител — най-близкият анимиран прародител; локалната поза — после от клипа)
+  const an = new THREE.Group(), GR = new Map(), L = new THREE.Matrix4(); an.userData.lnPoza = 'a'; an.visible = false; out.add(an);
+  const grp = o => { if (GR.has(o)) return GR.get(o); let pa = null; for (let q = o.parent; q && q !== scene; q = q.parent) if (AS.has(q)) { pa = q; break; }
+    if ((pa || scene) !== o.parent && o.parent !== scene) console.warn('nashi_letishte: междинен възел между', o.name, 'и', pa && pa.name);
+    const r = new THREE.Group(); r.name = o.name; r.userData.lnA = o.name; L.copy(pa ? pa.matrixWorld : scene.matrixWorld).invert().multiply(o.matrixWorld); L.decompose(r.position, r.quaternion, r.scale);
+    (pa ? grp(pa) : an).add(r); GR.set(o, r); return r; };
+  const per = new Map(); for (const [m, o] of mov) add(per.get(o) || per.set(o, new Map()).get(o), m);
+  for (const o of AS) { const r = grp(o); if (per.has(o)) mergeInto(r, per.get(o), new THREE.Matrix4().copy(o.matrixWorld).invert()); }
+  // „dol“ (0 s) и „gor“ (край на клипа; краката — скрити зад капаците) — слети по материал
+  for (const [t, k] of [[0, 'dol'], [C.dur, 'gor']]) {
+    poseAt(C, t); scene.updateMatrixWorld(true); const G = new Map();
+    for (const [m, o] of mov) if (k === 'dol' || o.name.startsWith('vratichka_')) add(G, m);
+    const s = new THREE.Group(); s.userData.lnPoza = k; s.visible = k === 'dol'; mergeInto(s, G, inv); out.add(s);
+  }
+  return out;
+}
+function tpl(url, url1, d1, podv, an) {   // шаблон: слят LOD0 (+ LOD1 от d1 м); podv — с подвижни части (опорите — от LOD1): { s, d } от PODV; an — име на v2 модел (ANIM)
   return Promise.all([LOAD(url), url1 ? LOAD(url1).catch(() => null) : null]).then(([a, b]) => {
+    if (an) { podv = { a: an }; const l0 = bakeA(a, an); if (!b) { l0.userData.nashiLet = 1; l0.userData.lnG = podv; return l0; }
+      const lod = new THREE.LOD(); lod.addLevel(l0, 0); lod.addLevel(bakeA(b, an), d1); const r = new THREE.Group(); r.add(lod); r.userData.nashiLet = 1; r.userData.lnG = podv; return r; }
     const piv = podv ? pivOf((b || a).scene) : null;
     const l0 = bake(a.scene, piv); if (!b) { l0.userData.nashiLet = 1; if (podv) l0.userData.lnG = podv; return l0; }
     const lod = new THREE.LOD(); lod.addLevel(l0, 0); lod.addLevel(bake(b.scene, piv), d1); const r = new THREE.Group(); r.add(lod); r.userData.nashiLet = 1; if (podv) r.userData.lnG = podv; return r;
@@ -99,7 +135,7 @@ export function lnLoad(load) {
   if (P) return P; LOAD = load; if (NP_ON) lnPistaLoad();   // 🛬 nashi_pista: модулите на пистата — без да се чакат (летището се пресъздава, щом дойдат)
   const job = (k, p) => p.then(s => { TPL[k] = s; }).catch(e => console.warn('nashi_letishte', k, e));
   return P = Promise.all([
-    ...Object.entries(PLANE_ZA).filter(([, n]) => n).map(([k, n]) => job('plane:' + k, tpl(BASE + 'samoleti_civilni/' + n + '.glb', BASE + 'samoleti_civilni/' + n + '_lod1.glb', 170, PODV.get(n)))),
+    ...Object.entries(PLANE_ZA).filter(([, n]) => n).map(([k, n]) => job('plane:' + k, tpl(BASE + 'samoleti_civilni/' + n + '.glb', BASE + 'samoleti_civilni/' + n + '_lod1.glb', 170, PODV.get(n), ANIM.has(n) ? n : null))),
     ...TEH.map(n => job(n, tpl(BASE + 'letishte_tehnika/' + n + '.glb'))),
     ...INFRA.map(n => job(n, tpl(BASE + 'letishte_infra/' + n + '.glb'))),
   ]);
@@ -110,10 +146,11 @@ export const lnObj = n => TPL[n] ? TPL[n].clone(true) : null;
 // ---- подвижните части на копие o (от makePlane): { v — витлата/вентилаторите, k — колесниците, d — капаците на нишите, t — товарната врата,
 //      s/dz — фазите на колесника (PODV) } (по всички LOD нива) или null
 export function lnParts(o) {
-  const P = { v: [], k: [], d: [], t: [], g: 0, s: 0.6, dz: 95 };
-  o.traverse(q => { const c = q.userData.lnG; if (c) { P.s = c.s; P.dz = c.d; }
+  const P = { v: [], k: [], d: [], t: [], g: 0, s: 0.6, dz: 95, a: null, pz: [], an: {} };
+  o.traverse(q => { const c = q.userData.lnG; if (c) { if (c.a) P.a = c.a; else { P.s = c.s; P.dz = c.d; } }
+    if (q.userData.lnPoza) P.pz.push(q); if (q.userData.lnA) (P.an[q.userData.lnA] ||= []).push(q);   // v2: позите dol/gor/a и анимираните възли (по всички LOD)
     const n = q.userData.podv; if (n) (/^(vitlo|ventilator)_/.test(n) ? P.v : n.startsWith('kolesnik_') ? P.k : n.startsWith('vrata_') ? P.t : P.d).push(q); });
-  return P.v.length || P.k.length || P.t.length ? P : null;
+  return P.v.length || P.k.length || P.t.length || P.a ? P : null;
 }
 const _qx = new THREE.Quaternion(), _X = new THREE.Vector3(1, 0, 0);
 const rotX = (q, a) => q.quaternion.fromArray(q.userData.q0).multiply(_qx.setFromAxisAngle(_X, a));   // около локалната X от покоя
@@ -122,6 +159,12 @@ export function lnSpin(P, t, on = true) { if (P) for (const q of P.v) rotX(q, on
 // колесникът: g — 0 спуснат … 1 прибран. По kolesnik_sastoyania: прибиране — колесникът 0→90° (капаците отворени), после капаците 0→95°;
 // спускане — обратно (капаците се отварят, после колесникът пада). Прибраният колесник се крие (по-малко рисувания).
 export function lnGear(P, g) {
+  if (P && P.a) {   // v2: по клипа kolesnik_pribirane (време = g × 9 s); в покой (0 / 1) — слетите пози, в движение — анимираните групи
+    const C = CLIP.get(P.a); if (!C) return; g = Math.min(1, Math.max(0, g)); if (Math.abs(g - P.g) < 1e-3) return; P.g = g;
+    const m = g <= 0 ? 'dol' : g >= 1 ? 'gor' : 'a'; for (const q of P.pz) q.visible = q.userData.lnPoza === m;
+    if (m === 'a') { const t = g * C.dur; for (const [n, p, ip] of C.tr) { const v = ip.evaluate(t), L = P.an[n]; if (L) for (const q of L) q[p].fromArray(v); } }
+    return;
+  }
   if (!P || !P.k.length) return; g = Math.min(1, Math.max(0, g)); if (Math.abs(g - P.g) < 1e-3) return; P.g = g;
   const ak = Math.min(1, g / P.s) * Math.PI / 2, ad = Math.max(0, (g - P.s) / (1 - P.s)) * P.dz * Math.PI / 180;
   for (const q of P.k) { rotX(q, ak); q.visible = g < 1; }
