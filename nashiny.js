@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';   // нашите _web.glb са с meshopt
 
-export const NNY = new URLSearchParams(location.search).get('nashi_ny') === '1';
+export const NNY = new URLSearchParams(location.search).get('nashi_ny') !== '0';   // ТОП 14.12 (075248_q, _2q) — по подразбиране
 const BASE = 'assets/nashi/unikalni/', cache = {};
 export const nnyLoad = n => cache[n] || (cache[n] = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(BASE + n + '.glb')
   .then(gl => { gl.scene.userData.nny = n; gl.scene.userData.nashiGrad = 'unikalni'; return nnyPrep(n, gl.scene); }).catch(e => { console.warn('nashi_ny', n, e && e.message); return null; }));

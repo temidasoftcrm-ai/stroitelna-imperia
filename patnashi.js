@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { nashiUlicaAtlas } from './streetreal.js';
 
-export const PN = new URLSearchParams(location.search).get('nashi_pat') === '1';
+export const PN = new URLSearchParams(location.search).get('nashi_pat') !== '0';   // ТОП 14.12 (080515_q)
 const D = 'assets/nashi/pat_infra/', N = 'assets/nashi/';
 // ключ → { url, node (възел в общ GLB), h — височината на стария модел (в неговите единици; 0 — без мащаб, метри), m — фиксиран множител,
 //          ry — завъртане (лицето/рамото като на стария), atlas — материалът е атласът на улицата (nashiUlicaAtlas), vc — плътните цветове в 1 материал }

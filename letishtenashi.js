@@ -220,7 +220,7 @@ export function lnFollowAt(o, plane, tt, wait) {   // wait = [x, z] — чака
 // разпънати точно до краищата в играта (×0,26–0,32 — близо до напречния, маркировката остава четима). Рулежката 23 м → 8 м (×0,348).
 // Плоските модули — ×0,3 по височина (короната и банкетите остават, без да стърчат). Всичко — InstancedMesh (един draw call на шаблон × материал);
 // материалите с едно име са общи за всички модули (текстурите са еднакви — по веднъж в паметта на видеокартата).
-export const NP_ON = LN_ON && new URLSearchParams(location.search).get('nashi_pista') === '1';
+export const NP_ON = LN_ON && new URLSearchParams(location.search).get('nashi_pista') !== '0';   // ТОП 14.12 (075714_q)
 const SURF = /^(treva_let|asfalt_|boya_|guma_sledi|beton_plochi|nomer_stoyanka|maslo)/;   // плоските модули: настилка, банкети, трева, боя (без вградените лампи — те са отделни модели по-долу; без номерата 09/27 — в играта пистите са 36/18 с L/C/R)
 const NPT = {
   prag_09: { f: 'pista_45_prag_09', keep: SURF }, prag_27: { f: 'pista_45_prag_27', keep: SURF }, tdz: { f: 'pista_45_tdz', keep: SURF }, p50: { f: 'pista_45_50', keep: SURF }, krai: { f: 'pista_45_krai', keep: SURF },

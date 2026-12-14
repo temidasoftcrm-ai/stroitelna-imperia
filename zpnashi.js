@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-export const NASHI_ZP = typeof location !== 'undefined' && new URLSearchParams(location.search).get('nashi_zp') === '1';
+export const NASHI_ZP = typeof location !== 'undefined' && new URLSearchParams(location.search).get('nashi_zp') !== '0';   // ТОП 14.12 (075714_2q)
 const DIR = 'assets/nashi/zheleznica/';
 export const ZP_K = 0.88, ZP_RAIL_Y = 0.32;   // мащаб на коловоза (колеята на влаковете в играта); височината на главата на релсата
 export const ZP = {};   // готовите прототипи: tileB, tileD (за instanced('track')), wires, stoper, peron, rachka — Group от слети мешове (единична матрица)
