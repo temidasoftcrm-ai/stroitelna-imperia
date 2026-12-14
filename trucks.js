@@ -130,9 +130,10 @@ export function createTirs(deps) {
     const root = new THREE.Group();
     let cab = null;
     const CL = feature('real-scale') ? 6 : 4.6;   /* real-scale (55): истинската кабина на влекача — 6 м */
-    if (feature('trucks-real') && deps.model) try { const m = deps.model('sf-trk-' + (order.id % 2), CL); cab = new THREE.Group(); cab.add(m); addTruckLamps(cab, CL, 2.5, 1.1); lampsFix(cab); } catch (e) { cab = null; }   // модерният влекач (trucks-real); фаровете — на немащабираната група
+    let trkL;   // 🚛 nashi_tir: нашият влекач е в истинската си дължина (userData.trkL, м) — агентът я знае (cabL); старите — CL
+    if (feature('trucks-real') && deps.model) try { const m = deps.model('sf-trk-' + (order.id % 2), CL); trkL = m.userData.trkL; if (trkL) m.scale.setScalar(trkL); cab = new THREE.Group(); cab.add(m); addTruckLamps(cab, trkL || CL, 2.5, 1.1); lampsFix(cab); } catch (e) { cab = null; trkL = undefined; }   // модерният влекач (trucks-real); фаровете — на немащабираната група
     if (!cab) cab = tractorUnit(CAB_COLS[order.id % CAB_COLS.length]);
-    cab.position.z = art ? 0 : 3.6 + (CL - 4.6) / 2;   // влекачът отпред (+z е посоката на движение)
+    cab.position.z = art ? 0 : 3.6 + ((trkL || CL) - 4.6) / 2;   // влекачът отпред (+z е посоката на движение)
     root.add(cab);
     const tr = trailer(order.matId);
     if (feature('real-scale')) tr.g.scale.z = TRL_REAL / 8.2;   /* real-scale: градско ремарке 10,5 м */
@@ -142,7 +143,7 @@ export function createTirs(deps) {
     const tag = deps.label(`🚚 ${mi.ico} ${mi.nm} · ${order.qty} ${mi.unit}`, '#ffffff', 7);
     tag.position.y = 5.2; root.add(tag);
     if (art) { art.add(root); art.add(tr.g); } else deps.scene.add(root);
-    return { root, trl: art ? tr.g : null, mover: tr.mover, load: tr.load, tag };
+    return { root, trl: art ? tr.g : null, mover: tr.mover, load: tr.load, tag, ...(trkL ? { cabL: trkL } : {}) };
   }
   const AG_MAX = 220;   // агентът: влекач, ремарке (м); появява се най-много толкова преди целта
   const CAB_L = () => feature('real-scale') ? 6 : 4.6, TRL_L = () => (feature('real-scale') ? TRL_REAL : 8.2) + 0.4;   // агентът: влекач, ремарке (м)

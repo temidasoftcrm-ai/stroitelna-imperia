@@ -27,7 +27,7 @@ export function createHwTraffic(parent, model, A, zc, len, y = 0.92, ab = false,
   const list = [], half = len / 2, NL = ab ? 4 : 2, RIGHT = NL - 1;
   // посока +x (на изток) е откъм +z (дясно движение), −x е откъм −z; лента 0 = бърза (към разделителната ивица)
   const laneZ = (dir, lane) => ab ? zc + dir * (2 + 1.8 + lane * 3.6) : zc + dir * (6 + (lane ? 2.2 : -2.2));
-  const lenOf = o => { o.updateMatrixWorld(true); const b = new THREE.Box3(); if (feature('hw-incidents')) o.traverse(m => { if (m.isMesh && !(m.material && m.material.transparent)) b.expandByObject(m); }); if (b.isEmpty()) b.setFromObject(o); const s = b.getSize(new THREE.Vector3()); return   /* hw-incidents: дължината без лъчите на фаровете (car-lights ги правеше ~13 м) — опашката е плътна, ударът — броня в броня */ Math.max(3.5, Math.min(20, Math.max(s.x, s.z))); };
+  const lenOf = o => { o.updateMatrixWorld(true); const b = new THREE.Box3(); if (feature('hw-incidents')) o.traverse(m => { if (m.isMesh && !(m.material && m.material.transparent)) b.expandByObject(m); }); if (b.isEmpty()) b.setFromObject(o); const s = b.getSize(new THREE.Vector3()); return   /* hw-incidents: дължината без лъчите на фаровете (car-lights ги правеше ~13 м) — опашката е плътна, ударът — броня в броня */ Math.max(3.5, Math.min(24, Math.max(s.x, s.z)));   /* 🚛 nashi_tir: американските ТИР-ове са ~22,6 м (беше до 20) */ };
   const realCars = REAL_CARS.filter(([n]) => A['sf-car-' + n]), wsum = realCars.reduce((t, [, w]) => t + w, 0);
   const pickCar = r => { let t = r * wsum; for (const [n, w] of realCars) { if ((t -= w) <= 0) return 'sf-car-' + n; } return 'sf-car-' + realCars[0][0]; };
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

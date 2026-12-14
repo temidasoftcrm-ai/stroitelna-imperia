@@ -292,7 +292,7 @@ export function buildAutobahnView(A, opts = {}) {
   for (let k = 0; k < 60 && cars.length; k++) {
     const dir = k % 2 ? 1 : -1, lane = k % LANES, truck = lane >= 4 && k % 3 === 0;
     const n = truck && A[TRK] ? TRK : cars[(k * 7) % cars.length], sf = n.startsWith('sf-');
-    const o = (A[n].variants ? A[n].variants[k % A[n].variants.length] : A[n].scene).clone(true); o.scale.setScalar(sf ? 1 : truck ? 2.4 : 1.8);   // истинските са в метри o.rotation.y = dir > 0 ? 0 : Math.PI;
+    const VV = A[n].variants && A[n].variants.filter(v => !v.userData.polReg || v.userData.polReg.includes('eu')), o = (VV && VV.length ? VV[k % VV.length] : A[n].scene).clone(true);   /* 🚛 nashi_tir: на аутобана — европейските ТИР-ове */ o.scale.setScalar(sf ? 1 : truck ? 2.4 : 1.8);   // истинските са в метри o.rotation.y = dir > 0 ? 0 : Math.PI;
     // дясно движение: посока +z е в дясното (x > 0) платно; лента 0 е до разделителя
     const x = dir * (MED / 2 + SH / 2 + LW * (lane + 0.5));
     list.push({ o, dir, x, z: z0 + Math.random() * LEN, v: (truck ? 22 : 30) + Math.random() * 14 + (LANES - lane) * 2 });

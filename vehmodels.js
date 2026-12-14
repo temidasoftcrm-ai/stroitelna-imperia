@@ -11,6 +11,7 @@ import { NF_MATS } from './nightfloors.js';
 import { Sound } from './sound.js';
 import { loadVans } from './vanlogo.js';   // бусовете (вместо УАЗ): sf-car-Van — 4 варианта; бригадата — с логото   // сирените на спешните коли (Лабораторията → sirens)   // нощем daynight.js вдига emissiveIntensity — фаровете на ТИР-овете
 import { bake } from './tehnikanashi.js';
+import { TIR_ON, loadNashiTir } from './tirnashi.js';   // 🚛 nashi_tir: нашите ТИР-ове вместо Scania R / Volvo (sf-trk-*, sf-semi-*)
 import { NI_ON, NI_AMB, NI_CAR, NI_AMB_REG, NI_FIRE_REG, niLoadCar, niUse } from './nashiind.js';   // 🚑🚒 nashi_ind (?nashi_ind=1): линейките и пожарните — нашите (lineika23, puls24, pozharna24, pozharna_letishte)
    // 🚒 tehnika_nashi: сливането на нашата пожарна (функция — без проблем с кръговия import)
 
@@ -348,6 +349,7 @@ function loadBoxTruck(load, A) {
 }
 function loadRealTrucks(load, A) {
   const box = feature('truck-box') ? loadBoxTruck(load, A) : null;   // truck-box — заедно с влекачите (магистралата чака и него)
+  if (TIR_ON) return Promise.all([box, loadNashiTir(load, A, { wrap, addTruckLamps, lampsFix, lampsReal, truckLamps })]);   // 🚛 nashi_tir (по подразбиране; ?nashi_tir=0 — Scania R / Volvo): нашите 6 ТИР-а (tirnashi.js)
   return Promise.all([box, ...TRK.map((f, i) => load('assets/heavy/trucks/' + f + '.glb').then(g => {
     g.scene.traverse(m => { if (m.isMesh) { m.castShadow = false; if (f === 'volvo') { m.material = m.material.clone(); m.material.color.multiplyScalar(2.2); } } });   // черният Volvo — малко по-светъл
     realLamps(g.scene); A['sf-trk-' + i] = { scene: wrap(g.scene, 0, null) };   // car-lights2: преди копията (кабината на полуремаркето ги носи)
