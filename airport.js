@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { feature } from './lab/feature.js';
 import { createLotLife, lotOcc } from './citylife3.js';   // 🚗 city-life3: колите на паркингите идват и си отиват по часа
-import { LN_ON, PLANE_ZA, lnLoad, lnPlaneTpl, lnNav, lnObj, lnNight, lnStand, lnField, lnFollow, lnFollowAt, NP_ON, lnPista, lnPistaHide, lnPistaReady, lnParts, lnSpin, lnGear } from './letishtenashi.js';   // ✈️ nashi_letishte (14.12, ?nashi_letishte=1): нашите самолети, техника и знаци
+import { LN_ON, PLANE_ZA, lnLoad, lnPlaneTpl, lnNav, lnObj, lnNight, lnStand, lnField, lnFollow, lnFollowAt, NP_ON, lnPista, lnPistaHide, lnPistaReady, lnParts, lnSpin, lnGear, lnDoor } from './letishtenashi.js';   // ✈️ nashi_letishte (14.12, ?nashi_letishte=1): нашите самолети, техника и знаци
 
 const mat = (c, r = 0.8, m = 0, e) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...(e ? { emissive: e, emissiveIntensity: 0 } : {}) });
 const box = (w, h, d, m, x, y, z, g) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
@@ -453,7 +453,7 @@ export function buildAirport(group, deps, opts = {}) {
       box(14, 7, 30, mat(0xc98a3b, 0.7), TERM.x - 26, 3.5, 70, lvG);
       for (let k = 0; k < 8; k++) box(2.4, 2.4, 6, mat(LIVERY[k % LIVERY.length], 0.6), TERM.x - 16 + (k % 2) * 3, 1.2, 58 + Math.floor(k / 2) * 7, lvG);
       }
-      const c = makePlane('cargo', 1); c.position.set(AIR.hangar2 ? (TW.x + TERM.x + 4) / 2 + 2 : TW.x - 4, c.userData.gearY, AIR.hangar2 ? 46 : 104);   /* air-hangar2: на перона между ръкавите и хангарите (беше на тревата, с крило през малкия хангар) */ c.rotation.y = -Math.PI / 2; lvG.add(c); parked.push(c); if (LN_ON) lnStand(c, { len: planeDims(c).len, r: PLANE_KINDS.cargo.r * 1.25, k: 9, cargo: true }); if (RW2 && AIR.hangar2) cargoP = c;   /* air-runways2: стоянката — на отделния перон (опашката стърчеше над главната рулежка) */
+      const c = makePlane('cargo', 1); c.position.set(AIR.hangar2 ? (TW.x + TERM.x + 4) / 2 + 2 : TW.x - 4, c.userData.gearY, AIR.hangar2 ? 46 : 104);   /* air-hangar2: на перона между ръкавите и хангарите (беше на тревата, с крило през малкия хангар) */ c.rotation.y = -Math.PI / 2; lvG.add(c); parked.push(c); if (LN_ON) { lnStand(c, { len: planeDims(c).len, r: PLANE_KINDS.cargo.r * 1.25, k: 9, cargo: true }); lnDoor(c.userData.podv, 110); }   /* ✈️ нашият товарен: товарната врата отворена (товари се) */ if (RW2 && AIR.hangar2) cargoP = c;   /* air-runways2: стоянката — на отделния перон (опашката стърчеше над главната рулежка) */
     }
     // мега/световен хъб: още широкофюзелажни самолети на отделния перон до хангарите
     if (AIR.hangar2) { let zr = cargoP ? 120 : 114; if (cargoP) { const d = planeDims(cargoP); cargoP.position.set(18 - d.len / 2, cargoP.userData.gearY, zr + d.span / 2); zr += d.span + 5; }   // air-runways2: карго самолетът — първи на отделния перон (югозападно, далеч от рулежките), след него широките

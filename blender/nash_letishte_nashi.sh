@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 B=~/3D_biblioteka/nashi; A=../assets/nashi
-SAM="tesen_dvumotoren shirok_dvumotoren turbovitlov"   # готовите в prevozni/samoleti_civilni (13.12 тесният, 14.12 широкофюзелажният, 14.12 регионалният турбовитлов)
+SAM="tesen_dvumotoren shirok_dvumotoren turbovitlov tovaren"   # готовите в prevozni/samoleti_civilni (13.12 тесният, 14.12 широкофюзелажният, 14.12 регионалният турбовитлов, 14.12 товарният)
 # ?nashi_pista=1 (14.12): модулите на пистата, пътеките, перона, светлините, радарът, ILS локализаторът, оградата и КПП
 PISTA="pista/pista_45_prag_09 pista/pista_45_prag_27 pista/pista_45_tdz pista/pista_45_50 pista/pista_45_krai
        pateki/pateka_23_50 pateki/pateka_23_zavoj_90 pateki/pateka_23_vrazka_90 pateki/pateka_23_barz_izhod_30

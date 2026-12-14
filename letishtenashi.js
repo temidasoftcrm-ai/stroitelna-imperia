@@ -17,15 +17,18 @@ export const PLANE_ZA = {
   a320: 'tesen_dvumotoren',   // тесен двумоторен (клас A320/737), TEMIDA AIR, LZ-TMA — 13.12
   regional: 'turbovitlov',    // регионален турбовитлов (клас ATR 72), TEMIDA AIR CONNECT, LZ-TMC — ТОП 14.12; витлата и колесникът — подвижни (lnParts)
   wide: 'shirok_dvumotoren',  // широкофюзелажен двумоторен (клас 777/A350/787), TEMIDA AIR, LZ-TMB — ТОП 14.12
-  cargo: null,                // чака: товарен четиримоторен
+  cargo: 'tovaren',           // товарен широкофюзелажен двумоторен, TEMIDA CARGO, LZ-TMF — ТОП 14.12; вентилаторите, колесникът и товарната врата — подвижни (lnParts)
 };
 const TEH = ['pozharna_letishte', 'cisterna_gorivo', 'ketaring_kamion', 'avtobus_peron', 'follow_me', 'lentov_tovarach', 'vlekach_bagazh', 'bagazhna_kolichka', 'bagazhna_kolichka_pokrita'];
 const INFRA = ['vetropokazatel', 'papi_4', 'ils_glisada', 'tabela_pateka_zhalta_a_c'];
 const TPL = {}, NIGHT = new Map();   // NIGHT: емисивен материал → [сила, дневна част]
 const NAV_RE = /^sv_(nav|strob|beacon)/;
 // подвижните части (само при моделите в PODV): витлата, колесникът (с колелата и рулежната лампа) и капаците на нишите — отделни възли с опора
-// на оста (локалната X — оста на въртене; ъглите — от json-а на модела: kolesnik_sastoyania). Всяка част се слива по материал отделно.
-const PODV = new Set(['turbovitlov']), PODV_RE = /^(vitlo_|kolesnik_|vratichka_)/;
+// на оста (локалната X — оста на въртене; ъглите — от json-а на модела: kolesnik_sastoyania / kolesnik_pribirane). Всяка част се слива по материал отделно.
+// s — делът на колесника от прибирането (останалото — капаците), d — ъгълът на затворения капак (°):
+//   турбовитловият — колесник 0→90°, капаци 0→95° (0,6 / 0,4); товарният — клипа kolesnik_pribirane: колесник кадри 15–195, капаци 195–255 → 0,75 / 0,25, 90°.
+// Товарният има и вентилатори (ventilator_L/R — като витлата) и главната товарна врата (vrata_tovarna — шарнир горе, 0–120°).
+const PODV = new Map([['turbovitlov', { s: 0.6, d: 95 }], ['tovaren', { s: 0.75, d: 90 }]]), PODV_RE = /^(vitlo_|ventilator_|kolesnik_|vratichka_|vrata_tovarna$)/;
 
 // ---- сливането по материал (геометрията → Float32 в пространството на корена; квантизираните атрибути на _web се разгъват)
 function flatGeo(src, M, uv, col) {
@@ -83,11 +86,11 @@ function mergeInto(out, groups, inv) {
     o.receiveShadow = true;
   }
 }
-function tpl(url, url1, d1, podv) {   // шаблон: слят LOD0 (+ LOD1 от d1 м); podv — с подвижни части (опорите — от LOD1)
+function tpl(url, url1, d1, podv) {   // шаблон: слят LOD0 (+ LOD1 от d1 м); podv — с подвижни части (опорите — от LOD1): { s, d } от PODV
   return Promise.all([LOAD(url), url1 ? LOAD(url1).catch(() => null) : null]).then(([a, b]) => {
     const piv = podv ? pivOf((b || a).scene) : null;
-    const l0 = bake(a.scene, piv); if (!b) { l0.userData.nashiLet = 1; return l0; }
-    const lod = new THREE.LOD(); lod.addLevel(l0, 0); lod.addLevel(bake(b.scene, piv), d1); const r = new THREE.Group(); r.add(lod); r.userData.nashiLet = 1; return r;
+    const l0 = bake(a.scene, piv); if (!b) { l0.userData.nashiLet = 1; if (podv) l0.userData.lnG = podv; return l0; }
+    const lod = new THREE.LOD(); lod.addLevel(l0, 0); lod.addLevel(bake(b.scene, piv), d1); const r = new THREE.Group(); r.add(lod); r.userData.nashiLet = 1; if (podv) r.userData.lnG = podv; return r;
   });
 }
 let LOAD = null, P = null;
@@ -96,7 +99,7 @@ export function lnLoad(load) {
   if (P) return P; LOAD = load; if (NP_ON) lnPistaLoad();   // 🛬 nashi_pista: модулите на пистата — без да се чакат (летището се пресъздава, щом дойдат)
   const job = (k, p) => p.then(s => { TPL[k] = s; }).catch(e => console.warn('nashi_letishte', k, e));
   return P = Promise.all([
-    ...Object.entries(PLANE_ZA).filter(([, n]) => n).map(([k, n]) => job('plane:' + k, tpl(BASE + 'samoleti_civilni/' + n + '.glb', BASE + 'samoleti_civilni/' + n + '_lod1.glb', 170, PODV.has(n)))),
+    ...Object.entries(PLANE_ZA).filter(([, n]) => n).map(([k, n]) => job('plane:' + k, tpl(BASE + 'samoleti_civilni/' + n + '.glb', BASE + 'samoleti_civilni/' + n + '_lod1.glb', 170, PODV.get(n)))),
     ...TEH.map(n => job(n, tpl(BASE + 'letishte_tehnika/' + n + '.glb'))),
     ...INFRA.map(n => job(n, tpl(BASE + 'letishte_infra/' + n + '.glb'))),
   ]);
@@ -104,11 +107,13 @@ export function lnLoad(load) {
 export const lnPlaneTpl = kind => TPL['plane:' + kind] || null;   // шаблонът (в метри, нос +z) — airport.js го нормира (normPlane) като стария
 export const lnNav = o => { const L = []; o.traverse(m => { if (m.isMesh && m.userData.nav) L.push(m); }); return L; };
 export const lnObj = n => TPL[n] ? TPL[n].clone(true) : null;
-// ---- подвижните части на копие o (от makePlane): { v — витлата, k — колесниците, d — капаците на нишите } (по всички LOD нива) или null
+// ---- подвижните части на копие o (от makePlane): { v — витлата/вентилаторите, k — колесниците, d — капаците на нишите, t — товарната врата,
+//      s/dz — фазите на колесника (PODV) } (по всички LOD нива) или null
 export function lnParts(o) {
-  const P = { v: [], k: [], d: [], g: 0 };
-  o.traverse(q => { const n = q.userData.podv; if (n) (n.startsWith('vitlo_') ? P.v : n.startsWith('kolesnik_') ? P.k : P.d).push(q); });
-  return P.v.length || P.k.length ? P : null;
+  const P = { v: [], k: [], d: [], t: [], g: 0, s: 0.6, dz: 95 };
+  o.traverse(q => { const c = q.userData.lnG; if (c) { P.s = c.s; P.dz = c.d; }
+    const n = q.userData.podv; if (n) (/^(vitlo|ventilator)_/.test(n) ? P.v : n.startsWith('kolesnik_') ? P.k : n.startsWith('vrata_') ? P.t : P.d).push(q); });
+  return P.v.length || P.k.length || P.t.length ? P : null;
 }
 const _qx = new THREE.Quaternion(), _X = new THREE.Vector3(1, 0, 0);
 const rotX = (q, a) => q.quaternion.fromArray(q.userData.q0).multiply(_qx.setFromAxisAngle(_X, a));   // около локалната X от покоя
@@ -118,10 +123,12 @@ export function lnSpin(P, t, on = true) { if (P) for (const q of P.v) rotX(q, on
 // спускане — обратно (капаците се отварят, после колесникът пада). Прибраният колесник се крие (по-малко рисувания).
 export function lnGear(P, g) {
   if (!P || !P.k.length) return; g = Math.min(1, Math.max(0, g)); if (Math.abs(g - P.g) < 1e-3) return; P.g = g;
-  const ak = Math.min(1, g / 0.6) * Math.PI / 2, ad = Math.max(0, (g - 0.6) / 0.4) * 95 * Math.PI / 180;
+  const ak = Math.min(1, g / P.s) * Math.PI / 2, ad = Math.max(0, (g - P.s) / (1 - P.s)) * P.dz * Math.PI / 180;
   for (const q of P.k) { rotX(q, ak); q.visible = g < 1; }
   for (const q of P.d) rotX(q, ad);
 }
+// товарната врата (vrata_tovarna): a — ъгъл в градуси (0 — затворена … 120 — догоре); на карго стоянката — ~110°
+export function lnDoor(P, a) { if (P) for (const q of P.t) rotX(q, a * Math.PI / 180); }
 export function lnNight(night) { for (const [m, [k, d]] of NIGHT) m.emissiveIntensity = k * (d + (1 - d) * night); }
 
 const put = (par, n, x, z, ry = 0, s = 1, y = 0) => { const o = lnObj(n); if (!o) return null; o.position.set(x, y, z); o.rotation.y = ry; if (s !== 1) o.scale.setScalar(s); par.add(o); return o; };
