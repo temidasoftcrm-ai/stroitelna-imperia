@@ -1,0 +1,112 @@
+{
+ "ime": "strazh22",
+ "nazvanie": "Страж 22 — патрулка ЕС/БГ, седан (база Орбита 22)",
+ "region": "eu/bg",
+ "status": "ТОП ★ чата 14.12.2026 — ЗАКЛЮЧЕН, в библиотеката",
+ "baza": "orbita22",
+ "baza_glb": "/home/dimiter/3D_biblioteka/nashi/prevozni/koli/savremenni/orbita22/orbita22.glb",
+ "data": "2026-12-14",
+ "opisanie": "Наша патрулка върху одобрената база (базата не е пипана): боя, стикери-ливрея (проектирани върху боята), LED светлинна греда, LED в решетката, антени. Без гербове, марки и реални емблеми; емблемата е наша (щит със звезда).",
+ "os": "Y нагоре, предницата към +Z, земя y = 0, метри",
+ "generator": "koli_nashi/policia_sav/patrulka.py strazh22",
+ "merki_model": {
+  "L": 4.753,
+  "W_s_ogledala": 2.08,
+  "W_karoseria": 1.84,
+  "H_s_gredata": 2.034,
+  "os_predna": -1.475,
+  "os_zadna": 1.375,
+  "r_guma": 0.33
+ },
+ "lod0": {
+  "tri": 82386,
+  "mesh_obekti": 54,
+  "kb": 2158,
+  "materiali": 35,
+  "animacii": []
+ },
+ "lod1": {
+  "tri": 32905,
+  "mesh_obekti": 54,
+  "kb": 924,
+  "materiali": 35,
+  "animacii": []
+ },
+ "lod2_trafik": {
+  "tri": 3956,
+  "mesh_obekti": 36,
+  "kb": 168,
+  "materiali": 26,
+  "animacii": []
+ },
+ "glb": "/home/dimiter/Documents/Games/shared/koli_nashi/policia_sav/strazh22/strazh22.glb",
+ "glb_lod1": "/home/dimiter/Documents/Games/shared/koli_nashi/policia_sav/strazh22/strazh22_lod1.glb",
+ "glb_lod2": "/home/dimiter/Documents/Games/shared/koli_nashi/policia_sav/strazh22/strazh22_lod2.glb",
+ "glb_web": "/home/dimiter/Documents/Games/shared/koli_nashi/policia_sav/strazh22/strazh22_web.glb (EXT_meshopt_compression → MeshoptDecoder)",
+ "vazli": [
+  "lamp_head_L",
+  "lamp_head_R",
+  "lamp_tail_L",
+  "lamp_tail_R",
+  "siren_L",
+  "siren_L1",
+  "siren_R",
+  "siren_R1",
+  "wheel_FL",
+  "wheel_FR",
+  "wheel_RL",
+  "wheel_RR"
+ ],
+ "vazli_lod2_sashtite": true,
+ "normali_navan": {
+  "lod0": true,
+  "lod1": true,
+  "lod2": true
+ },
+ "obekti_za_igrata": {
+  "kolela": "wheel_FL/FR/RL/RR (центърът в главината, въртене около X)",
+  "sireni": "siren_L (+x, лява половина на гредата) / siren_R (−x) / siren_L1, siren_R1 (LED отпред — решетка) — емисивни материали led_*; extras (userData): side 0|1, col red|blue|white. Цветове: лява sin, дясна sin. Без анимация — играта мига по страни (vehmodels.js realSirens). Изключено: под тях стоят тъмните signal_izkl.",
+  "lampi": "lamp_head_L/R, lamp_tail_L/R (разделени по страна от lampa_far/lampa_stop на базата; L = +x); lampa_drl остава",
+  "livreja": [
+   "livreja_emblema",
+   "livreja_emblema_rab",
+   "livreja_emblema_zvezda",
+   "livreja_kapak",
+   "livreja_lenta",
+   "livreja_nadpis_1",
+   "livreja_zad",
+   "(стикери на 4,5–8 мм над боята; LOD2 — 3 мм по-високо)"
+  ]
+ },
+ "web_kb": 500,
+ "lod2_web_kb": 87,
+ "glb_lod2_web": "/home/dimiter/Documents/Games/shared/koli_nashi/policia_sav/strazh22/strazh22_lod2_web.glb",
+ "proverka": {
+  "validate_lod0": 0,
+  "validate_lod1": 0,
+  "validate_lod2": 0,
+  "validate_web": 0,
+  "validate_lod2_web": 0,
+  "meshopt": true,
+  "imena_savpadat": true,
+  "extras_sireni": {
+   "siren_L": {
+    "side": 0,
+    "col": "blue"
+   },
+   "siren_L1": {
+    "side": 0,
+    "col": "blue"
+   },
+   "siren_R": {
+    "side": 1,
+    "col": "blue"
+   },
+   "siren_R1": {
+    "side": 1,
+    "col": "blue"
+   }
+  },
+  "ok": true
+ }
+}

@@ -12,7 +12,7 @@ function atlasMat() {
   const map = t('atlas_dekor_grad.webp'); map.colorSpace = THREE.SRGBColorSpace;
   return (MAT = new THREE.MeshStandardMaterial({ name: 'dekor_grad', map, normalMap: t('atlas_dekor_grad_normal.webp'), roughness: 0.75, metalness: 0.05 }));
 }
-const dress = sc => { sc.traverse(m => { if (m.isMesh) { const old = m.material; m.material = old && old.transparent ? Object.assign(atlasMat().clone(), { transparent: true, opacity: old.opacity ?? 0.4, depthWrite: false }) : atlasMat(); m.castShadow = true; m.receiveShadow = true; } }); return sc; };
+export const dress = sc => { sc.traverse(m => { if (m.isMesh) { const old = m.material; m.material = old && old.transparent ? Object.assign(atlasMat().clone(), { transparent: true, opacity: old.opacity ?? 0.4, depthWrite: false }) : atlasMat(); m.castShadow = true; m.receiveShadow = true; } }); return sc; };
 export const DK = {};   // pejka, spirka, spirkaSoc → THREE.Object3D (основата в 0, лицето към +z)
 export function loadDekorNashi(load) {
   const one = (k, f) => load(DIR + f + '.glb').then(g => { DK[k] = dress(g.scene); }).catch(e => console.warn('dekor_nashi', f, e && e.message));

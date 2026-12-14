@@ -11,8 +11,9 @@ import { NF_MATS } from './nightfloors.js';
 import { Sound } from './sound.js';
 import { loadVans } from './vanlogo.js';   // бусовете (вместо УАЗ): sf-car-Van — 4 варианта; бригадата — с логото   // сирените на спешните коли (Лабораторията → sirens)   // нощем daynight.js вдига emissiveIntensity — фаровете на ТИР-овете
 import { bake } from './tehnikanashi.js';
-import { TIR_ON, loadNashiTir } from './tirnashi.js';   // 🚛 nashi_tir: нашите ТИР-ове вместо Scania R / Volvo (sf-trk-*, sf-semi-*)
-import { NI_ON, NI_AMB, NI_CAR, NI_AMB_REG, NI_FIRE_REG, niLoadCar, niUse } from './nashiind.js';   // 🚑🚒 nashi_ind (?nashi_ind=1): линейките и пожарните — нашите (lineika23, puls24, pozharna24, pozharna_letishte)
+import { TIR_ON, loadNashiTir, loadNashiKamioni } from './tirnashi.js';   // 🚛 nashi_tir: нашите ТИР-ове вместо Scania R / Volvo (sf-trk-*, sf-semi-*)
+import { NI_ON, NI_AMB, NI_CAR, NI_AMB_REG, NI_FIRE_REG, niLoadCar, niUse } from './nashiind.js';
+import { NP_ON, NP_CAR, NP_REG, npLoad, npUse } from './policianashi.js';   // 🚓 nashi_policia (ТОП 14.12, по подразбиране; ?nashi_policia=0 — старите): strazh22 / dozor22 / patrul22   // 🚑🚒 nashi_ind (?nashi_ind=1): линейките и пожарните — нашите (lineika23, puls24, pozharna24, pozharna_letishte)
    // 🚒 tehnika_nashi: сливането на нашата пожарна (функция — без проблем с кръговия import)
 
 // истинският мащаб (Лабораторията → real-scale): дължините на колите по истинските им размери (lab/vehicles.html), влекачът с ремаркето — 16,5 м
@@ -222,11 +223,13 @@ export function loadPoliceCars(load, A) {
   return Promise.all(Object.entries(EMERG).map(([nm, opts]) => {
     let ok = opts.filter(([f]) => feature(f) || (feature('pol-new') && (f === 'pol-logan' || f === 'pol-duster'))); if (!ok.length) return null;   /* pol-new: новите — с общия флаг */
     if (TN && nm === 'Firetruck') ok = [...ok.filter(([f]) => f !== 'fire-man' && f !== 'fire-brigade'), ['pozharna24', 8.2]];   // 🚒 tehnika_nashi: НАШАТА пожарна (Пламък 24) вместо MAN и цистерната в Европа
-    if (NI_AMB && nm === 'Ambulance') ok = Object.keys(NI_AMB_REG).map(k => [k, NI_CAR[k][1]]);   // 🚑 nashi_ind: вместо amb-* (Sketchfab/Meshy)
+    if (NI_AMB && nm === 'Ambulance') ok = Object.keys(NI_AMB_REG).map(k => [k, NI_CAR[k][1]]);
+    if (NP_ON && nm === 'Police_Sedan') ok = Object.keys(NP_CAR).map(k => [k, NP_CAR[k][1]]);   // 🚓 nashi_policia: вместо pol-* (по региона — NP_REG)   // 🚑 nashi_ind: вместо amb-* (Sketchfab/Meshy)
     if (NI_ON && nm === 'Firetruck') ok = [['pozharna24', 8.2], ['pozharna_letishte', 11.42]];   // 🚒 nashi_ind: pozharna24 навсякъде, летищната ARFF вместо fire-airport
-    return Promise.all(ok.map(([f, len]) => (niUse(f) ? niLoadCar(f) : load(f === 'pozharna24' ? 'assets/nashi/tehnika/pozharna24_l2.glb' : 'assets/heavy/cars/' + (feature('sirens-real') ? 'sirens/' : '') + (EMERG_FILE[f] || f) + '.glb')).then(g => { if (f === 'pozharna24' && !g.scene.userData.niBaked) bake(g.scene, [], { sirens: 1 }); litMats(g.scene); hubWheels(g.scene); g.scene.traverse(m => { if (m.isMesh) m.castShadow = false; }); const [yaw, L0, W0] = tidyCar(g.scene), K = L0 * capW(EMERG_K[nm] * len * M_PER / L0, W0 / M_PER) /* real-sizes: ширината ≤ 2,6 м */, sc = wrap(g.scene, yaw + (CAR_FLIP.has(f) ? Math.PI : 0), K / L0); /* мащабът е във вътрешната група — model() пипа само външния */ sc.userData.lens = LENS[EMERG_FILE[f] || f] || null; if (feature('pol-new') && POL_REG[f]) sc.userData.polReg = POL_REG[f]; if (FIRE_REG[f]) sc.userData.fireReg = FIRE_REG[f]; if (AMB_REG[f] && (feature('amb-van') || feature('amb-box'))) sc.userData.polReg = AMB_REG[f]; if (NI_ON && NI_FIRE_REG[f]) sc.userData.fireReg = NI_FIRE_REG[f]; if (NI_AMB && NI_AMB_REG[f]) sc.userData.polReg = NI_AMB_REG[f]; addBeacons(sc, K, nm === 'Firetruck' ? 'fire' : nm === 'Ambulance' ? 'ambulance' : 'police'); if (feature('car-lens')) addCarLights(sc); /* car-lens: и спешните коли — с фарове (нямаха) */ return sc; }).catch(() => null)))
+    return Promise.all(ok.map(([f, len]) => (npUse(f) ? npLoad(f) : niUse(f) ? niLoadCar(f) : load(f === 'pozharna24' ? 'assets/nashi/tehnika/pozharna24_l2.glb' : 'assets/heavy/cars/' + (feature('sirens-real') ? 'sirens/' : '') + (EMERG_FILE[f] || f) + '.glb')).then(g => { if (f === 'pozharna24' && !g.scene.userData.niBaked) bake(g.scene, [], { sirens: 1 }); litMats(g.scene); hubWheels(g.scene); g.scene.traverse(m => { if (m.isMesh) m.castShadow = false; }); const [yaw, L0, W0] = tidyCar(g.scene), K = L0 * capW(EMERG_K[nm] * len * M_PER / L0, W0 / M_PER) /* real-sizes: ширината ≤ 2,6 м */, sc = wrap(g.scene, yaw + (CAR_FLIP.has(f) ? Math.PI : 0), K / L0); /* мащабът е във вътрешната група — model() пипа само външния */ sc.userData.lens = LENS[EMERG_FILE[f] || f] || null; if (feature('pol-new') && POL_REG[f]) sc.userData.polReg = POL_REG[f]; if (FIRE_REG[f]) sc.userData.fireReg = FIRE_REG[f]; if (AMB_REG[f] && (feature('amb-van') || feature('amb-box'))) sc.userData.polReg = AMB_REG[f]; if (NI_ON && NI_FIRE_REG[f]) sc.userData.fireReg = NI_FIRE_REG[f]; if (NI_AMB && NI_AMB_REG[f]) sc.userData.polReg = NI_AMB_REG[f]; if (NP_ON && NP_REG[f]) { sc.userData.polReg = NP_REG[f]; sc.userData.nashiPol = f; }   /* 🚓 game.js: polVariants и без pol-new */ addBeacons(sc, K, nm === 'Firetruck' ? 'fire' : nm === 'Ambulance' ? 'ambulance' : 'police'); if (feature('car-lens')) addCarLights(sc); /* car-lens: и спешните коли — с фарове (нямаха) */ return sc; }).catch(() => null)))
       .then(list => { list = list.filter(Boolean); const air = list.find(v => (v.userData.fireReg || [])[0] === 'airport'); if (air) A['sf-car-FireAirport'] = { scene: air };   /* fire-airport — отделно, за летищата */
-        if (air && list.length > 1) list = list.filter(v => v !== air); if (list.length) A['sf-car-' + nm] = { scene: list[0], variants: list }; });
+        if (air && list.length > 1) list = list.filter(v => v !== air); if (list.length) A['sf-car-' + nm] = { scene: list[0], variants: list };
+        if (NP_ON && nm === 'Police_Sedan' && list.length) A['sf-car-Police_SUV'] = A['sf-car-Police_Sedan']; });   // 🚓 nashi_policia: джипът (car-polsuv) — също нашите, по региона
   }));
 }
 
@@ -348,8 +351,10 @@ function loadBoxTruck(load, A) {
   }).catch(e => console.warn('box truck', e));
 }
 function loadRealTrucks(load, A) {
-  const box = feature('truck-box') ? loadBoxTruck(load, A) : null;   // truck-box — заедно с влекачите (магистралата чака и него)
-  if (TIR_ON) return Promise.all([box, loadNashiTir(load, A, { wrap, addTruckLamps, lampsFix, lampsReal, truckLamps })]);   // 🚛 nashi_tir (по подразбиране; ?nashi_tir=0 — Scania R / Volvo): нашите 6 ТИР-а (tirnashi.js)
+  const TV = { wrap, addTruckLamps, lampsFix, lampsReal, truckLamps };
+  const box = TIR_ON ? loadNashiKamioni(load, A, TV, feature('truck-box')).then(ok => ok || !feature('truck-box') || loadBoxTruck(load, A))   // 🚚 nashi_tir: kurier26/pioner26 вместо фургона от Meshy + полуремаркетата на фирмата (tirnashi.js); без тях — старият
+    : feature('truck-box') ? loadBoxTruck(load, A) : null;   // truck-box — заедно с влекачите (магистралата чака и него)
+  if (TIR_ON) return Promise.all([box, loadNashiTir(load, A, TV)]);   // 🚛 nashi_tir (по подразбиране; ?nashi_tir=0 — Scania R / Volvo): нашите 6 ТИР-а (tirnashi.js)
   return Promise.all([box, ...TRK.map((f, i) => load('assets/heavy/trucks/' + f + '.glb').then(g => {
     g.scene.traverse(m => { if (m.isMesh) { m.castShadow = false; if (f === 'volvo') { m.material = m.material.clone(); m.material.color.multiplyScalar(2.2); } } });   // черният Volvo — малко по-светъл
     realLamps(g.scene); A['sf-trk-' + i] = { scene: wrap(g.scene, 0, null) };   // car-lights2: преди копията (кабината на полуремаркето ги носи)
@@ -433,14 +438,17 @@ const SIREN_COL = { red: 0xff2a2a, blue: 0x2a6bff, white: 0xf4f6ff };
 function realSirens(car, kind) {
   const nodes = []; car.traverse(o => { if (/^siren_[LRC]\d*$/.test(o.name)) nodes.push(o); }); if (!nodes.length) return false;
   const bb = new THREE.Box3().setFromObject(car), W = bb.max.x - bb.min.x, Lc = bb.max.z - bb.min.z, cols = [...(BAR_COL[kind] || BAR_COL.police)], segs = [];
-  for (const o of nodes) { const side = o.userData.side ?? (/_R/.test(o.name) ? 1 : 0), col = SIREN_COL[o.userData.col] ?? cols[side]; cols[side] = col;
+  const sideOf = o => o.userData.side ?? (/_R/.test(o.name) ? 1 : 0);
+  // 🚓 nashi_policia: цветът на страната — от първата НЕбяла леща (иначе siren_C — side 0, бяла — правеше ореола/петното отляво бели според реда на обхождане)
+  for (const sd of [0, 1]) { const o = nodes.find(q => sideOf(q) === sd && SIREN_COL[q.userData.col] && q.userData.col !== 'white'); if (o) cols[sd] = SIREN_COL[o.userData.col]; }
+  for (const o of nodes) { const side = sideOf(o), col = SIREN_COL[o.userData.col] ?? cols[side];
     const ms = []; o.traverse(m => { if (m.isMesh) ms.push(m); });
     for (const m of ms) { const mat = BEACON[side ? 'b' : 'r'].clone(); mat.emissive.setHex(col); mat.color.setHex(col).multiplyScalar(0.25); mat.transparent = true; mat.opacity = 0.6; mat.depthWrite = false;
       const sg = new BarSeg(m.geometry, mat); sg.name = m.name; sg.position.copy(m.position); sg.quaternion.copy(m.quaternion); sg.scale.copy(m.scale); sg.castShadow = false;   /* мащабът на лещата — като в модела (fire-man: 0,001 — с 1 ставаше огромен квадрат над кабината; потребителят, 03.11: „защо се получават такива квадрати от светлините на пожарната?“) */
-      sg.userData = { red: false, kind, side, j: 0 }; m.parent.add(sg); m.parent.remove(m); segs.push(sg); } }
+      sg.userData = { red: false, kind, side, j: 0, col }; m.parent.add(sg); m.parent.remove(m); segs.push(sg); } }
   (segs.find(x => x.userData.side === 0) || segs[0]).userData.red = true;   // звукът и sirenKind — от една леща
   car.updateMatrixWorld(true);
-  for (const sg of segs) { const g = new BarGlow(new THREE.SpriteMaterial({ map: glowTex, color: cols[sg.userData.side], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+  for (const sg of segs) { const g = new BarGlow(new THREE.SpriteMaterial({ map: glowTex, color: sg.userData.col ?? cols[sg.userData.side] /* ореолът — в цвета на своята леща (бялата siren_C — бял) */, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
     g.position.copy(car.worldToLocal(sg.getWorldPosition(new THREE.Vector3()))); g.position.y += W * 0.04; g.renderOrder = 2; g.scale.setScalar(W * 0.42); g.userData.side = sg.userData.side; car.add(g); }   /* по-малък ореол (бе W·0,9) — светещата страна покриваше цялата лента с един цвят */
   const pool = new BarPool(new THREE.PlaneGeometry(W * 3.2, Lc * 1.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: cols[0], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, polygonOffset: true, polygonOffsetFactor: -4 }));
   pool.position.set(0, bb.min.y + 0.06, (bb.min.z + bb.max.z) / 2); pool.userData.cols = cols; pool.renderOrder = 1; car.add(pool);

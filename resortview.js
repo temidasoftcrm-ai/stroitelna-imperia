@@ -9,6 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeWater } from './water.js';
 import { BOAT_FILES, isRealBoat, realBoat } from './boatsreal.js';
 import { loadLift, liftPart } from './liftmodel.js';
+import { dk2CraneRig, DK2_CRANE_TOP } from './dekor2nashi.js';   // 🏗️ nashi_dekor2: нашият кулокран (real-crane) — въртенето на горната част
 
 import { loadMountains, mtnModel } from './mtn.js';
 import { createBeachPeople } from './beachpeople.js';   // 🏖️ resort-beach2: курортният плаж (хората, шезлонгите, чадърите, плувците — beachpeople.js)
@@ -380,8 +381,8 @@ export function buildResortView(A, r, st, season, deps) {
       // 🏗️ real-crane (T2; потребителят: „кранът е жълта Г-рамка от две пръчки“): истинският кулокран от строежите в града (cs-real, construct.js) —
       // завърта се около мачтата, червена светлина на върха; около него — изкопът и строителният двор (фургон, тоалетна, дъски, самосвал, бетоновоз)
       if (feature('real-crane') && A['crane-tower'] && deps.model) {
-        const k = 0.62, m = deps.model('crane-tower', k); m.position.set(-6 * k, 0, 10.75 * k); cr.add(m);   // мачтата на модела е в (6, −10.75)
-        const red = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false })); red.position.set(0, 54.5 * k, 0); cr.add(red); anim.craneLamp = red;
+        const k = 0.62, m = deps.model('crane-tower', k); m.position.set(-6 * k, 0, 10.75 * k); cr.add(m); cr.userData.rig = dk2CraneRig(m);   // мачтата на модела е в (6, −10.75); 🏗️ nashi_dekor2: нашият — върти се само горната част
+        const red = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false })); red.position.set(0, (cr.userData.rig ? DK2_CRANE_TOP + 0.2 : 54.5) * k, 0); cr.add(red); anim.craneLamp = red;
         const dirt = new THREE.Mesh(new THREE.PlaneGeometry(64, 46).rotateX(-Math.PI / 2), mat(summer ? 0xb59a6a : 0x7a6247)); dirt.position.set(plot.x, 0.04, plot.z); dirt.receiveShadow = true; g.add(dirt);
         const prop = (n, sc, x, z, ry) => { if (!A[n]) return; const o = deps.model(n, sc); o.position.set(plot.x + x, 0.05, plot.z + z); o.rotation.y = ry; g.add(o); };
         prop('container-office-green', 0.9, -33, 22, 0); prop('container-office-red', 0.9, -26, 22, 0); prop('toilet-portable', 1.1, -20, 25, Math.PI);
@@ -590,7 +591,7 @@ export function buildResortView(A, r, st, season, deps) {
         q.p.position.set(q.x + dx, 0, q.z); q.p.rotation.y = Math.cos(t * 0.15 * q.sp + q.ph) > 0 ? Math.PI / 2 : -Math.PI / 2;
       }
     }
-    if (anim.crane) anim.crane.rotation.y = (anim.craneLamp ? 0.4 : 0) + Math.sin(t * (anim.craneLamp ? 0.12 : 0.3)) * 0.8;   // real-crane: бавно
+    if (anim.crane) { const a = (anim.craneLamp ? 0.4 : 0) + Math.sin(t * (anim.craneLamp ? 0.12 : 0.3)) * 0.8; if (anim.crane.userData.rig) anim.crane.userData.rig.turn(a); else anim.crane.rotation.y = a; }   // real-crane: бавно
     if (anim.craneLamp) anim.craneLamp.visible = Math.sin(t * 3.2) > -0.2;   // червената светлина на върха мига
   }
   // подсказки за game.js: камера (кадрира плажа/селището), граници за местене, мъгла и цвят на хоризонта

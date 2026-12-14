@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ngHas, ngLoad, ngOld } from './nashigrad.js';   // 🏙️ nashi-grad: нашите сгради и свалените в _svaleni
+import { npLoadUrl } from './policianashi.js';   // 🚓 nashi_policia (по подразбиране; ?nashi_policia=0): cars/pol-*, car-polsuv → strazh22 / dozor22 / patrul22
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { KINDS } from './opskinds.js';
@@ -17,7 +18,7 @@ import { emergCar } from './vehmodels.js';   // спешните коли — к
 export { THREE };
 
 const SHARED = new WeakSet(), cache = {}, loader = new GLTFLoader();
-export const load = p => cache[p] || (cache[p] = (ngHas(p) ? ngLoad(p) : loader.loadAsync(ngOld(p))).then(g => { g.scene.traverse(o => { if (o.geometry) SHARED.add(o.geometry); for (const m of o.material ? [].concat(o.material) : []) { SHARED.add(m); for (const v of Object.values(m)) if (v && v.isTexture) SHARED.add(v); } }); return g; }).catch(() => null));
+export const load = p => cache[p] || (cache[p] = (npLoadUrl(p) || (ngHas(p) ? ngLoad(p) : loader.loadAsync(ngOld(p)))).then(g => { g.scene.traverse(o => { if (o.geometry) SHARED.add(o.geometry); for (const m of o.material ? [].concat(o.material) : []) { SHARED.add(m); for (const v of Object.values(m)) if (v && v.isTexture) SHARED.add(v); } }); return g; }).catch(() => null));
 export const PEDS = ['adam', 'brian', 'steve', 'elizabeth', 'kate', 'louise'].map(k => `assets/heavy/people/peds/ped-${k}.glb`);
 const hnShare = a => { for (const g of a) g.scene.traverse(o => { if (o.geometry) SHARED.add(o.geometry); }); return a; };   // 🚶 nashi_hora: общите с играта — не се освобождават при затваряне
 const ANIMS = 'assets/heavy/people/peds/peds-anims.glb', COP = 'assets/heavy/riot/riot-cop.glb', FF = 'assets/heavy/ops/firefighter.glb';

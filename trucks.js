@@ -7,6 +7,7 @@ const TIRGAP = feature('tir-gap');
 import { addTruckLamps, lampsFix } from './vehmodels.js';
 import { trimRoute } from './junctionpaths.js';
 import { spinWheels } from './wheelspin.js';
+import { TIR_ON, remClone } from './tirnashi.js';   // 🚛 nashi_tir: нашите полуремаркета (kamenar26, betonovoz26, gorski26, kristal26, stomana26, balkan25)
 
 const SPEED = 12, UNLOAD = 2.2, LANE = 1.9;
 // в големите градове (плановете по истинска карта, ~1,3 км) пътят от входа до обекта беше 4–5 игрови дни на етап → къщите закъсняваха.
@@ -67,6 +68,23 @@ function trailer(matId) {
   return { g, mover, load };
 }
 
+// 🚛 nashi_tir (по подразбиране; ?nashi_tir=0 — процедурните): НАШЕТО полуремарке според товара (tirnashi.js REM) — истинска дължина
+// (13,6 м; самосвалът 12,14, бетоновозът 11,5), началото на групата е шкворенът (на седлото на влекача); null — няма модел
+const REM_OF = { tipper: 'kamenar26', mixer: 'betonovoz26', glass: 'kristal26', box: 'balkan25' };
+function nashiTrailer(matId) {
+  const kind = KIND[matId] || 'flat', nm = kind === 'flat' ? (matId === 'wood' ? 'gorski26' : 'stomana26') : REM_OF[kind];
+  const r = TIR_ON && remClone(nm); if (!r) return null;
+  const load = [], pal = kind === 'flat' && matId !== 'wood' && matId !== 'steel';   // тухли, мрамор — платформата без арматурата + процедурните палети
+  if (r.tovar) { if (pal) r.tovar.visible = false; else load.push(r.tovar); }
+  if (r.tovar && kind === 'tipper' && matId === 'sand') r.tovar.traverse(m => { if (!m.isMesh) return; m.geometry = m.geometry.clone(); const c = m.geometry.attributes.color, k = new THREE.Color(COL.sand); if (c) for (let i = 0; i < c.count; i++) c.setXYZ(i, k.r, k.g, k.b); });   // пясъкът — жълтеникав (чакълът — както е в модела)
+  if (pal) for (let k = 0; k < 6; k++) {
+    const geo = matId === 'marble' ? new THREE.BoxGeometry(2, 0.35, 1.7) : new THREE.BoxGeometry(1.7, 1.0, 1.6), b = new THREE.Mesh(geo, mat(COL[matId] ?? 0xcccccc));
+    b.position.set(0, 1.5 + geo.parameters.height / 2, -11.0 + k * 2.05); b.castShadow = false; r.g.add(b); load.push(b);
+  }
+  const mover = kind === 'tipper' && r.korito ? { kind, tip: r.tip } : kind === 'mixer' && r.baraban ? { obj: r.baraban, kind, sp: 1.2, un: -4 } : null;   // барабанът — около своята наклонена ос (локалната z); при разтоварване — обратно
+  return { g: r.g, mover, load, rem: r };
+}
+
 // влекач: кабина над предната ос, решетка, фарове, ауспуси; цветът е по поръчката
 const CAB_COLS = [0xd62828, 0xf2f2ee, 0x1f5fbf, 0xf2a900, 0x2d8f4e];
 function tractorUnit(color) {
@@ -112,7 +130,7 @@ export function createTirs(deps) {
   // доставка с платформа (тухли, стомана, дърво, мрамор) или фургон (мебели, стъкло); моделът е в метри, предницата към +z
   const MATS2 = { flat: 'sf-mats-flat', box: 'sf-mats-box', glass: 'sf-mats-box' };
   function build2(order, art) {
-    const key = feature('mats-truck2') && deps.model && order.id % 2 === 0 && MATS2[KIND[order.matId]]; if (!key) return null;
+    const key = !TIR_ON && feature('mats-truck2') && deps.model && order.id % 2 === 0 && MATS2[KIND[order.matId]]; if (!key) return null;
     let m; try { m = deps.model(key, 1); } catch (e) { return null; }
     const cabN = m.getObjectByName('cab'), trlN = m.getObjectByName('trailer'); if (!cabN || !trlN) return null;
     const k = cabN.parent.scale.x, B = new THREE.Box3(), part = n => { const g = new THREE.Group(); n.removeFromParent(); n.position.set(0, n.position.y, 0); g.add(n); g.scale.setScalar(k); g.updateMatrixWorld(true); g.userData.len = B.setFromObject(g).getSize(new THREE.Vector3()).z; return g; };
@@ -133,24 +151,27 @@ export function createTirs(deps) {
     let trkL;   // 🚛 nashi_tir: нашият влекач е в истинската си дължина (userData.trkL, м) — агентът я знае (cabL); старите — CL
     if (feature('trucks-real') && deps.model) try { const m = deps.model('sf-trk-' + (order.id % 2), CL); trkL = m.userData.trkL; if (trkL) m.scale.setScalar(trkL); cab = new THREE.Group(); cab.add(m); addTruckLamps(cab, trkL || CL, 2.5, 1.1); lampsFix(cab); } catch (e) { cab = null; trkL = undefined; }   // модерният влекач (trucks-real); фаровете — на немащабираната група
     if (!cab) cab = tractorUnit(CAB_COLS[order.id % CAB_COLS.length]);
-    cab.position.z = art ? 0 : 3.6 + ((trkL || CL) - 4.6) / 2;   // влекачът отпред (+z е посоката на движение)
+    const tr = (trkL && nashiTrailer(order.matId)) || trailer(order.matId);
+    let hitch = null;   // 🚛 nashi_tir: шкворенът — на седлото на влекача (възел sedlo); hitch — от задния край на влекача
+    if (tr.rem) { const sd = cab.getObjectByName('sedlo'); cab.updateMatrixWorld(true); const hz = sd ? cab.worldToLocal(sd.getWorldPosition(new THREE.Vector3())).z : -trkL / 2 + 1.3; hitch = hz + trkL / 2; }
+    const zc = tr.rem ? (tr.rem.L - hitch) / 2 : 0;   // без агент: цялата композиция — центрирана
+    cab.position.z = art ? 0 : tr.rem ? zc : 3.6 + ((trkL || CL) - 4.6) / 2;   // влекачът отпред (+z е посоката на движение)
     root.add(cab);
-    const tr = trailer(order.matId);
-    if (feature('real-scale')) tr.g.scale.z = TRL_REAL / 8.2;   /* real-scale: градско ремарке 10,5 м */
-    tr.g.position.z = art ? 0 : -1.6 - (tr.g.scale.z * 8.2 - 8.2) / 2;
+    if (feature('real-scale') && !tr.rem) tr.g.scale.z = TRL_REAL / 8.2;   /* real-scale: градско ремарке 10,5 м */
+    tr.g.position.z = art ? 0 : tr.rem ? zc - trkL / 2 + hitch : -1.6 - (tr.g.scale.z * 8.2 - 8.2) / 2;
     if (!art) root.add(tr.g);
     const mi = deps.matInfo(order.matId);
     const tag = deps.label(`🚚 ${mi.ico} ${mi.nm} · ${order.qty} ${mi.unit}`, '#ffffff', 7);
     tag.position.y = 5.2; root.add(tag);
     if (art) { art.add(root); art.add(tr.g); } else deps.scene.add(root);
-    return { root, trl: art ? tr.g : null, mover: tr.mover, load: tr.load, tag, ...(trkL ? { cabL: trkL } : {}) };
+    return { root, trl: art ? tr.g : null, mover: tr.mover, load: tr.load, tag, ...(trkL ? { cabL: trkL } : {}), ...(tr.rem ? { trlL: tr.rem.L - hitch, hitch, trlAx: tr.rem.ax, rem: tr.rem.nm } : {}) };
   }
   const AG_MAX = 220;   // агентът: влекач, ремарке (м); появява се най-много толкова преди целта
   const CAB_L = () => feature('real-scale') ? 6 : 4.6, TRL_L = () => (feature('real-scale') ? TRL_REAL : 8.2) + 0.4;   // агентът: влекач, ремарке (м)
   function agentStart(t, A) {
     const r = trimRoute(A.route(deps.entry(), t.target, true), AG_MAX); if (!r) return false;
     if (A.free && !A.free(r.paths[0], r.s0, CAB_L() + TRL_L() + 0.4)) { t.t = -1.5; t.wq = t.wq || 0; return true; }   /* мястото на тръгване е заето — след малко */
-    t.agent = A.add({ obj: t.root, len: (t.cabL ?? CAB_L()) + (t.trlL ?? TRL_L()) + 0.4, w: 2.5, h: 3.8, kind: 'truck', name: 'ТИР ' + t.order.id, route: r, cab: t.cabL ?? CAB_L(), trailer: { obj: t.trl, len: t.trlL ?? TRL_L() },
+    t.agent = A.add({ obj: t.root, len: (t.cabL ?? CAB_L()) + (t.trlL ?? TRL_L()) + 0.4, w: 2.5, h: 3.8, kind: 'truck', name: 'ТИР ' + t.order.id, route: r, cab: t.cabL ?? CAB_L(), trailer: { obj: t.trl, len: t.trlL ?? TRL_L(), ...(t.hitch != null ? { hitch: t.hitch, k: 0, ax: t.trlAx } : {}) },   /* 🚛 nashi_tir: ремаркето виси на седлото (началото му е шкворенът) */
       onArrive: () => { if (t.state === 'go') { t.state = 'unload'; t.u = 0; } else if (t.state === 'back') t.done = true; } });
     t.A = A; t.len = r.len; t.age = 0; t.lim = 12 + r.len / 8; if (deps.maxT) t.lim = Math.min(t.lim, deps.maxT()); t.root.visible = t.trl.visible = true; return true;   /* t.lim — след толкова секунди без пристигане доставката минава направо (без безкрайно обикаляне) */
   }
@@ -197,13 +218,13 @@ export function createTirs(deps) {
     t.age += dt; if (t.wheels) for (const w of t.wheels) spinWheels(w);   // mats-truck2: колелата се въртят
     if (t.state === 'go' && t.age > t.lim) { logDel(t, 'направо'); t.onArrive && t.onArrive(t.order); dropT(t); return; }   // заседнал/обикаля — стоката е доставена направо
     if (t.state === 'back' && t.age > 40) { dropT(t); return; }   // празен на връщане — изчезва след 40 с, без да обикаля
-    if (t.mover && t.mover.kind === 'mixer') t.mover.obj.rotation.z += dt * (t.state === 'unload' ? 6 : 2);
+    if (t.mover && t.mover.kind === 'mixer') t.mover.obj.rotation.z += dt * (t.state === 'unload' ? t.mover.un ?? 6 : t.mover.sp ?? 2);
     if (t.state === 'unload') {
       t.u += dt; const k2 = Math.min(1, t.u / UNLOAD);
-      if (t.mover && t.mover.kind === 'tipper') { t.mover.obj.rotation.x = -Math.sin(k2 * Math.PI) * 0.75; t.mover.obj.position.z = -Math.sin(k2 * Math.PI) * 0.6; }
+      if (t.mover && t.mover.kind === 'tipper') { if (t.mover.tip) t.mover.tip(Math.sin(k2 * Math.PI)); else { t.mover.obj.rotation.x = -Math.sin(k2 * Math.PI) * 0.75; t.mover.obj.position.z = -Math.sin(k2 * Math.PI) * 0.6; } }   /* nashi_tir: kamenar26 — коритото до 45°, буталото се разтяга */
       if (t.u >= UNLOAD) {
         logDel(t, 'по пътя'); t.onArrive && t.onArrive(t.order); for (const m of t.load) m.visible = false; t.tag.visible = false;
-        if (t.mover && t.mover.kind === 'tipper') { t.mover.obj.rotation.x = 0; t.mover.obj.position.z = 0; }
+        if (t.mover && t.mover.kind === 'tipper') { if (t.mover.tip) t.mover.tip(0); else { t.mover.obj.rotation.x = 0; t.mover.obj.position.z = 0; } }
         const c = t.agent, r = t.A.route({ p: c.p, s: c.s }, deps.entry(), true);
         if (r && t.A.retarget(c, r)) { t.state = 'back'; t.age = 0; } else dropT(t);
       }
@@ -230,7 +251,7 @@ export function createTirs(deps) {
       if (t.A !== undefined || t.trl) { updAgent(t, dt); continue; }
       if (t.t < 0) { t.t += dt; if (t.t >= 0) t.root.visible = true; else continue; }
       if (TIRGAP && t.state !== 'unload' && truckAhead(t, k)) { t.wg = (t.wg || 0) + dt; if (!t.moved && t.state === 'go') { t.root.visible = false; t.hidW = 1; } if (t.wg < 30) continue; t.root.visible = true; t.hidW = 0; } else { t.wg = 0; if (t.hidW) { t.root.visible = true; t.hidW = 0; } }   // още на входа и чака — невидим (не стои върху тръгващия)   // пред него разтоварва (UNLOAD) — опашка; след 30 s — напред (да не заседне)   // tir-gap: до 8 s, после — напред (да не заседне)
-      if (t.mover && t.mover.kind === 'mixer') t.mover.obj.rotation.z += dt * (t.state === 'unload' ? 6 : 2);
+      if (t.mover && t.mover.kind === 'mixer') t.mover.obj.rotation.z += dt * (t.state === 'unload' ? t.mover.un ?? 6 : t.mover.sp ?? 2);
       if (t.state !== 'unload' && deps.blocked && deps.blocked(t.x, t.z, t.yaw)) { t.wb = (t.wb || 0) + dt; if (t.wb < 8) continue; } else t.wb = 0;   // кола отпред — чака (до 8 s)
       if (t.state === 'go') {
         if (t.wheels) for (const w of t.wheels) spinWheels(w);
@@ -238,11 +259,11 @@ export function createTirs(deps) {
       } else if (t.state === 'unload') {
         t.u += dt;
         const k2 = Math.min(1, t.u / UNLOAD);
-        if (t.mover && t.mover.kind === 'tipper') { t.mover.obj.rotation.x = -Math.sin(k2 * Math.PI) * 0.75; t.mover.obj.position.z = -Math.sin(k2 * Math.PI) * 0.6; }
+        if (t.mover && t.mover.kind === 'tipper') { if (t.mover.tip) t.mover.tip(Math.sin(k2 * Math.PI)); else { t.mover.obj.rotation.x = -Math.sin(k2 * Math.PI) * 0.75; t.mover.obj.position.z = -Math.sin(k2 * Math.PI) * 0.6; } }   /* nashi_tir: kamenar26 — коритото до 45°, буталото се разтяга */
         if (t.u >= UNLOAD) {
           logDel(t, 'по пътя'); t.onArrive && t.onArrive(t.order);
           for (const m of t.load) m.visible = false;   // празен
-          if (t.mover && t.mover.kind === 'tipper') { t.mover.obj.rotation.x = 0; t.mover.obj.position.z = 0; }
+          if (t.mover && t.mover.kind === 'tipper') { if (t.mover.tip) t.mover.tip(0); else { t.mover.obj.rotation.x = 0; t.mover.obj.position.z = 0; } }
           t.tag.visible = false;
           t.state = 'back';
           const e = deps.entry();

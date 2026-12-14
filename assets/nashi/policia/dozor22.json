@@ -1,0 +1,112 @@
+{
+ "ime": "dozor22",
+ "nazvanie": "Дозор 22 — патрулка РУ (ДПС), кросоувър (база Кремен 22)",
+ "region": "ru",
+ "status": "ТОП ★ чата 14.12.2026 — ЗАКЛЮЧЕН, в библиотеката",
+ "baza": "kremen22",
+ "baza_glb": "/home/dimiter/3D_biblioteka/nashi/prevozni/koli/savremenni/kremen22/kremen22.glb",
+ "data": "2026-12-14",
+ "opisanie": "Наша патрулка върху одобрената база (базата не е пипана): боя, стикери-ливрея (проектирани върху боята), LED светлинна греда, LED в решетката, антени. Без гербове, марки и реални емблеми.",
+ "os": "Y нагоре, предницата към +Z, земя y = 0, метри",
+ "generator": "koli_nashi/policia_sav/patrulka.py dozor22",
+ "merki_model": {
+  "L": 4.563,
+  "W_s_ogledala": 2.126,
+  "W_karoseria": 1.859,
+  "H_s_gredata": 2.196,
+  "os_predna": -1.345,
+  "os_zadna": 1.355,
+  "r_guma": 0.358
+ },
+ "lod0": {
+  "tri": 81530,
+  "mesh_obekti": 53,
+  "kb": 2197,
+  "materiali": 33,
+  "animacii": []
+ },
+ "lod1": {
+  "tri": 32761,
+  "mesh_obekti": 53,
+  "kb": 955,
+  "materiali": 33,
+  "animacii": []
+ },
+ "lod2_trafik": {
+  "tri": 3805,
+  "mesh_obekti": 35,
+  "kb": 170,
+  "materiali": 25,
+  "animacii": []
+ },
+ "glb": "/home/dimiter/Documents/Games/shared/koli_nashi/policia_sav/dozor22/dozor22.glb",
+ "glb_lod1": "/home/dimiter/Documents/Games/shared/koli_nashi/policia_sav/dozor22/dozor22_lod1.glb",
+ "glb_lod2": "/home/dimiter/Documents/Games/shared/koli_nashi/policia_sav/dozor22/dozor22_lod2.glb",
+ "glb_web": "/home/dimiter/Documents/Games/shared/koli_nashi/policia_sav/dozor22/dozor22_web.glb (EXT_meshopt_compression → MeshoptDecoder)",
+ "vazli": [
+  "lamp_head_L",
+  "lamp_head_R",
+  "lamp_ind_L",
+  "lamp_ind_R",
+  "lamp_tail_L",
+  "lamp_tail_R",
+  "siren_L",
+  "siren_L1",
+  "siren_R",
+  "siren_R1",
+  "wheel_FL",
+  "wheel_FR",
+  "wheel_RL",
+  "wheel_RR"
+ ],
+ "vazli_lod2_sashtite": true,
+ "normali_navan": {
+  "lod0": true,
+  "lod1": true,
+  "lod2": true
+ },
+ "obekti_za_igrata": {
+  "kolela": "wheel_FL/FR/RL/RR (центърът в главината, въртене около X)",
+  "sireni": "siren_L (+x, лява половина на гредата) / siren_R (−x) / siren_L1, siren_R1 (LED отпред — решетка) — емисивни материали led_*; extras (userData): side 0|1, col red|blue|white. Цветове: лява cherven, дясна sin. Без анимация — играта мига по страни (vehmodels.js realSirens). Изключено: под тях стоят тъмните signal_izkl.",
+  "lampi": "lamp_head_L/R, lamp_tail_L/R, lamp_ind_L/R (разделени по страна от lampa_far/lampa_stop на базата; L = +x); lampa_drl остава",
+  "livreja": [
+   "livreja_kapak",
+   "livreja_lenta",
+   "livreja_nadpis_1",
+   "livreja_nadpis_2",
+   "livreja_zad",
+   "(стикери на 4,5–8 мм над боята; LOD2 — 3 мм по-високо)"
+  ]
+ },
+ "web_kb": 480,
+ "lod2_web_kb": 87,
+ "glb_lod2_web": "/home/dimiter/Documents/Games/shared/koli_nashi/policia_sav/dozor22/dozor22_lod2_web.glb",
+ "proverka": {
+  "validate_lod0": 0,
+  "validate_lod1": 0,
+  "validate_lod2": 0,
+  "validate_web": 0,
+  "validate_lod2_web": 0,
+  "meshopt": true,
+  "imena_savpadat": true,
+  "extras_sireni": {
+   "siren_L": {
+    "side": 0,
+    "col": "red"
+   },
+   "siren_L1": {
+    "side": 0,
+    "col": "red"
+   },
+   "siren_R": {
+    "side": 1,
+    "col": "blue"
+   },
+   "siren_R1": {
+    "side": 1,
+    "col": "blue"
+   }
+  },
+  "ok": true
+ }
+}

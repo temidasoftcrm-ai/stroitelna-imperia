@@ -264,7 +264,8 @@ function fenceRun(K, F, key, sa, sb, t, along) {
   const p = K.R && K.R['f-' + key]; if (!p) return; const len = p.userData.len || realSize(p)[0], L = Math.abs(sb - sa); if (L < 0.5) return;
   const n = Math.max(1, Math.round(L / len)), k = Math.min(1.15, Math.max(0.8, L / n / len));   // равномерен мащаб ±15 % — модулите покриват точно страната
   for (let i = 0; i < n; i++) { const s = sa + (sb - sa) * (i + 0.5) / n, [x, z] = along ? F.at(t, s) : F.at(s, t); K.put('f-' + key, x, z, along ? F.r : F.r - Math.PI / 2, k); }
-  if (/^wood/.test(key)) for (const s of [sa, sb]) { const [x, z] = along ? F.at(t, s) : F.at(s, t); K.put('f-wpost', x, z, F.r); }   // дървените — колове в краищата (ъглите и портичката)
+  const pk = /^wood/.test(key) ? 'f-wpost' : K.R['fp-' + key] ? 'fp-' + key : null;   // 🏗️ nashi_dekor2: и желязната/бетонната/модерната — стълб в краищата (модулите имат половин стълб)
+  if (pk) for (const s of [sa, sb]) { const [x, z] = along ? F.at(t, s) : F.at(s, t); K.put(pk, x, z, F.r); }   // дървените — колове в краищата (ъглите и портичката)
 }
 
 // най-добрата лента за паркинг (най-много места): отстрани на сградата (през цялата дълбочина) или половината отпред (без пътеката към входа)

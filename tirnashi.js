@@ -140,3 +140,108 @@ export function loadNashiTir(load, A, V) {
     }
   });
 }
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// 🚚 nashi_tir (14.12, същият флаг): СРЕДНИТЕ КАМИОНИ и ПОЛУРЕМАРКЕТАТА от Темида библиотеката (копията — assets/nashi/kamioni/, LOD2)
+//   A['sf-car-BoxTruck'] — вместо белия фургон от Meshy (магистралата, truck-box): kurier26 (ЕС, двукрила врата) / pioner26 (САЩ, ролетка);
+//                          variants с userData.polReg (game.js model — по региона, както ТИР-овете); колелата — кости (hwtraffic.js ги върти)
+//   REM[име] — полуремаркетата за камиона на фирмата (trucks.js): kamenar26 (самосвал), betonovoz26, gorski26 (трупи), kristal26 (стъкло),
+//              stomana26 (платформа/арматура), balkan25 (завесното ремарке на ТИР-а — мебели). Началото на групата е ШКВОРЕНЪТ (x = z = 0, земя y = 0);
+//              userData.rem = { nm, F (шкворен → челото), L (шкворен → задния край), ax (шкворен → средата на осите) }
+// Сливане без скелет: всяка подвижна част (коритото, капакът, буталото по секции, барабанът, товарът) — свой възел със слетите си
+// мешове (по материал в 4 общи + светлините по страни), всичко останало — в корена.
+const KDIR = 'assets/nashi/kamioni/';
+export const KAM_REG = { kurier26: EU, pioner26: AM };
+export const REM = {};
+const REM_F = { kamenar26: KDIR + 'kamenar26_lod2.glb', betonovoz26: KDIR + 'betonovoz26_lod2.glb', gorski26: KDIR + 'gorski26_lod2.glb', kristal26: KDIR + 'kristal26_lod2.glb', stomana26: KDIR + 'stomana26_lod2.glb', balkan25: DIR + 'balkan25_lod2.glb' };
+const PART_RX = /^(korito|korito_kapak|cilindar|cilindar_\d|baraban|tovar_\w+)$/;
+function bakeParts(root) {
+  root.updateMatrixWorld(true);
+  const parts = new Set([root]); root.traverse(n => { if (n !== root && PART_RX.test(n.name)) parts.add(n); });
+  const meshes = []; root.traverse(m => { if (m.isMesh && m.geometry && m.material && !Array.isArray(m.material)) meshes.push(m); });
+  const groups = new Map(), inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), MR = new THREE.Matrix4(), M = new THREE.Matrix4(), IP = new Map();
+  const put = (p, k, mat, g) => { const key = p.uuid + '|' + k; (groups.get(key) || groups.set(key, { p, k, mat, list: [] }).get(key)).list.push(g); };
+  for (const m of meshes) {
+    let p = m; while (p && !parts.has(p)) p = p.parent; p = p || root;
+    let ip = IP.get(p); if (!ip) IP.set(p, ip = new THREE.Matrix4().copy(p.matrixWorld).invert());
+    const mat = m.material, lk = LAMP[mat.name]; M.multiplyMatrices(ip, m.matrixWorld); MR.multiplyMatrices(inv, m.matrixWorld);
+    if (lk) { const S = sides(m.geometry, MR); for (const [sd, want] of [['L', true], ['R', false]]) { const tri = S.map(s => s === want); if (tri.some(Boolean)) put(p, 'E:' + lk + ':' + sd, mat, plainGeo(m.geometry, M, mat.color, null, -1, tri)); } continue; }
+    const k = mat.transparent ? 'T' : mat.metalness >= 0.5 ? 'M' : mat.roughness <= 0.36 ? 'P' : 'D';
+    put(p, k, mat, plainGeo(m.geometry, M, mat.color, k === 'T' ? mat.opacity : null, -1));
+  }
+  const rep = new Map();   // мешовете — вън; частите-мешове и мешовете с деца → празни Object3D със същата трансформация
+  for (const m of meshes) {
+    if (!parts.has(m) && !m.children.length) { m.parent.remove(m); continue; }
+    const e = new THREE.Object3D(); e.name = m.name; e.position.copy(m.position); e.quaternion.copy(m.quaternion); e.scale.copy(m.scale); e.userData = m.userData;
+    const par = m.parent, i = par.children.indexOf(m); for (const ch of [...m.children]) e.add(ch); par.children[i] = e; e.parent = par; m.parent = null; rep.set(m, e);
+  }
+  let draws = 0;
+  for (const { p, k, mat, list } of groups.values()) {
+    const geo = mergeGeometries(list, false); for (const g of list) g.dispose(); if (!geo) continue;
+    const [, lk, sd] = k.split(':'), mesh = new THREE.Mesh(geo, lk ? lampMat(lk + sd, mat) : bucketMat(k));
+    mesh.name = lk ? 'lamp_' + lk + '_' + sd : 'tir_' + k; mesh.castShadow = false; mesh.receiveShadow = true; if (k === 'T') mesh.renderOrder = 2;
+    (rep.get(p) || p).add(mesh); draws++;
+  }
+  root.updateMatrixWorld(true);
+  return draws;
+}
+// фаровете/стоповете на камион без ремарке (както ТИР-а за магистралата): мигачите — кръгчетата на addTruckLamps, нощем — ореолчета
+function rigLamps(o, V) {
+  const B = new THREE.Box3(); o.traverse(m => { if (m.isMesh && !(m.material && m.material.transparent)) B.expandByObject(m); });
+  V.addTruckLamps(o, 0, 2.4, 0.9, B.min.z);
+  for (const c of o.children) if (c.geometry?.type === 'PlaneGeometry' && c.position.z > 0) c.position.z = B.max.z + 0.05;
+  const R = V.lampsFix(o);
+  if (R && V.truckLamps) { const LM = V.truckLamps(), c = new THREE.Vector3();
+    for (const [k, sx] of [['head', 1], ['head', -1], ['tail', 1], ['tail', -1]]) { const b = R.box(k, sx); if (!b) continue; b.getCenter(c);
+      const h = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), k === 'head' ? LM.front : LM.rear); h.position.set(c.x, c.y, k === 'head' ? b.max.z + 0.06 : b.min.z - 0.06); if (k === 'tail') h.rotation.y = Math.PI; h.scale.setScalar(k === 'head' ? 1 : 0.6); h.userData.halo = k; o.add(h); } }
+}
+export const kamStat = {};   // за проверка: { име: рисувания }
+// load(url) → Promise<gltf>; box — и средните камиони (truck-box); → Promise<bool> (има ли A['sf-car-BoxTruck'])
+export function loadNashiKamioni(load, A, V, box = true) {
+  const vb = [];
+  const jobs = (box ? Object.keys(KAM_REG) : []).map(nm => load(KDIR + nm + '_lod2.glb').then(g => {
+    const o = g.scene; o.traverse(m => { if (m.isMesh) m.castShadow = false; });
+    const d = tirBake(o, true); o.updateMatrixWorld(true);   // колелата — кости (wheel_1L/1D под kormilo_*, wheel_2L/2D)
+    const P = new THREE.Vector3(); o.traverse(n => { if (/^wheel_/.test(n.name) && !/^wheel_/.test(n.parent?.name || '')) n.userData.wheelR = Math.max(0.3, n.getWorldPosition(P).y); });
+    rigLamps(o, V);
+    o.userData.polReg = KAM_REG[nm]; o.userData.kam = nm; vb.push(skinClone(o)); kamStat[nm] = d;
+  }).catch(e => console.warn('nashi_tir kamion', nm, e)));
+  for (const [nm, f] of Object.entries(REM_F)) jobs.push(load(f).then(g => {
+    const o = g.scene, T = o.getObjectByName('remarke'); if (!T) return;
+    o.updateMatrixWorld(true);
+    { const drop = []; o.traverse(m => { if (m.isMesh) { let a = m; while (a && a !== T) a = a.parent; if (!a) drop.push(m); } }); for (const m of drop) m.parent.remove(m); }   // balkan25: само ремаркето (без влекача)
+    o.traverse(m => { if (m.isMesh) m.castShadow = false; });
+    const kp = T.getWorldPosition(new THREE.Vector3()), P = new THREE.Vector3(), W = [];
+    o.traverse(n => { if (/^wheel_r/.test(n.name)) W.push(n.getWorldPosition(P).z); });
+    const d = bakeParts(o); V.lampsReal(o);
+    const B = new THREE.Box3(); o.traverse(m => { if (m.isMesh) B.expandByObject(m); });
+    const gr = new THREE.Group(); gr.name = 'rem_' + nm; o.position.set(-kp.x, 0, -kp.z); gr.add(o); gr.updateMatrixWorld(true);
+    gr.userData.rem = { nm, F: B.max.z - kp.z, L: kp.z - B.min.z, ax: W.length ? kp.z - W.reduce((s, z) => s + z, 0) / W.length : 7.7 };
+    for (const n of ['cilindar_1', 'cilindar_2', 'cilindar_3', 'cilindar_4', 'cilindar_5', 'cilindar_6', 'cilindar_7']) { const c = gr.getObjectByName(n); if (c) c.userData.y0 = c.position.y; }
+    REM[nm] = gr; kamStat[nm] = d;
+  }).catch(e => console.warn('nashi_tir remarke', nm, e)));
+  return Promise.all(jobs).then(() => {
+    if (!vb.length) return false;
+    A['sf-car-BoxTruck'] = { scene: vb[0], variants: vb };
+    return true;
+  });
+}
+// копие на ремаркето + управлението на подвижните части; null — няма такова
+const _v = new THREE.Vector3();
+export function remClone(nm) {
+  const t = REM[nm]; if (!t) return null;
+  const g = t.clone(true), q = n => g.getObjectByName(n);
+  const r = { g, ...g.userData.rem, korito: q('korito'), kapak: q('korito_kapak'), cil: q('cilindar'), cel: q('cilindar_cel'), baraban: q('baraban'),
+    cils: [1, 2, 3, 4, 5, 6, 7].map(k => q('cilindar_' + k)).filter(Boolean), tovar: null };
+  g.traverse(n => { if (!r.tovar && /^tovar_/.test(n.name)) r.tovar = n; });
+  // кипване: f = 0…1 → 0…45° (формулите от kamenar26.json): коритото около шарнира, капакът виси отвесно, буталото гледа към cilindar_cel и се разтяга
+  r.tip = f => {
+    if (!r.korito) return; const th = Math.max(0, Math.min(1, f)) * Math.PI / 4;
+    r.korito.rotation.x = -th; if (r.kapak) r.kapak.rotation.x = th;
+    if (!r.cil || !r.cel) return;
+    _v.copy(r.cel.position).applyQuaternion(r.korito.quaternion).add(r.korito.position).sub(r.cil.position);   // T − B в рамката на remarke
+    r.cil.rotation.set(Math.atan2(_v.z, _v.y), 0, 0);
+    const L = _v.length(), n = r.cils.length; r.cils.forEach((c, i) => { c.position.y = (c.userData.y0 || 0) + (L - 2.15) * i / Math.max(1, n - 1); });
+  };
+  return r;
+}

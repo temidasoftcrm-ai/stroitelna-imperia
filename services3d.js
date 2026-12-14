@@ -10,13 +10,15 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ngHas, ngLoad, ngOld } from './nashigrad.js';
 import { SERVICES, baseFor, districtFor, modelOf, TIER_NM } from './services.js';
 import { emergCar } from './vehmodels.js';
-import { NI_ON, NI_AMB, NI_CAR, NI_SVC, niLoadCar, niUse } from './nashiind.js';   // 🚑🚒 nashi_ind (?nashi_ind=1): колите пред болницата и пожарната — нашите
+import { NI_ON, NI_AMB, NI_CAR, NI_SVC, niLoadCar, niUse } from './nashiind.js';
+import { NP_ON, NP_CAR, NP_SVC, npLoad, npUse } from './policianashi.js';   // 🚓 nashi_policia (по подразбиране; ?nashi_policia=0 — старите): пред участъка — strazh22 / dozor22 / patrul22 по региона   // 🚑🚒 nashi_ind (?nashi_ind=1): колите пред болницата и пожарната — нашите
 import { prepNightFloors } from './nightfloors.js';
 import { NH_ON, NH_MED, nhLoad, nhRoofSpot } from './nashiheli.js';   // 🚁 nashi_heli (?nashi_heli=1): на площадката на голямата болница — паркиран наш медицински хеликоптер
 import { feature } from './lab/feature.js';
 const EMV = feature('perf3-load') && feature('sirens-real') ? 'sirens/' : '';   // ⚡ perf3-load: колите пред службите — същите файлове като в трафика (sirens/), не втори път ~6,7 MB
 import { pickPart } from './blkcut.js';
-import { fwPrepGLB } from './fountainwater.js';   // ⛲ fountain-water: вода във фонтана на парка
+import { fwPrepGLB } from './fountainwater.js';
+import { DK2_ON, DK2_FOUNTAIN, dk2FwPrep } from './dekor2nashi.js';   // 🏗️ nashi_dekor2: фонтанът в парка — нашият (fontan_gradski, 5,16 м; fit → 5 м)   // ⛲ fountain-water: вода във фонтана на парка
 
 const cache = {}, loader = new GLTFLoader(), SHARED = new WeakSet();
 const load = p => cache[p] || (cache[p] = (ngHas(p) ? ngLoad(p) : loader.loadAsync(ngOld(p))).then(g => {   /* 🏙️ nashi-grad: службите — наши */ prepNightFloors(g.scene, 'svc-' + p.split('/').pop().replace('.glb', ''));   /* нощем — прозорците (nightfloors.js, флаг night-civic) */ g.scene.traverse(o => { if (o.geometry) SHARED.add(o.geometry); for (const m of o.material ? [].concat(o.material) : []) SHARED.add(m); }); return g; }).catch(() => null));
@@ -61,8 +63,8 @@ export function buildService(k, lvl, lot, opt = {}) {
     ambulance: { am: ['amb-box', 'amb-us'], ru: ['amb-gaz'], eu: ['amb-van', 'amb-eu'], bg: ['amb-van', 'amb-eu'], xx: ['amb-van', 'amb-eu'] } };
   const SVC_LEN = { 'fire-titan': 10.8, 'fire-us2': 10, 'fire-man': 10.5, 'fire-brigade': 8.6, 'amb-box': 7.5, 'amb-us': 7.5, 'amb-van': 6.8, 'amb-eu': 7, 'amb-gaz': 6.2, 'pol-vaz': 4.1, 'pol-logan': 4.36, 'pol-duster': 4.34 };
   const svcCarOk = f => (f !== 'fire-brigade' && f !== 'amb-van' && f !== 'amb-box' || feature(f)) && (f !== 'fire-titan' || !!EMV);   /* fire-titan е само в cars/sirens */
-  const cars = (kind, n, z0) => { const SC = NI_SVC[kind] && (kind === 'ambulance' ? NI_AMB : NI_ON) ? NI_SVC[kind] : null /* 🚑 линейките — по подразбиране (NI_AMB); пожарните — само с ?nashi_ind=1 */, L0 = SC ? (SC[opt.carReg] || SC.xx) : feature('svc-cars-reg') && opt.carReg ? (SVC_CARS[kind][opt.carReg] || SVC_CARS[kind].xx).filter(svcCarOk) : [], F = L0.length ? L0 : [{ ambulance: 'amb-eu', fire: 'fire-man', police: 'pol-crownvic' }[kind]];
-    for (let i = 0; i < n; i++) { const f = F[(i + seed) % F.length]; tasks.push((niUse(f) ? niLoadCar(f).catch(() => null) : load('assets/heavy/cars/' + EMV + f + '.glb')).then(g => { if (!g) return; const c = emergCar(g.scene, (niUse(f) ? NI_CAR[f][1] : 0) || SVC_LEN[f] || (kind === 'fire' ? 10.5 : kind === 'ambulance' ? 7 : 5.2), kind, f); c.position.set(-((n - 1) * 3.6) / 2 + i * 3.6, 0, z0); c.rotation.y = Math.PI; group.add(c); })); } };
+  const cars = (kind, n, z0) => { const SC = kind === 'police' && NP_ON ? NP_SVC : NI_SVC[kind] && (kind === 'ambulance' ? NI_AMB : NI_ON) ? NI_SVC[kind] : null /* 🚑 линейките — по подразбиране (NI_AMB); пожарните — само с ?nashi_ind=1 */, L0 = SC ? (SC[opt.carReg] || SC.xx) : feature('svc-cars-reg') && opt.carReg ? (SVC_CARS[kind][opt.carReg] || SVC_CARS[kind].xx).filter(svcCarOk) : [], F = L0.length ? L0 : [{ ambulance: 'amb-eu', fire: 'fire-man', police: 'pol-crownvic' }[kind]];
+    for (let i = 0; i < n; i++) { const f = F[(i + seed) % F.length]; tasks.push((npUse(f) ? npLoad(f).catch(() => null) : niUse(f) ? niLoadCar(f).catch(() => null) : load('assets/heavy/cars/' + EMV + f + '.glb')).then(g => { if (!g) return; const c = emergCar(g.scene, (npUse(f) ? NP_CAR[f][1] : niUse(f) ? NI_CAR[f][1] : 0) || SVC_LEN[f] || (kind === 'fire' ? 10.5 : kind === 'ambulance' ? 7 : 5.2), kind, f); c.position.set(-((n - 1) * 3.6) / 2 + i * 3.6, 0, z0); c.rotation.y = Math.PI; group.add(c); })); } };
 
   // ---- по вид
   if (k === 'hall') {   // кметство отзад, площад отпред (фонтан, знамена, пейки, дървета)
@@ -119,7 +121,7 @@ export function buildService(k, lvl, lot, opt = {}) {
     for (let x = -w / 2; x <= w / 2; x += 1.6) box(0.05, 1.1, 0.05, M(0xffffff), x, 0, front - 0.3);
   } else if (k === 'park') {   // морава, алеи на кръст, фонтан, дървета, пейки, детска площадка
     flat(w, d, grass, 0, 0, 0.03); const path = M(0xd8cdb4); flat(w, 2.4, path, 0, 0, 0.05); flat(2.4, d, path, 0, 0, 0.05);
-    tasks.push(load('assets/heavy/plants/fountain.glb').then(g => { if (!g) return; if (feature('fountain-water') && !g.scene.userData.fwDone) { fwPrepGLB(g.scene, 'pl-fountain'); g.scene.traverse(m => { if (m.geometry) SHARED.add(m.geometry); }); } const o = fit(g.scene.clone(true), 5, 5); group.add(o); }));
+    tasks.push(load(DK2_ON ? DK2_FOUNTAIN : 'assets/heavy/plants/fountain.glb').then(g => { if (!g) return; if (feature('fountain-water') && !g.scene.userData.fwDone) { if (DK2_ON) dk2FwPrep(g.scene); else fwPrepGLB(g.scene, 'pl-fountain'); g.scene.traverse(m => { if (m.geometry) SHARED.add(m.geometry); }); } const o = fit(g.scene.clone(true), 5, 5); group.add(o); }));
     const n = Math.round(w * d / 70); for (let i = 0; i < n; i++) { const x = (Math.random() - 0.5) * (w - 4), z = (Math.random() - 0.5) * (d - 4); if (Math.abs(x) < 2.5 || Math.abs(z) < 2.5) continue; tree(x, z, 0.9 + Math.random() * 0.5); }
     for (const [x, z, r] of [[3, 2, 0], [-3, -2, 0], [2, -3.2, 1.57], [-2, 3.2, 1.57]]) bench(x, z, r);
     if (lvl !== 's') { flat(6, 6, M(0xe6d29a), w * 0.3, -d * 0.3, 0.05); box(0.9, 2, 0.9, M(0x1e88e5), w * 0.3, 0, -d * 0.3); }

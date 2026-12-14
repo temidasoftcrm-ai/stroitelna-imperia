@@ -5,7 +5,8 @@
 // Всеки застава под старото име в кутията на детския модел при мащаб 1 (KID) — кодът навсякъде остава model('crane-tower', k) и т.н.
 // Кулокранът: мачтата му — там, където беше мачтата на детския (game.js го върти около нея).
 import * as THREE from 'three';
-import { NI_ON, NI_CONSTRUCT, niConstructPrep } from './nashiind.js';   // 🚛 nashi_ind (?nashi_ind=1): самосвалите и бетоновозът — нашите (samosval24, betonovoz24)
+import { NI_ON, NI_CONSTRUCT, niConstructPrep } from './nashiind.js';
+import { DK2_ON, DK2_CONSTRUCT, DK2_BARRELS, dk2ConstructPrep } from './dekor2nashi.js';   // 🏗️ nashi_dekor2 (ТОП ★, ?nashi_dekor2=0 — старите): кулокранът, тоалетната, скипът, варелите, тухлите, дъските — нашите   // 🚛 nashi_ind (?nashi_ind=1): самосвалите и бетоновозът — нашите (samosval24, betonovoz24)
 
 // детският модел при мащаб 1: [ширина x, височина y, дължина z, център x, основа y, център z]
 const KID = {
@@ -24,6 +25,7 @@ const SRC = {
   'container-office-green': ['heavy/boats/sf-container', null, false, 0x5f8f5a], 'container-office-red': ['heavy/boats/sf-container', null, false, 0xb85a48],
 };
 if (NI_ON) for (const [n, f] of Object.entries(NI_CONSTRUCT)) SRC[n] = [f.replace(/^assets\//, '').replace(/\.glb$/, '')];   // 🚛 nashi_ind: в метри, нос +Z — fitTo ги слага в кутията на старите (7 м)
+if (DK2_ON) for (const [n, f] of Object.entries(DK2_CONSTRUCT)) SRC[n] = [f, null, n === 'toilet-portable' || n === 'barrel'];   // 🏗️ nashi_dekor2: в метри; кранът — без fitTo (пази възлите, без ×1,12), другите — в кутията на старите (KID), с възлите
 export const CONSTRUCT_NAMES = Object.keys(SRC);
 
 const box = o => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o); };
@@ -53,11 +55,12 @@ const NOBR = new URLSearchParams(location.search).get('nashi_bryag') === '0';
 function kontMat(sc) { const t = new THREE.TextureLoader().load('assets/nashi/atlas_kont.webp'); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.MeshStandardMaterial({ name: 'nash_kont', map: t, roughness: 0.7, metalness: 0.15 }); sc.traverse(o => { if (o.isMesh) o.material = m; }); }
 // load(url) → Promise<gltf>; A — моделите. asScene: online3d.js пази A[n] = сцена (не gltf)
 export function loadConstruct(load, A, asScene = false) {
-  const files = [...new Set(Object.values(SRC).map(s => s[0]))], G = {};
+  const files = [...new Set([...Object.values(SRC).map(s => s[0]), ...(DK2_ON ? DK2_BARRELS : [])])], G = {};
   return Promise.all(files.map(f => load(f === 'heavy/boats/sf-container' ? (NOBR ? 'assets/_svaleni/boats/sf-container.glb' : 'assets/nashi/nash_kontejner.glb') : `assets/${f}.glb`).then(g => { G[f] = g.scene || g; if (f === 'heavy/boats/sf-container' && !NOBR) kontMat(G[f]); if (NI_ON && f.startsWith('nashi/')) niConstructPrep(G[f]); }).catch(e => console.warn('construct', f, e)))).then(() => {
     for (const [n, [f, re, byH, tint]] of Object.entries(SRC)) {
-      if (!G[f]) continue; const sc = fitTo(partOf(G[f], re), n, byH, tint);
+      if (!G[f]) continue; const dk2 = DK2_ON && DK2_CONSTRUCT[n] === f, sc = dk2 && n === 'crane-tower' ? dk2ConstructPrep(n, G[f]) : fitTo(dk2 ? dk2ConstructPrep(n, G[f]) : partOf(G[f], re), n, byH, tint);   // 🏗️ nashi_dekor2: нашите — цялата сцена (възлите), не partOf
       A[n] = asScene ? sc : { scene: sc };
+      if (dk2 && n === 'barrel' && !asScene) { const V = DK2_BARRELS.filter(b => G[b]).map(b => b === f ? sc : fitTo(dk2ConstructPrep(n, G[b]), n, byH, tint)); if (V.length > 1) A[n].variants = V; }   // 3-те варела — редуват се (model())
     }
   });
 }
