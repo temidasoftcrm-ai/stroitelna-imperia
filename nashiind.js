@@ -3,6 +3,7 @@
 //   • кранът в двора на завода (ind/crane-yellow, Meshy) → avtokran24_l2 (Титан 50) с вдигната стрела (поза от клипа „raise“); slew → Slew (factory.js го върти)
 //   • строежите (construct.js): truck-dump-red/green (gear/dump, Sketchfab) → samosval24_l2 · truck-concrete-red (construct/sf-mixer) → betonovoz24_lod2
 //   • линейките (cars/sirens/amb-*) → lineika23 (тип C, всички региони) + puls24_bial / puls24_bat (SUV за бързо реагиране, Европа)
+//     ↳ 14.12 ТОП: линейките са ПО ПОДРАЗБИРАНЕ (без ?nashi_ind=1) — lineika23 = „Зора 23“ v3b (LOD2 за трафика); ?nashi_lineika=0 — старите amb-*
 //   • пожарните (cars/sirens/fire-*) → pozharna24 навсякъде (вкл. Америка и мегаполисите) · fire-airport → pozharna_letishte (ARFF 6×6)
 //   • падналият мотор при инцидент (inc/moto, Sketchfab) → motor_enduro_v1
 // Сините лампи → siren_L / siren_R (tehnikanashi.js bake — сливането, sirens-real ги прави мигащи), фаровете/стоповете — светещите материали.
@@ -13,11 +14,13 @@ import { lampsReal } from './vehmodels.js';   // фаровете/стопове
 
 export const NI_ON = new URLSearchParams(location.search).get('nashi_ind') === '1';
 export const NI_KRAN = new URLSearchParams(location.search).get('nashi_kran') !== '0' || NI_ON;   // 🏗️ ТОП ★ 14.12 (073043_2q ✓) — нашият автокран в индустриалния двор, по подразбиране; ?nashi_kran=0 — Meshy
-export const NI_AMB = NI_ON && new URLSearchParams(location.search).get('nashi_lineika') === '1';   // 🚑 КОР 14.12 (073043_2q): lineika23 по-слаба от старата → линейките остават старите; ?nashi_ind=1&nashi_lineika=1 — нашите
+export const NI_AMB = new URLSearchParams(location.search).get('nashi_lineika') !== '0';   // 🚑 ТОП 14.12: „Зора 23“ v3b (lineika23 + puls24 SUV-овете) — ПО ПОДРАЗБИРАНЕ, и без ?nashi_ind=1; ?nashi_lineika=0 — старите amb-*
+// дали служебната кола k идва от нашите: линейките (NI_AMB_REG) — щом NI_AMB; пожарните и др. — само с ?nashi_ind=1
+export const niUse = k => !!NI_CAR[k] && (NI_ON || (NI_AMB && !!NI_AMB_REG[k]));
 const D = 'assets/nashi/ind/', T = 'assets/nashi/tehnika/';
 // служебните: ключ → [файл, дължина (м)]
 export const NI_CAR = {
-  lineika23: [D + 'lineika23_lod2.glb', 6.96], puls24_bial: [D + 'puls24_bial_web.glb', 4.55], puls24_bat: [D + 'puls24_bat_web.glb', 4.55],
+  lineika23: [D + 'lineika23_lod2.glb', 6.01] /* v3b: 6,01×2,57×2,58 м, LOD2 9 050 △ */, puls24_bial: [D + 'puls24_bial_web.glb', 4.55], puls24_bat: [D + 'puls24_bat_web.glb', 4.55],
   pozharna24: [T + 'pozharna24_l2.glb', 8.2], pozharna_letishte: [D + 'pozharna_letishte_web.glb', 11.42],
 };
 // регионите (vehmodels.js polReg / fireReg; services3d.js SVC_CARS)
@@ -34,11 +37,18 @@ export function niPrep(sc) {
   sc.traverse(o => { const m = /^lampa_signal_(\d)/.exec(o.name); if (m) o.name = 'lampa_sinya_' + m[1]; });
   bake(sc, [], { sirens: 1 }); sc.userData.niBaked = 1; return sc;
 }
+// слятата сирена (bake) е с начало в корена (на земята, в средата) → ореолът на realSirens (vehmodels.js) седеше под колата.
+// Началото — в горната група лещи (лентата на покрива), геометрията се отмества обратно: изглежда същото, ореолът е горе.
+function niSirenPivot(m) {
+  const p = m.geometry.attributes.position; let top = -1e9; for (let i = 0; i < p.count; i++) top = Math.max(top, p.getY(i));
+  const c = new THREE.Vector3(); let n = 0; for (let i = 0; i < p.count; i++) if (p.getY(i) > top - 0.35) { c.x += p.getX(i); c.y += p.getY(i); c.z += p.getZ(i); n++; }
+  if (!n) return; c.divideScalar(n); m.geometry.translate(-c.x, -c.y, -c.z); m.position.add(c);
+}
 const L = new GLTFLoader(), CACHE = {};   // config.js закача meshopt на всеки GLTFLoader
 // шаблонът — веднъж; всеки път ново копие (vehmodels.js / services3d.js местят и чистят сцената)
 export function niLoadCar(k) {
   const f = NI_CAR[k]; if (!f) return Promise.reject(new Error('nashi_ind: няма ' + k));
-  const p = CACHE[k] || (CACHE[k] = L.loadAsync(f[0]).then(g => niPrep(g.scene)));
+  const p = CACHE[k] || (CACHE[k] = L.loadAsync(f[0]).then(g => niPrep(g.scene)).then(sc => { if (NI_AMB_REG[k]) sc.traverse(o => { if (/^siren_[LR]$/.test(o.name) && o.isMesh) { o.userData.col = 'blue'; niSirenPivot(o); } }); return sc; }));   // 🚑 линейките: и двете страни сини (led_sin) — vehmodels.js realSirens иначе дава лявата червена
   return p.then(sc => ({ scene: sc.clone(true), animations: [] }));
 }
 // строителните коли (construct.js): слети (без клипове) — по-малко рисувания; partOf/fitTo ги нагласят в кутията на старите

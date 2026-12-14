@@ -10,7 +10,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ngHas, ngLoad, ngOld } from './nashigrad.js';
 import { SERVICES, baseFor, districtFor, modelOf, TIER_NM } from './services.js';
 import { emergCar } from './vehmodels.js';
-import { NI_ON, NI_AMB, NI_CAR, NI_SVC, niLoadCar } from './nashiind.js';   // 🚑🚒 nashi_ind (?nashi_ind=1): колите пред болницата и пожарната — нашите
+import { NI_ON, NI_AMB, NI_CAR, NI_SVC, niLoadCar, niUse } from './nashiind.js';   // 🚑🚒 nashi_ind (?nashi_ind=1): колите пред болницата и пожарната — нашите
 import { prepNightFloors } from './nightfloors.js';
 import { NH_ON, NH_MED, nhLoad, nhRoofSpot } from './nashiheli.js';   // 🚁 nashi_heli (?nashi_heli=1): на площадката на голямата болница — паркиран наш медицински хеликоптер
 import { feature } from './lab/feature.js';
@@ -61,8 +61,8 @@ export function buildService(k, lvl, lot, opt = {}) {
     ambulance: { am: ['amb-box', 'amb-us'], ru: ['amb-gaz'], eu: ['amb-van', 'amb-eu'], bg: ['amb-van', 'amb-eu'], xx: ['amb-van', 'amb-eu'] } };
   const SVC_LEN = { 'fire-titan': 10.8, 'fire-us2': 10, 'fire-man': 10.5, 'fire-brigade': 8.6, 'amb-box': 7.5, 'amb-us': 7.5, 'amb-van': 6.8, 'amb-eu': 7, 'amb-gaz': 6.2, 'pol-vaz': 4.1, 'pol-logan': 4.36, 'pol-duster': 4.34 };
   const svcCarOk = f => (f !== 'fire-brigade' && f !== 'amb-van' && f !== 'amb-box' || feature(f)) && (f !== 'fire-titan' || !!EMV);   /* fire-titan е само в cars/sirens */
-  const cars = (kind, n, z0) => { const SC = NI_ON && NI_SVC[kind] && (kind !== 'ambulance' || NI_AMB) ? NI_SVC[kind] : null, L0 = SC ? (SC[opt.carReg] || SC.xx) : feature('svc-cars-reg') && opt.carReg ? (SVC_CARS[kind][opt.carReg] || SVC_CARS[kind].xx).filter(svcCarOk) : [], F = L0.length ? L0 : [{ ambulance: 'amb-eu', fire: 'fire-man', police: 'pol-crownvic' }[kind]];
-    for (let i = 0; i < n; i++) { const f = F[(i + seed) % F.length]; tasks.push((NI_ON && NI_CAR[f] ? niLoadCar(f).catch(() => null) : load('assets/heavy/cars/' + EMV + f + '.glb')).then(g => { if (!g) return; const c = emergCar(g.scene, (NI_ON && NI_CAR[f] ? NI_CAR[f][1] : 0) || SVC_LEN[f] || (kind === 'fire' ? 10.5 : kind === 'ambulance' ? 7 : 5.2), kind, f); c.position.set(-((n - 1) * 3.6) / 2 + i * 3.6, 0, z0); c.rotation.y = Math.PI; group.add(c); })); } };
+  const cars = (kind, n, z0) => { const SC = NI_SVC[kind] && (kind === 'ambulance' ? NI_AMB : NI_ON) ? NI_SVC[kind] : null /* 🚑 линейките — по подразбиране (NI_AMB); пожарните — само с ?nashi_ind=1 */, L0 = SC ? (SC[opt.carReg] || SC.xx) : feature('svc-cars-reg') && opt.carReg ? (SVC_CARS[kind][opt.carReg] || SVC_CARS[kind].xx).filter(svcCarOk) : [], F = L0.length ? L0 : [{ ambulance: 'amb-eu', fire: 'fire-man', police: 'pol-crownvic' }[kind]];
+    for (let i = 0; i < n; i++) { const f = F[(i + seed) % F.length]; tasks.push((niUse(f) ? niLoadCar(f).catch(() => null) : load('assets/heavy/cars/' + EMV + f + '.glb')).then(g => { if (!g) return; const c = emergCar(g.scene, (niUse(f) ? NI_CAR[f][1] : 0) || SVC_LEN[f] || (kind === 'fire' ? 10.5 : kind === 'ambulance' ? 7 : 5.2), kind, f); c.position.set(-((n - 1) * 3.6) / 2 + i * 3.6, 0, z0); c.rotation.y = Math.PI; group.add(c); })); } };
 
   // ---- по вид
   if (k === 'hall') {   // кметство отзад, площад отпред (фонтан, знамена, пейки, дървета)

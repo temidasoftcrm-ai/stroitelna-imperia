@@ -1,0 +1,227 @@
+{
+ "ime": "lineika23",
+ "nazvanie": "Зора 23 v3 (линейка, висок цельнометален ван)",
+ "data": "2026-12-14",
+ "versia": "v2",
+ "opisanie": "Наша модерна линейка (2015–2025), висок цельнометален ван с дълъг наклонен нос (клас Vivaro/Trafic), от нулата в Blender: мерки на класа → явни криви → поле → marching cubes, нормали от полето. Ярко жълто + зелен Battenburg, AMBULANCE (огледално на капака и челото), наша звезда, шеврони отзад. Ниска LED греда, сини LED отпред/отстрани/отзад, сирена. Без марки, надписи и символи на реални служби.",
+ "os": "Y нагоре, предницата към +Z, земя y = 0, метри",
+ "generator": "koli_nashi/sluzhebni/lineika23_v3/lineika.py (база: baza.py, форма: forma.py)",
+ "merki_klas": {
+  "opis": "висок цельнометален ван-линейка, голям европейски товарен ван 2015–2025 (къс нос, голямо наклонено стъкло)",
+  "L": 5.9,
+  "W": 2.03,
+  "H": 2.68,
+  "mezhduosie": 3.5
+ },
+ "merki_model": {
+  "L": 6.008,
+  "W": 2.57,
+  "H": 2.583,
+  "mezhduosie": 3.5,
+  "prednadves": 1.0,
+  "zadnadves": 1.42,
+  "r_guma": 0.355,
+  "sleda": 1.71,
+  "kutia_W": 2.011,
+  "kutia_H": 2.5
+ },
+ "lod0": {
+  "tri": 105697,
+  "mesh_obekti": 54,
+  "kb": 2884,
+  "materiali": 36,
+  "animacii": []
+ },
+ "lod1": {
+  "tri": 42680,
+  "mesh_obekti": 53,
+  "kb": 1205,
+  "materiali": 35,
+  "animacii": []
+ },
+ "lod2_trafik": {
+  "tri": 9050,
+  "mesh_obekti": 32,
+  "kb": 311,
+  "materiali": 28,
+  "animacii": []
+ },
+ "web_kb": 629,
+ "glb": "/home/dimiter/Documents/Games/shared/koli_nashi/sluzhebni/lineika23_v3/lineika23/lineika23.glb",
+ "glb_lod1": "/home/dimiter/Documents/Games/shared/koli_nashi/sluzhebni/lineika23_v3/lineika23/lineika23_lod1.glb",
+ "glb_lod2": "/home/dimiter/Documents/Games/shared/koli_nashi/sluzhebni/lineika23_v3/lineika23/lineika23_lod2.glb",
+ "glb_web": "/home/dimiter/Documents/Games/shared/koli_nashi/sluzhebni/lineika23_v3/lineika23/lineika23_web.glb (EXT_meshopt_compression → MeshoptDecoder)",
+ "obekti_za_igrata": {
+  "kolela": "wheel_FL/FR/RL/RR (центърът в главината, въртене около X)",
+  "lampi": "lampa_far, lampa_drl, lampa_migach, lampa_migach_zad, lampa_stop, lampa_zaden_hod, lampa_gabarit, lampa_salon; СИНИ: lampa_sinya_1 (+x, лява страна) / lampa_sinya_2 (−x, дясна) — емисивни (led_sin, сила 8), редуват се",
+  "vrati": "vrata_zad_L / vrata_zad_D (център в пантата, отваряне около Y), vrata_plazgashta (дясно, −x; плъзга се назад по Z−)",
+  "lampi_lod0": [
+   "lampa_drl",
+   "lampa_far",
+   "lampa_far_staklo",
+   "lampa_gabarit",
+   "lampa_migach",
+   "lampa_migach_zad",
+   "lampa_salon",
+   "lampa_sinya_1",
+   "lampa_sinya_2",
+   "lampa_stop",
+   "lampa_zaden_hod"
+  ],
+  "lampi_lod2": [
+   "lampa_far",
+   "lampa_far_staklo",
+   "lampa_migach",
+   "lampa_migach_zad",
+   "lampa_sinya_1",
+   "lampa_sinya_2",
+   "lampa_stop",
+   "lampa_zaden_hod"
+  ]
+ },
+ "proverki": {
+  "lod0": {
+   "guma_z_FL": -0.001,
+   "guma_z_FR": -0.001,
+   "guma_z_RL": -0.001,
+   "guma_z_RR": -0.001,
+   "min_z": -0.001,
+   "obvivka_granichni_rabove": 9164,
+   "obvivka_nemnogoobrazni": 1,
+   "karoseria_sama_granichni": 2437,
+   "ostrovi": {
+    "chistachki": 3,
+    "drazhki": 42,
+    "emblema": 3,
+    "far_kutia": 10,
+    "fugi": 15,
+    "greda": 10,
+    "kalobrani": 2,
+    "karoseria": 1,
+    "karoseria_salon": 2,
+    "lampa_drl": 4,
+    "lampa_far": 4,
+    "lampa_far_staklo": 2,
+    "lampa_gabarit": 4,
+    "lampa_migach": 4,
+    "lampa_migach_zad": 2,
+    "lampa_salon": 2,
+    "lampa_sinya_1": 18,
+    "lampa_sinya_2": 18,
+    "lampa_stop": 3,
+    "lampa_zaden_hod": 2,
+    "lampi_osnovi": 36,
+    "livreja_chelo": 9,
+    "livreja_kapak": 9,
+    "livreja_lenta": 1,
+    "livreja_lenta.001": 2,
+    "livreja_nadpis": 9,
+    "livreja_nadpis.001": 13,
+    "livreja_shema": 7,
+    "livreja_shema.001": 8,
+    "livreja_zvezda": 1,
+    "livreja_zvezda_bial": 1,
+    "livreja_zvezda_bial_s": 1,
+    "livreja_zvezda_bial_s.001": 1,
+    "livreja_zvezda_s": 1,
+    "livreja_zvezda_s.001": 1,
+    "nomera": 2,
+    "nosilka": 18,
+    "ogledala": 14,
+    "prozhektori": 8,
+    "relsa_vrata": 1,
+    "reshetka": 18,
+    "salon_det": 9,
+    "shasi": 5,
+    "signal_izkl": 12,
+    "sirena": 7,
+    "staklo": 3,
+    "stapenka": 3,
+    "vrata_plazgashta": 17,
+    "vrata_zad_D": 31,
+    "vrata_zad_L": 30,
+    "wheel_FL": 12,
+    "wheel_FR": 12,
+    "wheel_RL": 12,
+    "wheel_RR": 12
+   },
+   "dalech_ot_tqloto": [
+    [
+     "lampa_salon",
+     0.087
+    ],
+    [
+     "ogledala",
+     0.071
+    ]
+   ],
+   "normali_navan": "746/746"
+  },
+  "lod2": {
+   "guma_z_FL": 0.0034,
+   "guma_z_FR": 0.0034,
+   "guma_z_RL": 0.0034,
+   "guma_z_RR": 0.0034,
+   "min_z": 0.0034,
+   "obvivka_granichni_rabove": 2270,
+   "obvivka_nemnogoobrazni": 1,
+   "karoseria_sama_granichni": 1012,
+   "ostrovi": {
+    "emblema": 3,
+    "greda": 2,
+    "karoseria": 1,
+    "karoseria_salon": 2,
+    "lampa_far": 4,
+    "lampa_far_staklo": 2,
+    "lampa_migach": 4,
+    "lampa_migach_zad": 2,
+    "lampa_sinya_1": 13,
+    "lampa_sinya_2": 13,
+    "lampa_stop": 3,
+    "lampa_zaden_hod": 2,
+    "lampi_osnovi": 18,
+    "livreja_kapak": 9,
+    "livreja_lenta": 1,
+    "livreja_lenta.001": 2,
+    "livreja_nadpis": 8,
+    "livreja_nadpis.001": 6,
+    "livreja_shema": 1,
+    "livreja_shema.001": 2,
+    "livreja_zvezda": 3,
+    "livreja_zvezda_bial": 1,
+    "nomera": 2,
+    "ogledala": 14,
+    "staklo": 3,
+    "vrata_plazgashta": 8,
+    "vrata_zad_D": 6,
+    "vrata_zad_L": 4,
+    "wheel_FL": 12,
+    "wheel_FR": 12,
+    "wheel_RL": 12,
+    "wheel_RR": 12
+   },
+   "dalech_ot_tqloto": [
+    [
+     "ogledala",
+     0.071
+    ]
+   ],
+   "normali_navan": "692/692"
+  },
+  "telo_salon_pred_vratite": {
+   "lod0": {
+    "telo_salon_granichni": 1885,
+    "dalzhina_m": 26.46
+   },
+   "lod1": {
+    "telo_salon_granichni": 516,
+    "dalzhina_m": 23.74
+   },
+   "lod2": {
+    "telo_salon_granichni": 1231,
+    "dalzhina_m": 40.45
+   }
+  }
+ },
+ "status": "ТОП ★ Дъската 14.12.2026 (v3b) — ЗАКЛЮЧЕН, в библиотеката"
+}
