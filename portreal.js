@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ngHas, ngLoad, ngOld } from './nashigrad.js';
+import { nkInfo } from './korabinashi.js';   // 🚢 nashi_korabi: платноходката на залива — нашата (marina/sailboat → lodka_platno_1), газенето от модела
 
 const BASE = 'assets/heavy/port/';
 const cache = {};
@@ -97,7 +98,7 @@ export function portReal(P) {
       o.traverse(m => { if (!m.isMesh) return; if (skip && skip.test(m.material?.name || '')) drop.push(m); else m.castShadow = true; });
       drop.forEach(m => m.parent.remove(m));
       const w = fit(o, { len, alongX: true }), b = box(w), hull = (b.max.y - b.min.y) * (k === 'sailboat' ? 0.12 : 1);
-      w.children[0].position.y -= hull * sink;
+      const nk = nkInfo(o); w.children[0].position.y -= nk ? nk.draft * (b.max.y - b.min.y) : hull * sink;   // 🚢 nashi_korabi: до водолинията
       const y = new THREE.Group(); y.add(w); y.visible = false; (P.yg || g).add(y);   /* yg — sea-coast: яхтите в морето, не в завъртяната група на пристанището */
       st.yachts.push({ o: y, i });
     });

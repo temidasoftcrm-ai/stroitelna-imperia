@@ -5,6 +5,7 @@
 // или ескорт и нищо не спира движението — танкерите минават на запад; ескортът (сиви фрегати) ги придружава; наблюдателите —
 // хеликоптер и патрулен катер; при инцидент — дрон над танкер. Алтернативният маршрут — танкери, които товарят на кея на юг.
 import { openOpsScene, THREE } from './opskit.js';
+import { NK_ON, nkSink, nkPath } from './korabinashi.js';   // 🚢 nashi_korabi: нашите танкери/контейнеровози/миночистачи сядат до водолинията; ескортът — нашата фрегата, патрулът — патрулният катер
 
 const SHIPS = 'assets/heavy/ships/', BOATS = 'assets/heavy/boats/', PORT = 'assets/heavy/port/', CARS = 'assets/heavy/cars/';
 const LANE_W = -4, LANE_E = 8, QUEUE_X = 150, TERM = [-70, 78], JETTY_Z = 46, MINES = [[-60, 2], [-25, 5], [5, 0], [35, 6], [70, 2], [100, 4]];
@@ -54,15 +55,16 @@ function build(K) {
     const hull = box(5, 3, 30, gm, 0, -0.6, 0, g); box(3.6, 3.2, 8, gm, 0, 2.4, -2, g); box(2.6, 2, 4, dk, 0, 5.6, -2, g); box(0.4, 7, 0.4, dk, 0, 6, -1, g); box(1.2, 1, 3, dk, 0, 2.4, 9, g);
     const bow = new THREE.Mesh(own(new THREE.ConeGeometry(2.5, 6, 4)), gm); bow.rotation.x = Math.PI / 2; bow.rotation.y = Math.PI / 4; bow.position.set(0, 0.9, 17.8); bow.scale.set(1, 1, 0.6); g.add(bow); scene.add(g); g.visible = false; return g; };
   const frigates = [frig(), frig()];
-  const sweepers = []; for (let i = 0; i < 2; i++) place(BOATS + 'sf-fishship.glb', { len: 14 }, v => { v.traverse(q => { if (q.isMesh && q.material) { q.material = q.material.clone(); own(q.material); q.material.color.lerp(new THREE.Color(0x8a96a0), 0.6); } }); v.visible = false; scene.add(v); sweepers.push({ h: v, x: -40 + i * 40, z: 20 + i * 6 }); });
-  let patrol = null; place(BOATS + 'sf-yacht.glb', { len: 12 }, v => { v.visible = false; scene.add(v); patrol = v; });
+  if (NK_ON) K.load(nkPath('fregata')).then(gl => { if (!gl) return; for (const f of frigates) { for (const m of f.children) m.visible = false; const v = nkSink(K.fitTo(gl.scene.clone(true), { len: 36 })); K.shadows(v); f.add(v); } });   // 🚢 nashi_korabi: кутиите → фрегата F 271 (носът +Z, като кутиите)
+  const sweepers = []; for (let i = 0; i < 2; i++) place(BOATS + 'sf-fishship.glb', { len: 14 }, v => { nkSink(v); v.traverse(q => { if (q.isMesh && q.material) { q.material = q.material.clone(); own(q.material); q.material.color.lerp(new THREE.Color(0x8a96a0), 0.6); } }); v.visible = false; scene.add(v); sweepers.push({ h: v, x: -40 + i * 40, z: 20 + i * 6 }); });
+  let patrol = null; place(NK_ON ? nkPath('patrulen_kater') : BOATS + 'sf-yacht.glb', { len: NK_ON ? 15 : 12 }, v => { nkSink(v); v.visible = false; scene.add(v); patrol = v; });
   // ---- хеликоптерът на наблюдателите и дронът при инцидент
   const heli = { h: null, rot: [] }; place('assets/heavy/ops/heli.glb', { len: 11 }, v => { v.visible = false; scene.add(v); heli.h = v; v.traverse(q => { if (/rotor_pales|moyeu/.test(q.name)) heli.rot.push([q, 'y']); else if (/rotor_anticouple/.test(q.name)) heli.rot.push([q, 'x']); }); });
   const drone = new THREE.Group(); scene.add(drone); drone.visible = false; box(1.6, 0.4, 1.6, mat(0x333333), 0, 0, 0, drone); for (const [x, z] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) box(1, 0.08, 0.15, mat(0x111111), x, 0.3, z, drone);
   const blink = new THREE.Mesh(own(new THREE.SphereGeometry(0.25, 8, 6)), own(new THREE.MeshBasicMaterial({ color: 0xff2020 }))); blink.position.y = -0.3; drone.add(blink);
   // ---- танкерите: на котва (опашката), в движение през протока, на кея (алтернативният маршрут)
   let tankT = null, contT = null; K.load(SHIPS + 'tanker.glb').then(g => { tankT = g; }); K.load(SHIPS + 'container.glb').then(g => { contT = g; });
-  const ship = (kind = 'tanker') => { const T = kind === 'tanker' ? tankT : contT || tankT; if (!T) return null; const v = K.fitTo(T.scene.clone(true), { len: kind === 'tanker' ? 46 : 40 }); K.shadows(v); scene.add(v); return v; };
+  const ship = (kind = 'tanker') => { const T = kind === 'tanker' ? tankT : contT || tankT; if (!T) return null; const v = nkSink(K.fitTo(T.scene.clone(true), { len: kind === 'tanker' ? 46 : 40 })); K.shadows(v); scene.add(v); return v; };
   const anchored = [], transit = [], alt = [];
   let spawnT = 0, altT = 0, t0 = 0;
   for (const k of Object.keys(LB)) delete LB[k];

@@ -7,6 +7,7 @@
 //         blocks: true (фоновите квартали в Рим), furniture: true, lampGlow: true (собствени светли петна под фенерите) }
 import * as THREE from 'three';
 import { lmNight } from './lmnight.js';   // 🌃 lm-night-istanbul: Босфорският мост нощем
+import { nnyTimesSq } from './nashiny.js';   // 🗽 nashi_ny: нашият Таймс Скуеър (сглобката)
 import { timesSquareAds } from './timessq-ads.js';   // Таймс Скуеър: светещите екрани с рекламите
 import { makeWater } from './water.js';   // sea2: водата — общият шейдър с вълните
 import { feature } from './lab/feature.js';
@@ -991,8 +992,8 @@ export function buildPlan2View(P, opts = {}) {
     // Рома Термини (opts.termini): гарата по фасадата към площада (opts.stationModel — моделът на играта, иначе кутия) и перони с навеси и коловози
     const TL = opts.termini ? P.lots.find(L => L.lm === 'termini' || L.lm === 'sirkeci' || L.lm === 'saintlazare' || L.lm === 'waterloo' || L.lm === 'grandcentral' || L.lm === 'kursky' || L.lm === 'unionstation' || L.lm === 'hbf' || L.lm === 'sofiacentral')   /* berlin-osm / sofia-osm (T2) */ : null;   // главната гара: Термини (Рим), Сиркеджи (Истанбул), Сен Лазар (Париж), Ватерло, Гранд Сентрал, Курската
     if (TL) G.add(terminiView(TL, opts.stationModel, opts.stationFacing));   // stationFacing: { face: '-z', depth: 0.8 } — фасадата на модела е към −z (към улицата), сградата заема 80 % от дълбочината
-    const TS = opts.timesSquareModel && P.lots.find(L => L.lm === 'timessquare'); if (TS) G.add(timesSquareView(TS, opts.timesSquareModel));   // Ню Йорк: билбордовете около Таймс Скуеър
-    { const TSL = P.lots.find(L => L.lm === 'timessquare'); if (TSL) { const L = TSL.vrot != null ? { ...TSL, rot: TSL.vrot } : TSL; ST.TSA = timesSquareAds(L, { side: (L.d >= L.w ? L.w : L.d) / 2 + 2 }); G.add(ST.TSA.group); ST.TSA.setNight(ST.night ? 1 : 0); } }   /* и светещите екрани с рекламите (timessq-ads.js) */
+    const TS = opts.timesSquareModel && P.lots.find(L => L.lm === 'timessquare'); if (TS) G.add(opts.timesSquareModel.userData.nny ? nnyTimesSq(TS, opts.timesSquareModel, WIN_MATS) : timesSquareView(TS, opts.timesSquareModel));   // Ню Йорк: билбордовете около Таймс Скуеър
+    { const TSL = !(opts.timesSquareModel && opts.timesSquareModel.userData.nny) && P.lots.find(L => L.lm === 'timessquare'); if (TSL) { const L = TSL.vrot != null ? { ...TSL, rot: TSL.vrot } : TSL; ST.TSA = timesSquareAds(L, { side: (L.d >= L.w ? L.w : L.d) / 2 + 2 }); G.add(ST.TSA.group); ST.TSA.setNight(ST.night ? 1 : 0); } }   /* и светещите екрани с рекламите (timessq-ads.js) */
     tm('termini'); yield 0;
     // надписите на картата: водите (Златният рог, Босфорът…, Тибър) и кварталите — спрайтове, отблизо се скриват
     ST.LB = D && opts.labels !== false ? mapLabels(G, D) : null; yield 0;
@@ -1101,7 +1102,7 @@ function seaTraffic(G, D, models) {
   const K = D.k, at = (la, lo) => [(lo - D.center[1]) * Math.cos(D.center[0] * Math.PI / 180) * 111320 * K, -(la - D.center[0]) * 110540 * K], grp = new THREE.Group(); grp.position.y = (D.wY ?? -1.2) + 0.2; G.add(grp);
   const boats = [], cum = p => { const L = [0]; for (let i = 1; i < p.length; i++) L.push(L[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return L; };
   for (const m of [models.ferry, models.cruise, models.tanker, models.container, ...(models.small || [])]) if (m) floodMats(m, 0xffe2b0, m === models.cruise ? 0.5 : 0.3);   // корабите нощем — с осветени палуби
-  const fit = (proto, len, dr = null) => { if (!proto) return null; const o = proto.clone(true), w = new THREE.Group(); o.userData.extShared = 1; const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), long = sz.x > sz.z, k = len / Math.max(sz.x, sz.z); o.scale.setScalar(k); const b2 = new THREE.Box3().setFromObject(o), c = b2.getCenter(new THREE.Vector3()); o.position.set(-c.x, -b2.min.y - (dr != null ? dr * (b2.max.y - b2.min.y) : 0.6), -c.z); if (long) o.rotation.y = Math.PI / 2; w.add(o); return w; };   /* dr — газенето като част от височината (osm-ships: големите кораби) */
+  const fit = (proto, len, dr = null) => { if (!proto) return null; const o = proto.clone(true), w = new THREE.Group(); o.userData.extShared = 1; const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), long = sz.x > sz.z, k = len / Math.max(sz.x, sz.z); o.scale.setScalar(k); const b2 = new THREE.Box3().setFromObject(o), c = b2.getCenter(new THREE.Vector3()); o.position.set(-c.x, -b2.min.y - (o.userData.nkDraft != null ? o.userData.nkDraft * (b2.max.y - b2.min.y) /* 🚢 nashi_korabi: нашите — до водолинията */ : dr != null ? dr * (b2.max.y - b2.min.y) : 0.6), -c.z); if (long) o.rotation.y = Math.PI / 2; w.add(o); return w; };   /* dr — газенето като част от височината (osm-ships: големите кораби) */
   const add = (obj, path, sp, mode, ph) => { if (!obj || path.length < 2) return; const L = cum(path); grp.add(obj); boats.push({ obj, path, L, T: L[L.length - 1], sp, mode, s: ph * L[L.length - 1], dir: 1, wait: 0 }); };
   // фериботите: еднаквите линии — веднъж; по един ферибот на линия (до 14)
   const seen = new Set(); let n = 0;
@@ -1163,7 +1164,7 @@ function riverTraffic(G, D, P, models) {
   const cum = p => { const L = [0]; for (let i = 1; i < p.length; i++) L.push(L[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return L; };
   const off = (p, d) => p.map(([x, z], i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [x - (b[1] - a[1]) / l * d, z + (b[0] - a[0]) / l * d]; });
   const fit = (proto, len, hMax) => { if (!proto) return null; const o = proto.clone(true), w = new THREE.Group(); o.userData.extShared = 1; const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), long = sz.x > sz.z, k = len / Math.max(sz.x, sz.z), ky = Math.min(k, hMax / Math.max(0.1, sz.y));
-    o.scale.set(k, ky, k); if (long) o.rotation.y = Math.PI / 2; w.add(o); w.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(w), c = b2.getCenter(new THREE.Vector3()); o.position.set(-c.x, -b2.min.y - 0.4, -c.z); return w; };   // ниско — минава под мостовете
+    o.scale.set(k, ky, k); if (long) o.rotation.y = Math.PI / 2; w.add(o); w.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(w), c = b2.getCenter(new THREE.Vector3()); o.position.set(-c.x, -b2.min.y - (o.userData.nkDraft != null ? o.userData.nkDraft * (b2.max.y - b2.min.y) : 0.4), -c.z); return w; };   // 🚢 nashi_korabi: нашите — до водолинията   // ниско — минава под мостовете
   for (const m of [models.tour, ...(models.small || [])]) if (m) floodMats(m, 0xffe2b0, 0.4);
   const T = cum(path0).at(-1), boats = [], n = Math.max(1, Math.min(5, Math.round(T / 380)));
   const add = (obj, path, sp, ph, mode) => { if (!obj) return; const L = cum(path); grp.add(obj); boats.push({ obj, path, L, T: L[L.length - 1], sp, s: ph * L[L.length - 1], dir: 1, wait: 0, mode }); };

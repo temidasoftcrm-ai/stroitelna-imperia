@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { prepNightFloors } from './nightfloors.js';
 import { feature } from './lab/feature.js';
+import { nkInfo } from './korabinashi.js';   // 🚢 nashi_korabi: нашите (водолинията y = 0) — газенето от модела; GLTFLoader сменя адреса там
 
 // дължина в света на играта, накъде гледа носът в модела (завъртане около y) и газене (част от височината под водата)
 // 🚢 ship-scale (потребителят: „круизните кораби — 10 пъти, виж как е до яхта“): истински дължини — круизен ~300 м (новият модел на собственика „Cruise Majesty“), контейнеровоз 260, танкер 250, MSC 300
@@ -33,9 +34,10 @@ function normalize(obj, c) {
   inner.scale.setScalar(c.len / s.z); g.updateMatrixWorld(true);
   bb = new THREE.Box3().setFromObject(g); s = bb.getSize(new THREE.Vector3());
   const ctr = bb.getCenter(new THREE.Vector3());
-  inner.position.set(-ctr.x, -bb.min.y - s.y * c.draft, -ctr.z);
-  g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; for (const mt of [].concat(m.material)) { if (mt && mt.metalness > 0.5) mt.metalness = 0.4; if (c.lights && !feature('night-nyextra') && mt && mt.emissive && !NIGHT.includes(mt)) { mt.emissive.set(0xfff0c8); if (mt.map && !mt.emissiveMap) mt.emissiveMap = mt.map; mt.emissiveIntensity = 0; mt.needsUpdate = true; NIGHT.push(mt); } } } });
-  if (c.lights) prepNightFloors(g, 'cruise');   // Лабораторията → night-nyextra: кабините светят по палуби (вместо цялата текстура)
+  const nk = nkInfo(obj);   // 🚢 nashi_korabi: нашият — газенето е неговото (водолинията), светлините — свои (без кърпежа на круизния)
+  inner.position.set(-ctr.x, -bb.min.y - s.y * (nk ? nk.draft : c.draft), -ctr.z);
+  g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; for (const mt of [].concat(m.material)) { if (mt && mt.metalness > 0.5) mt.metalness = 0.4; if (c.lights && !nk && !feature('night-nyextra') && mt && mt.emissive && !NIGHT.includes(mt)) { mt.emissive.set(0xfff0c8); if (mt.map && !mt.emissiveMap) mt.emissiveMap = mt.map; mt.emissiveIntensity = 0; mt.needsUpdate = true; NIGHT.push(mt); } } } });
+  if (c.lights && !nk) prepNightFloors(g, 'cruise');   // Лабораторията → night-nyextra: кабините светят по палуби (вместо цялата текстура)
   if (wake) { wp.add(wake); mscPrep(g); }
   return g;
 }

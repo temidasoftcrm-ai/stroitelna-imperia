@@ -5,6 +5,7 @@
 // на курортите (resortview.js RESORT_MODELS → A['sf-…']).
 import * as THREE from 'three';
 import { hasShipModel, shipModel } from './shipmodels.js';
+import { nkInfo } from './korabinashi.js';   // 🚢 nashi_korabi: нашите лодки/шамандура (водолинията y = 0) — газенето от модела
 
 export const BOAT_FILES = ['sf-sailboat', 'sf-yacht', 'sf-fisherboat', 'sf-fishship', 'sf-buoy', 'sf-container'];
 const REAL = { 'boat-sail-a': 'sf-sailboat', 'boat-sail-b': 'sf-sailboat', 'boat-speed-a': 'sf-yacht', 'boat-speed-c': 'sf-yacht', 'boat-fishing-small': 'sf-fisherboat',
@@ -35,16 +36,18 @@ export function swapPendingShips(root, ships = []) {
 function fitTo(real, n, s) {
   const box = o => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o); };
   const [kx, ky, kz, cx, by, cz] = KID[n].map((v, i) => v * s), w = new THREE.Group(), inner = new THREE.Group(); inner.add(real); w.add(inner);
-  { const S = box(real).getSize(new THREE.Vector3()), big = Math.max(S.x, S.y, S.z), drop = [];   // плоските мешове (вградена вода около модела — шамандурата) — вън
+  const nk = nkInfo(real);   // 🚢 nashi_korabi
+  if (!nk) { const S = box(real).getSize(new THREE.Vector3()), big = Math.max(S.x, S.y, S.z), drop = [];   // плоските мешове (вградена вода около модела — шамандурата) — вън
     real.traverse(m => { if (m.isMesh) { const q = box(m).getSize(new THREE.Vector3()); if (q.y < big * 0.02 && Math.max(q.x, q.z) > big * 0.3) drop.push(m); } }); for (const m of drop) m.parent.remove(m); }
   let rs = box(inner).getSize(new THREE.Vector3());
   if ((kx > kz) !== (rs.x > rs.z)) { inner.rotation.y = Math.PI / 2; rs = box(inner).getSize(new THREE.Vector3()); }
-  inner.scale.multiplyScalar(n === 'buoy' ? ky / rs.y : Math.max(kx, kz) / Math.max(rs.x, rs.z));
+  inner.scale.multiplyScalar(n === 'buoy' ? (nk ? ky * 0.88 / (rs.y * (1 - nk.draft)) : ky / rs.y) : Math.max(kx, kz) / Math.max(rs.x, rs.z));   // нашата шамандура: над водата — колкото старата (без теглото отдолу)
   const rb = box(inner), rc = rb.getCenter(new THREE.Vector3());
-  const draft = /^(boat-|ship-)/.test(n) ? (rb.max.y - rb.min.y) * 0.16 : n === 'buoy' ? (rb.max.y - rb.min.y) * 0.12 : 0;
-  inner.position.add(new THREE.Vector3(cx - rc.x, by - rb.min.y - draft, cz - rc.z));
+  const draft = nk ? (rb.max.y - rb.min.y) * nk.draft : /^(boat-|ship-)/.test(n) ? (rb.max.y - rb.min.y) * 0.16 : n === 'buoy' ? (rb.max.y - rb.min.y) * 0.12 : 0;
+  inner.position.add(new THREE.Vector3(cx - rc.x, (nk ? 0 : by) - rb.min.y - draft, cz - rc.z));   // нашите: водолинията на водата (y = 0)
   real.traverse(m => {
     if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true;
+    if (nk) return;   // нашите — общите материали (nk_*), без кърпежите
     let mt = m.material; if (!mt) return;
     if (mt.transmission > 0) { m.material = mt.clone(); m.material.transmission = 0; m.material.transparent = true; m.material.opacity = Math.min(mt.opacity ?? 1, 0.55); m.material.depthWrite = false; mt = m.material; }   // прозрачното (шамандурата): transmission удвоява draw calls на цялата сцена (втори проход) — обикновена прозрачност
     if (TINT[n] || mt.metalness > 0.5) { m.material = mt.clone(); m.material.metalness = Math.min(mt.metalness, 0.3); m.material.roughness = Math.max(mt.roughness ?? 0.5, 0.6); }   // без огледална среда металът излиза черен
