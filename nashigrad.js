@@ -14,9 +14,9 @@ export const NG_FIRMA = NG_ON && P.get('nashi_firma') !== '0';   // офисът
 export const NG_GARI = NG_ON && P.get('nashi_gari') !== '0';   // гарите (5 етапа) — одобрено 2.12, по подразбиране; ?nashi_gari=0 — свалените
 // 🧱 nashi_blk (13.12, ТОП ★ — по подразбиране; ?nashi_blk=0 — свалените): останалите свалени блокове (heavy/blocks — Sketchfab, heavy/mid — Meshy) → нашите градски сгради
 // (gradski: тухлени жилищни, офиси, средни/високи). panel12/soviet не са тук — в БГ вече са нашите панелки (nashisgradi.js), извън БГ — следваща партида.
-// ☕🏛️ nashi_kafe (13.12, ?nashi_kafe=1 — чака одобрение): група gradski2 (blender/nash_gradski2.py) — ъгловото кафене, ниското кафене, сталинската кула
+// ☕🏛️ nashi_kafe (13.12, ТОП ★ 14.12 — по подразбиране): група gradski2 (blender/nash_gradski2.py) — ъгловото кафене, ниското кафене, сталинската кула
 // вместо свалените shops/cafe-corner(2), shops/cafe-prosa, blocks/stalin (zamenya в gradski2.json); свалените са в heavy/ (не в _svaleni)
-export const NG_KAF = NG_ON && P.get('nashi_kafe') === '1';
+export const NG_KAF = NG_ON && P.get('nashi_kafe') !== '0';   // ТОП ★ 14.12 (220948_q) — по подразбиране; ?nashi_kafe=0 — свалените
 export const NG_BLK = NG_ON && P.get('nashi_blk') !== '0';   // ТОП ★ 13.12 (194825_q) — по подразбиране; ?nashi_blk=0 — свалените
 const BLK_ZA = { 'blocks/richmond': 'walkup_us_01', 'blocks/dbrick': 'zhilishtna_eu_01', 'blocks/brick': 'zhilishtna_eu_02', 'blocks/oldbld': 'gradska_kashta_eu_01',
   'blocks/gamecity': 'ofis_01', 'blocks/modoffice': 'ofis_02', 'blocks/asian': 'sredna_02', 'blocks/jade': 'sredna_01', 'mid/midwhite2': 'visoka_01', 'mid/midwhite': 'visoka_01', 'mid/midglass': 'visoka_02' };   // по ръста: jade 27 м → 28, asian 35 → 47, midwhite 47 → 50, midglass 46 → 76 (единствената по-висока)
