@@ -20,13 +20,13 @@ export const niUse = k => !!NI_CAR[k] && (NI_ON || (NI_AMB && !!NI_AMB_REG[k]));
 const D = 'assets/nashi/ind/', T = 'assets/nashi/tehnika/';
 // служебните: ключ → [файл, дължина (м)]
 export const NI_CAR = {
-  lineika23: [D + 'lineika23_lod2.glb', 6.01] /* v3b: 6,01×2,57×2,58 м, LOD2 9 050 △ */, puls24_bial: [D + 'puls24_bial_web.glb', 4.55], puls24_bat: [D + 'puls24_bat_web.glb', 4.55],
+  lineika23: [D + 'lineika23_lod2.glb', 6.01] /* v3b: 6,01×2,57×2,58 м, LOD2 9 050 △ */, lineika23_bg: [D + 'lineika23_bg_lod2.glb', 6.01], lineika23_us: [D + 'lineika23_us_lod2.glb', 6.01], lineika23_eu: [D + 'lineika23_eu_lod2.glb', 6.01] /* 14.12 ливреите (ТОП): същата геометрия и възли, тъмно стъкло на салона */, puls24_bial: [D + 'puls24_bial_web.glb', 4.55], puls24_bat: [D + 'puls24_bat_web.glb', 4.55],
   pozharna24: [T + 'pozharna24_l2.glb', 8.2], pozharna_letishte: [D + 'pozharna_letishte_web.glb', 11.42],
 };
 // регионите (vehmodels.js polReg / fireReg; services3d.js SVC_CARS)
-export const NI_AMB_REG = { lineika23: ['bg', 'eu', 'ru', 'am', 'xx'], puls24_bial: ['bg', 'eu', 'ru', 'xx'], puls24_bat: ['eu'] };
+export const NI_AMB_REG = { lineika23: ['bg', 'eu', 'ru', 'am', 'xx'], lineika23_bg: ['bg'], lineika23_eu: ['eu'], lineika23_us: ['am'], puls24_bial: ['bg', 'eu', 'ru', 'xx'], puls24_bat: ['eu'] };
 export const NI_FIRE_REG = { pozharna24: ['bg', 'eu', 'ru', 'am', 'xx', 'cyber'], pozharna_letishte: ['airport'] };
-export const NI_SVC = { ambulance: { am: ['lineika23'], ru: ['lineika23', 'puls24_bial'], eu: ['lineika23', 'puls24_bat', 'puls24_bial'], bg: ['lineika23', 'puls24_bial'], xx: ['lineika23', 'puls24_bial'] },
+export const NI_SVC = { ambulance: { am: ['lineika23_us', 'lineika23'], ru: ['lineika23', 'puls24_bial'], eu: ['lineika23', 'lineika23_eu', 'puls24_bat', 'puls24_bial'], bg: ['lineika23', 'lineika23_bg', 'puls24_bial'], xx: ['lineika23', 'puls24_bial'] },
   fire: { am: ['pozharna24'], ru: ['pozharna24'], eu: ['pozharna24'], bg: ['pozharna24'], xx: ['pozharna24'] } };
 export const NI_MOTO = D + 'motor_enduro_v1_lod1.glb';
 export const NI_CONSTRUCT = { 'truck-dump-red': T + 'samosval24_l2.glb', 'truck-dump-green': T + 'samosval24_l2.glb', 'truck-concrete-red': D + 'betonovoz24_lod2.glb' };
