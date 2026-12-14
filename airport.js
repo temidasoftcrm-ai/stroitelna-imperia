@@ -514,7 +514,7 @@ export function buildAirport(group, deps, opts = {}) {
     let k = 0; while (k < keys.length - 1 && keys[k + 1][0] <= tt) k++;
     p.visible = !keys[k][6];   // скрит (в хангара/зад терминала) — без да потъва под земята
     p.position.set(x, y, z); p.rotation.set(0, 0, 0); p.rotateY(yaw); p.rotateX(-pitch);
-    if (p.userData.podv) { const h = y - p.userData.gearY; lnGear(p.userData.podv, keys === LAND ? (h - 35) / 20 : (h - 5) / 15); }   // ✈️ v2: колесникът — спуска се под 55 м на подхода, прибира се след излитане (5–20 м); на земята — спуснат
+    if (p.userData.podv) { const h = y - p.userData.gearY; lnSpin(p.userData.podv, t); lnGear(p.userData.podv, keys === LAND ? (h - 35) / 20 : (h - 5) / 15); }   // ✈️ v2: колесникът — спуска се под 55 м на подхода, прибира се след излитане (5–20 м); на земята — спуснат
   };
 
   function update(t, night = 0) {

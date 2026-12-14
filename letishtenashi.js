@@ -101,9 +101,12 @@ function bakeA(g, nm) {
   if (!CLIP.has(nm)) CLIP.set(nm, { dur: C.dur, tr: C.tr.map(([o, p, ip]) => [o.name, p, ip]) });
   const AS = new Set(C.tr.map(x => x[0])), own = m => { for (let q = m; q && q !== scene; q = q.parent) if (AS.has(q)) return q; return null; };
   const body = new Map(), mov = [], add = (G, m) => (G.get(m.material) || G.set(m.material, []).get(m.material)).push(m);
-  scene.traverse(m => { if (!m.isMesh || Array.isArray(m.material)) return; const o = own(m); if (o) mov.push([m, o]); else add(body, m); });
+  const VN = new Map(), fan = m => { for (let q = m; q && q !== scene; q = q.parent) if (/^ventilator_/.test(q.name)) return q; return null; };   // вентилаторите — отделни (въртят се), не в тялото
+  scene.traverse(m => { if (!m.isMesh || Array.isArray(m.material)) return; const v = fan(m); if (v) { add(VN.get(v) || VN.set(v, new Map()).get(v), m); return; } const o = own(m); if (o) mov.push([m, o]); else add(body, m); });
   poseAt(C, 0); scene.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(scene.matrixWorld).invert(), out = new THREE.Group(); mergeInto(out, body, inv);
+  for (const [v, G] of VN) { const r = new THREE.Group(), Lv = new THREE.Matrix4().copy(inv).multiply(v.matrixWorld); Lv.decompose(r.position, r.quaternion, r.scale);
+    mergeInto(r, G, new THREE.Matrix4().copy(v.matrixWorld).invert()); r.name = v.name; r.userData.podv = v.name; r.userData.q0 = r.quaternion.toArray(); out.add(r); }   // 🌀 v2: вентилаторите — около своята ос (локалната X, като витлата)
   // „a“: анимираните възли — групи в същата йерархия (родител — най-близкият анимиран прародител; локалната поза — после от клипа)
   const an = new THREE.Group(), GR = new Map(), L = new THREE.Matrix4(); an.userData.lnPoza = 'a'; an.visible = false; out.add(an);
   const grp = o => { if (GR.has(o)) return GR.get(o); let pa = null; for (let q = o.parent; q && q !== scene; q = q.parent) if (AS.has(q)) { pa = q; break; }
