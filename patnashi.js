@@ -24,8 +24,8 @@ const MAP = {
   'light-curved-double': { url: N + 'nashi_lampi.glb', node: 'lamp_magistrala_04', h: 0.67, atlas: true, one: true },     // двете рамена по z (±2,78 м) — като на Kenney
   'sign-highway-wide': { url: N + 'nashi_znaci.glb', node: 'hw_stranichna_zelen', h: 0.71, ry: Math.PI / 2, atlas: true },   // таблото на Kenney е в равнината zy
   // само при флага (HW_PN по-долу → HW_MODELS.highway): модулите за облицовката на магистралата, в метри
-  'pn-razdelitel': { url: D + 'razdelitel_beton_4.glb', raw: true },
-  'pn-mantinela': { url: D + 'mantinela_w_4.glb', raw: true },
+  'pn-razdelitel': { url: D + 'razdelitel_beton_4.glb', raw: true, vc: true },
+  'pn-mantinela': { url: D + 'mantinela_w_4.glb', raw: true, vc: true, noShadow: true },   // сянката на гредата е под 1 px — без нея (−рисувания в сенките)
   'pn-bariera': { url: D + 'bariera_plastmasa_2.glb', raw: true, vc: true },
 };
 export const HW_PN = PN ? ['pn-razdelitel', 'pn-mantinela', 'pn-bariera'] : [];
@@ -77,7 +77,7 @@ export function pnRow(A, key, list, sc) {
   a.scene.updateMatrixWorld(true);
   for (const m of a.scene.children[0].children) { const im = new THREE.InstancedMesh(m.geometry, m.material, order.length);
     order.forEach(([x, y, z, ry, pitch], i) => im.setMatrixAt(i, _m.compose(_v.set(x, y, z), _q.setFromAxisAngle(_X, pitch || 0).multiply(_q2.setFromAxisAngle(_Y, ry || 0)), sc ? _s.set(sc[0], sc[1], sc[2]) : _s.set(1, 1, 1))));
-    im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); G.add(im); }
+    im.castShadow = !MAP[key]?.noShadow; im.receiveShadow = true; im.computeBoundingSphere(); G.add(im); }
   G.userData.zs = order.map(p => p[2]); return G;
 }
 // reveal за редицата: видими само модулите до фронта

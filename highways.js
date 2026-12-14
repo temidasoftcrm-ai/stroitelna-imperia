@@ -362,7 +362,7 @@ function hwPoolMat() {
   return HW_POOL;
 }
 export function buildHighwayView(A, opts = {}) {
-  const g = new THREE.Group();
+  const g = new THREE.Group(); g.name = 'hwView';   // __dbg: намира изгледа в сцената
   const LEN = opts.len || 240, z0 = -LEN / 2, RIVER_Z = opts.river === false ? 1e9 : 20;
   if (opts.ground !== false) {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0x8fb36a, roughness: 1 }));
@@ -497,6 +497,7 @@ export function buildHighwayView(A, opts = {}) {
   const front = new THREE.Group(); g.add(front);
   for (const x of [-W / 2 - 2, W / 2 + 2]) { const b = clone(A, 'construction-barrier', 5); b.position.set(x, 0, 0); front.add(b); }
   const fl = clone(A, 'construction-light', 6); fl.position.set(W / 2 + 3, 0, -3); front.add(fl);
+  if (PN && fl.getObjectByName && front.children.some(o => o.name === 'pn_construction-barrier')) { for (const o of front.children) o.position.y = 0.9; fl.position.set(W / 2 + 1.6, 0.9, -6); fl.rotation.y = Math.PI; }   // nashi_pat: на банкета (не в насипа), стрелката — към готовата част (откъдето идват колите)
   // Лабораторията → road-signs: истински пластмасови бариери (оранжево-бели) напреки на платното пред строежа
   if (PN && A['pn-bariera']) { const L = []; for (let x = -W / 2 + 0.3; x + 2.14 <= W / 2; x += 2.2) L.push([x + 2.14, 0.9, 1.2, Math.PI / 2]); const R = pnRow(A, 'pn-bariera', L); if (R) front.add(R); }   // nashi_pat: пластмасовите бариери напреки (по 2,14 м)
   else if (feature('road-signs')) loadSigns().then(() => { for (let x = -W / 2 + 0.8, k = 0; x < W / 2; x += 1.3, k++) { const b = sign(k % 2 ? 'barrier' : 'barrier2', x, 1.2, 0); if (b) { b.position.y = 0.9; front.add(b); } } });
