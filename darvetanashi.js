@@ -24,6 +24,7 @@ function dress(sc) {
     m.material = mt; });
   return sc;
 }
+export const dnDress = sc => dress(sc);   // 🏛️ nashi_lib (nashilib.js): курортните/празничните дървета — същите материали
 // load(url) → Promise<gltf> (с MeshoptDecoder); unitTree/ttTree — от game.js. Вика се след всички модели (замества готовите ключове).
 export function loadDarvetaNashi(load, A, unitTree, ttTree) {
   const keys = Object.keys(A).filter(setOf), n = {}, cache = new Map();

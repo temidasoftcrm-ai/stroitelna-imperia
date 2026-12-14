@@ -20,11 +20,18 @@ export const NG_KAF = NG_ON && P.get('nashi_kafe') !== '0';   // ТОП ★ 14.1
 export const NG_BLK = NG_ON && P.get('nashi_blk') !== '0';   // ТОП ★ 13.12 (194825_q) — по подразбиране; ?nashi_blk=0 — свалените
 const BLK_ZA = { 'blocks/richmond': 'walkup_us_01', 'blocks/dbrick': 'zhilishtna_eu_01', 'blocks/brick': 'zhilishtna_eu_02', 'blocks/oldbld': 'gradska_kashta_eu_01',
   'blocks/gamecity': 'ofis_01', 'blocks/modoffice': 'ofis_02', 'blocks/asian': 'sredna_02', 'blocks/jade': 'sredna_01', 'mid/midwhite2': 'visoka_01', 'mid/midwhite': 'visoka_01', 'mid/midglass': 'visoka_02' };   // по ръста: jade 27 м → 28, asian 35 → 47, midwhite 47 → 50, midglass 46 → 76 (единствената по-висока)
+// 🏛️ nashi_lib (14.12, трета вълна — по подразбиране; ?nashi_lib=0 — свалените): хотелите на курортите (resortview.js sf-hotel-*) → нашите от sgradi/hoteli
+// (свалените остават в heavy/, не в _svaleni). Останалото от вълната — nashilib.js.
+const NG_LIB = NG_ON && P.get('nashi_lib') !== '0';
+// 🌙 nl_win (14.12): нощните прозорци на нашите кули (група neboster, neb_*) — топли и разредени като старите: в света клетка ~3,2 м × етаж 3,5 м свети или не по хеш,
+// делът пада с часа (ngK), тон топло жълтеникав, сила ~0,6 (беше 1,4 и почти всички прозорци → бели блокове). ?nl_win=0 — както преди; свалените не се пипат.
+const NL_WIN = NG_LIB && P.get('nl_win') !== '0';
+const LIB_ZA = { 'people/hotel-skihotel': 'grand_hotel', 'people/hotel-villa': 'shale', 'people/hotel-marina': 'morski_hotel', 'people/hotel-miami': 'hotel_kula', 'people/hotel-hirise': 'hotel_kazino' };
 const NG_TF = { 3: NG_T3, 4: NG_T4, 5: NG_T5, f: NG_FIRMA, g: NG_GARI, k: NG_KAF };   // k — nashi_kafe
 const BASE = 'assets/nashi/';
 const GROUPS = {
   gradski: { json: 'gradski.json', atlas: 'atlas_gradski', winK: 0.95, key: 'zamenya' },
-  neboster: { json: 'neboster.json', atlas: 'atlas_neboster', winK: 1.4, orm: true },
+  neboster: { json: 'neboster.json', atlas: 'atlas_neboster', winK: 1.4, orm: true, soft: 0.7 },   // soft — nl_win (сила нощем)
   artdeko: { json: 'artdeko.json', atlas: 'atlas_artdeko', winK: 1.4, key: 'zamenq' },
   obshtestveni: { json: 'obshtestveni.json', atlas: 'atlas_obshtestveni', winK: 1.2, rel: true, t: 3 },   // т.3: кметство, съд, музей, опера, театри, училище, служби по размер
   hramove: { json: 'hramove.json', atlas: 'atlas_hramove', winK: 1.3, rel: true, t: 3 },
@@ -54,12 +61,18 @@ export function ngMat(g) {
   for (const t of [map, em]) { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
   const m = new THREE.MeshStandardMaterial({ name: 'nash_' + g, map, emissiveMap: em, emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.85, metalness: 0 });   // emissiveIntensity > 0 — иначе three махa емисията от шейдъра; силата идва от ngN
   if (G.orm) { const o = tl.load(BASE + g + '/' + G.atlas + '_orm.webp'); o.flipY = false; m.roughnessMap = m.metalnessMap = o; m.roughness = 1; m.metalness = 1; m.envMapIntensity = 0.9; if (ENV) m.envMap = ENV; }
+  const SOFT = NL_WIN && G.soft;
   m.onBeforeCompile = sh => {   // гасене с часа: прозорецът свети, докато alpha на нощната карта ≥ 1 − k
     sh.uniforms.ngK = NG_U.k; sh.uniforms.ngN = NG_U.n;
+    if (SOFT) {   // nl_win: световната позиция → клетката прозорец/етаж
+      sh.vertexShader = 'varying vec3 vNgW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vec4 ngW = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\n ngW = instanceMatrix * ngW;\n#endif\n vNgW = ( modelMatrix * ngW ).xyz;');
+      sh.fragmentShader = 'varying vec3 vNgW;\n' + sh.fragmentShader;
+    }
     sh.fragmentShader = 'uniform float ngK;\nuniform float ngN;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
-      '#ifdef USE_EMISSIVEMAP\n vec4 ngE = texture2D( emissiveMap, vEmissiveMapUv );\n totalEmissiveRadiance = ngE.rgb * step( 1.0 - ngK, ngE.a ) * ngN * ' + G.winK.toFixed(2) + ';\n#endif').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n radiance *= 1.0 - 0.88 * ngN; iblIrradiance *= 1.0 - 0.8 * ngN;');   // нощем стъклото не отразява дневното небе
+      SOFT ? '#ifdef USE_EMISSIVEMAP\n vec4 ngE = texture2D( emissiveMap, vEmissiveMapUv );\n vec3 ngC = mod( floor( vec3( vNgW.x / 3.2, vNgW.y / 3.5, vNgW.z / 3.2 ) ), 89.0 );\n float ngH = fract( sin( dot( ngC, vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 );\n float ngL = dot( ngE.rgb, vec3( 0.3, 0.59, 0.11 ) );\n vec3 ngT = mix( vec3( 1.0, 0.6, 0.26 ), vec3( 1.0, 0.78, 0.48 ), fract( ngH * 7.13 ) ) * min( ngL * 1.2, 1.0 );\n totalEmissiveRadiance = mix( ngE.rgb, ngT, 0.92 ) * step( 1.0 - ngK, ngE.a ) * step( ngH, 0.3 + 0.45 * ngK ) * ngN * ' + G.soft.toFixed(2) + ';\n#endif'
+      : '#ifdef USE_EMISSIVEMAP\n vec4 ngE = texture2D( emissiveMap, vEmissiveMapUv );\n totalEmissiveRadiance = ngE.rgb * step( 1.0 - ngK, ngE.a ) * ngN * ' + G.winK.toFixed(2) + ';\n#endif').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n radiance *= 1.0 - 0.88 * ngN; iblIrradiance *= 1.0 - 0.8 * ngN;');   // нощем стъклото не отразява дневното небе
   };
-  m.customProgramCacheKey = () => 'nash_grad_' + g;
+  m.customProgramCacheKey = () => 'nash_grad_' + g + (SOFT ? '_soft' : '');
   m.userData.winK = G.winK;
   MATS[g] = m; for (const f of HOOKS) f(m);
   return m;
@@ -76,11 +89,12 @@ export async function ngPrepare() {   // таблицата на подмени�
   for (const b of await list('hramove')) if (!cand.has('churches/' + b.name)) add('churches/' + b.name, 'hramove', b.name);   // новите храмове (католическа, протестантска, джамия) — по своето име
   for (const [old, L] of cand) MAPS.set(old, L[hash(old) % L.length]);
   for (const [old, n] of Object.entries(BLK_ZA)) MAPS.set(old, ['gradski', n]);   // 🧱 nashi_blk
+  for (const [old, n] of Object.entries(LIB_ZA)) MAPS.set(old, ['hoteli', n]);   // 🏛️ nashi_lib: курортните хотели
   if (!MAPS.has('ny/tenement-4')) for (const k of ['tenement-4', 'tenement-5', 'tenement-6']) { const L = ad.filter(b => b.rol === 'ulichna'); if (L.length) MAPS.set('ny/' + k, ['artdeko', L[hash(k) % L.length].name]); }
 }
 const rel = url => { const m = /assets\/(?:heavy|_svaleni)\/(.+)\.glb$/.exec(url); return m ? m[1] : null; };
-export const ngHas = url => { const r = rel(url), m = MAPS.get(r); if (m && BLK_ZA[r]) return NG_BLK;   /* 🧱 nashi_blk: само с флага */ return !!m && NG_ON && (!GROUPS[m[0]].t || NG_TF[GROUPS[m[0]].t]); };   // групите на т.3 — и по ?nashi_t3
-export const ngOld = url => MAPS.has(rel(url)) && !BLK_ZA[rel(url)] && GROUPS[MAPS.get(rel(url))[0]].t !== 'k' && !ngHas(url) ? url.replace('assets/heavy/', 'assets/_svaleni/') : url;   // ?nashi_grad=0 / ?nashi_t3=0: свалените са в _svaleni
+export const ngHas = url => { const r = rel(url), m = MAPS.get(r); if (m && BLK_ZA[r]) return NG_BLK; if (m && LIB_ZA[r]) return NG_LIB;   /* 🏛️ nashi_lib */   /* 🧱 nashi_blk: само с флага */ return !!m && NG_ON && (!GROUPS[m[0]].t || NG_TF[GROUPS[m[0]].t]); };   // групите на т.3 — и по ?nashi_t3
+export const ngOld = url => MAPS.has(rel(url)) && !BLK_ZA[rel(url)] && !LIB_ZA[rel(url)] && GROUPS[MAPS.get(rel(url))[0]].t !== 'k' && !ngHas(url) ? url.replace('assets/heavy/', 'assets/_svaleni/') : url;   // ?nashi_grad=0 / ?nashi_t3=0: свалените са в _svaleni
 const BASEG = new Map();
 // ⚡ авиационните светлини: всички avia_* на сградата → 1 обект (1 рисуване вместо до 10); в далечния LOD — махнати
 function aviaMerge(s) {
@@ -110,7 +124,7 @@ export function ngLoad(url, load0 = LOAD0) {
   return loadOurs(g, n, load0).then(s => { const c = s.clone(true); c.userData = { ...s.userData, url, nashiGrad: g, ngName: n }; return { scene: c, animations: [] }; });
 }
 export const ngMats = () => Object.values(MATS);
-export const ngLoadNamed = (g, n) => loadOurs(g, n, LOAD0).then(s => { const c = s.clone(true); c.userData = { ...s.userData, nashiGrad: g, ngName: n }; return c; });   // наша сграда по име (industry.js)
+export const ngLoadNamed = (g, n, l0 = LOAD0) => loadOurs(g, n, l0 || LOAD0).then(s => { const c = s.clone(true); c.userData = { ...s.userData, nashiGrad: g, ngName: n }; return c; });   // наша сграда по име (industry.js)
 // часът → каква част от прозорците свети: 18–20 ч — всички, към 23 ч ~65 %, 2–4 ч ~30 %, сутрин пак повече
 export function ngTick(hour, t, night = 0) {
   NG_U.n.value = night;

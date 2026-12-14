@@ -4,7 +4,9 @@
 // Франция — Уолъс, Обсерваторията и Наполеон; Австрия — Щраус; другаде в Европа — разнообразно; извън Европа — само фонтаните. Нощем — леко осветени.
 import * as THREE from 'three';
 import { feature } from './lab/feature.js';
-import { fwFx, fwWaterMat, fwPrepGLB } from './fountainwater.js';   // ⛲ fountain-water: басейнът на Артемида — вълнички, пръски, нощем сияние
+import { fwFx, fwWaterMat, fwPrepGLB } from './fountainwater.js';
+import { d5Spec, d5StatueUrl } from './dekor5nashi.js';   // 🗿 nashi_dekor5 (?nashi_dekor5=0 — свалените): нашите паметници и фонтани v2 вместо fn-*/st-*
+export { d5StatueUrl };   // ⛲ fountain-water: басейнът на Артемида — вълнички, пръски, нощем сияние
 
 // 🗽 statues-meshy (T2): 8 статуи на собственика (Meshy AI, ТЕМИДАСОФТ ООД — assets/heavy/CREDITS.txt), олекотени в Blender (Merge by Distance → ~32k триъгълника,
 // webp 1024, основата на z = 0; гранитен постамент на бюста и крилатия ангел; възел Uplight — 4 осветителя и светъл пръстен в основата, светят нощем)
@@ -14,6 +16,7 @@ export const STATUE_FILES = Object.fromEntries(['fn-brno', 'fn-wallace', 'fn-art
 const SPEC = { 'fn-brno': { h: 3.6 }, 'fn-wallace': { h: 2.7 }, 'fn-artemis': { h: 3.4, ped: [1.6, 1.6, 1.4], basin: 4.2 }, 'fn-observatoire': { h: 8.5 },
   'st-napoleon': { h: 4.4, ped: [2.8, 4.6, 3.0] }, 'st-ernst': { h: 8.5 }, 'st-masaryk': { h: 2.9 }, 'st-strauss': { h: 6.5 },
   'm-angel-colossal': { h: 17 }, 'm-angel-grieving': { h: 9 }, 'm-angel-winged': { h: 11 }, 'm-lucifer': { h: 10 }, 'm-orpheus': { h: 10 }, 'm-venus': { h: 10 }, 'm-aquarius': { h: 9 }, 'm-city-shoulder': { h: 12 }, 'pegasus-fountain': { h: 10 }, 'myths-fountain': { h: 10 }, 'angel-hq': { h: 8, basin: 4.4 } };   // 😇 hq-angel: ангелът сред фонтана — на площада пред централата (game.js towerPlaza)   // statues-meshy: с постамента
+d5Spec(SPEC);   // 🗿 nashi_dekor5: нашите — с постамента/басейна в модела, само ръстът
 const STONE = 0xcfc8ba;
 
 // подготовка (веднъж): всеки модел — на земята, центриран, в истински ръст, с пиедестала/басейна; нощем — меко осветен (win(материал) → dayNight)
@@ -21,7 +24,7 @@ export function statuePrep(M, win) {
   const V = {}, stone = new THREE.MeshStandardMaterial({ color: STONE, roughness: 0.85 }), water = new THREE.MeshStandardMaterial({ color: 0x4f7f9c, roughness: 0.08, metalness: 0.3 });
   for (const k in SPEC) { const src = M[k]; if (!src) continue; if (/-fountain$/.test(k) && feature('fountain-water')) fwPrepGLB(src, k);   // statues-meshy: водата — към прототипа (clone я носи)
     const sp = SPEC[k], g = new THREE.Group(), o = src.clone(true);
-    o.traverse(m => { if (!m.isMesh || (m.parent && m.parent.userData.fw)) return; m.castShadow = true; m.receiveShadow = true; for (const mt of [].concat(m.material)) if (mt.emissive && !mt.userData.stNight) { mt.userData.stNight = 1; const up = mt.name === 'Uplight'; mt.emissive.setRGB(1, up ? 0.78 : 0.84, up ? 0.5 : 0.62); mt.emissiveMap = up ? null : mt.map || null; mt.emissiveIntensity = 0; mt.userData.winK = up ? 2.6 : 0.38; mt.needsUpdate = true; win(mt); } });   /* statues-meshy: Uplight — осветителите в основата, по-ярко */   // нощем — топло, отдолу нагоре (картата на модела)
+    o.traverse(m => { if (!m.isMesh || (m.parent && m.parent.userData.fw)) return; m.castShadow = true; m.receiveShadow = true; for (const mt of [].concat(m.material)) if (mt.emissive && !mt.userData.stNight) { mt.userData.stNight = 1; const up = mt.name === 'Uplight'; mt.emissive.setRGB(1, up ? 0.78 : 0.84, up ? 0.5 : 0.62); mt.emissiveMap = up ? null : mt.map || null; if (!up && !mt.map && mt.color) mt.emissive.multiply(mt.color);   /* nashi_dekor5: нашите модели са без текстури — нощем по цвета на материала (иначе целите светеха бели) */ mt.emissiveIntensity = 0; mt.userData.winK = up ? 2.6 : 0.38; mt.needsUpdate = true; win(mt); } });   /* statues-meshy: Uplight — осветителите в основата, по-ярко */   // нощем — топло, отдолу нагоре (картата на модела)
     const b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), py = sp.ped ? sp.ped[2] : 0, k2 = sp.h / s.y;
     o.position.set(-c.x * k2, py - b.min.y * k2, -c.z * k2); o.scale.setScalar(k2); g.add(o);
     if (sp.basin) { const up = o.getObjectByName('Uplight'); if (up) { up.updateWorldMatrix(true, false); const ub = new THREE.Box3().setFromObject(up), ur = Math.max(ub.max.x - ub.min.x, ub.max.z - ub.min.z) / 2 || 1, f = (sp.basin + 0.05) / ur;   /* hq-angel: осветителите — на ръба на басейна (иначе са под водата) */

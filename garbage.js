@@ -5,6 +5,7 @@
 //   game.js: createGarbage({ group, model, streets, hour, night, day }) → { update(dt), clear() }
 import * as THREE from 'three';
 import { spinWheels, hubWheels } from './wheelspin.js';
+import { knLift } from './komunalnashi.js';   // 🚛 nashi_komunal: нашият smet26_v2 — цилиндрите на капака следват Lift
 
 const V = 3.5, STOP = 5, EVERY = 60;   // м/s, s, м
 
@@ -43,14 +44,15 @@ export function createGarbage(deps) {
     if (stopT > 0) {   // събиране: капакът нагоре (0–2 s), задържа, надолу (3–5 s); кофата изчезва в средата
       stopT -= dt; const k = STOP - stopT, a = k < 2 ? k / 2 : k < 3 ? 1 : Math.max(0, (STOP - k) / 2); if (lift) lift.rotation.x = 0.7 * a;
       if (bin && k > 2.5) { bin.parent && bin.parent.remove(bin); bin = null; }
-      if (stopT <= 0 && lift) lift.rotation.x = 0; return; }
+      if (stopT <= 0 && lift) lift.rotation.x = 0; if (lift && truck.userData.nashiKomunal) knLift(truck); return; }
     let step = V * dt; while (step > 0 && seg < route.length - 1) { const a = route[seg], b = route[seg + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (along + step < L) { along += step; run += step; step = 0; } else { step -= L - along; run += L - along; seg++; along = 0; } }
     if (seg >= route.length - 1) { route = buildRoute(); seg = 0; along = 0; return; }   // краят на маршрута — нов
     const a = route[seg], b = route[seg + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = a[0] + (b[0] - a[0]) * along / L, z = a[1] + (b[1] - a[1]) * along / L;
     truck.position.set(x, 0, z); truck.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); spinWheels(truck);
     if (run >= EVERY) {   // спирка: кофата — до бордюра вдясно, зад кабината
       run = 0; stopT = STOP; const rx = Math.cos(truck.rotation.y), rz = -Math.sin(truck.rotation.y), bx = Math.sin(truck.rotation.y), bz = Math.cos(truck.rotation.y);
-      bin = new THREE.Mesh(binGeo, binMat); bin.position.set(x + rx * -2.2 - bx * 4, 0, z + rz * -2.2 - bz * 4); bin.castShadow = true; deps.group().add(bin); }
+      const nk = !!truck.userData.nashiKomunal, sk = nk ? -1.7 : -2.2, bk = nk ? 5.15 : 4;   /* nashi_komunal: при smet26_v2 (9,27 м) кофата — до задния капак, не до задните колела */
+      bin = new THREE.Mesh(binGeo, binMat); bin.position.set(x + rx * sk - bx * bk, 0, z + rz * sk - bz * bk); bin.castShadow = true; deps.group().add(bin); }
   }
   function clear() { if (truck && truck.parent) truck.parent.remove(truck); if (bin && bin.parent) bin.parent.remove(bin); truck = null; bin = null; route = null; }
   return { update, clear, stopNow: () => { run = EVERY; }, info: () => ({ on: !!truck && truck.visible, seg, n: route ? route.length : 0, stop: +stopT.toFixed(1), pos: truck ? [Math.round(truck.position.x), Math.round(truck.position.z)] : null }) };

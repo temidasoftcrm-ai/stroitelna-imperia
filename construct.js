@@ -5,7 +5,7 @@
 // Всеки застава под старото име в кутията на детския модел при мащаб 1 (KID) — кодът навсякъде остава model('crane-tower', k) и т.н.
 // Кулокранът: мачтата му — там, където беше мачтата на детския (game.js го върти около нея).
 import * as THREE from 'three';
-import { NI_ON, NI_CONSTRUCT, niConstructPrep } from './nashiind.js';
+import { NI_STROEZH, NI_CONSTRUCT, niConstructPrep } from './nashiind.js';   // 🚛 nashi_stroezh (14.12 — по подразбиране; ?nashi_stroezh=0 — старите): самосвалите и бетоновозът — samosval24 / betonovoz24
 import { DK2_ON, DK2_CONSTRUCT, DK2_BARRELS, dk2ConstructPrep } from './dekor2nashi.js';   // 🏗️ nashi_dekor2 (ТОП ★, ?nashi_dekor2=0 — старите): кулокранът, тоалетната, скипът, варелите, тухлите, дъските — нашите   // 🚛 nashi_ind (?nashi_ind=1): самосвалите и бетоновозът — нашите (samosval24, betonovoz24)
 
 // детският модел при мащаб 1: [ширина x, височина y, дължина z, център x, основа y, център z]
@@ -24,7 +24,8 @@ const SRC = {
   'truck-concrete-red': ['heavy/construct/sf-mixer'], 'truck-dump-red': ['heavy/gear/dump'], 'truck-dump-green': ['heavy/gear/dump'],
   'container-office-green': ['heavy/boats/sf-container', null, false, 0x5f8f5a], 'container-office-red': ['heavy/boats/sf-container', null, false, 0xb85a48],
 };
-if (NI_ON) for (const [n, f] of Object.entries(NI_CONSTRUCT)) SRC[n] = [f.replace(/^assets\//, '').replace(/\.glb$/, '')];   // 🚛 nashi_ind: в метри, нос +Z — fitTo ги слага в кутията на старите (7 м)
+const NI_FILES = new Set(Object.values(NI_CONSTRUCT).map(f => f.replace(/^assets\//, '').replace(/\.glb$/, '')));   // само тези се сливат (niConstructPrep) — не и nashi/dekor2
+if (NI_STROEZH) for (const [n, f] of Object.entries(NI_CONSTRUCT)) SRC[n] = [f.replace(/^assets\//, '').replace(/\.glb$/, '')];   // 🚛 nashi_ind: в метри, нос +Z — fitTo ги слага в кутията на старите (7 м)
 if (DK2_ON) for (const [n, f] of Object.entries(DK2_CONSTRUCT)) SRC[n] = [f, null, n === 'toilet-portable' || n === 'barrel'];   // 🏗️ nashi_dekor2: в метри; кранът — без fitTo (пази възлите, без ×1,12), другите — в кутията на старите (KID), с възлите
 export const CONSTRUCT_NAMES = Object.keys(SRC);
 
@@ -56,7 +57,7 @@ function kontMat(sc) { const t = new THREE.TextureLoader().load('assets/nashi/at
 // load(url) → Promise<gltf>; A — моделите. asScene: online3d.js пази A[n] = сцена (не gltf)
 export function loadConstruct(load, A, asScene = false) {
   const files = [...new Set([...Object.values(SRC).map(s => s[0]), ...(DK2_ON ? DK2_BARRELS : [])])], G = {};
-  return Promise.all(files.map(f => load(f === 'heavy/boats/sf-container' ? (NOBR ? 'assets/_svaleni/boats/sf-container.glb' : 'assets/nashi/nash_kontejner.glb') : `assets/${f}.glb`).then(g => { G[f] = g.scene || g; if (f === 'heavy/boats/sf-container' && !NOBR) kontMat(G[f]); if (NI_ON && f.startsWith('nashi/')) niConstructPrep(G[f]); }).catch(e => console.warn('construct', f, e)))).then(() => {
+  return Promise.all(files.map(f => load(f === 'heavy/boats/sf-container' ? (NOBR ? 'assets/_svaleni/boats/sf-container.glb' : 'assets/nashi/nash_kontejner.glb') : `assets/${f}.glb`).then(g => { G[f] = g.scene || g; if (f === 'heavy/boats/sf-container' && !NOBR) kontMat(G[f]); if (NI_STROEZH && NI_FILES.has(f)) niConstructPrep(G[f]); }).catch(e => console.warn('construct', f, e)))).then(() => {
     for (const [n, [f, re, byH, tint]] of Object.entries(SRC)) {
       if (!G[f]) continue; const dk2 = DK2_ON && DK2_CONSTRUCT[n] === f, sc = dk2 && n === 'crane-tower' ? dk2ConstructPrep(n, G[f]) : fitTo(dk2 ? dk2ConstructPrep(n, G[f]) : partOf(G[f], re), n, byH, tint);   // 🏗️ nashi_dekor2: нашите — цялата сцена (възлите), не partOf
       A[n] = asScene ? sc : { scene: sc };

@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { feature } from './lab/feature.js';
 const BGAP = feature('bike-gap'), NOCLIP = feature('no-clip');
+import { PN_KOLELO, PN_KOLELO_URL, PN_KOLOEZDACH_URL } from './prevozninashi.js';
+import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';   // 🚲 nashi_kolela (14.12 — по подразбиране; ?nashi_kolela=0 — bicycle.glb): нашето kolelo_gradsko_v1 (човекът — още cyclist.glb)
 import { gfxLevel } from './gfxpresets.js';   // bikes-real: на „Ниско“/„Много ниско“ — процедурните части (без GLB)
 
 const R = 420, MAX = 46, LANE_CLS = new Set(['blvd', 'ring', 'quay']);
@@ -74,13 +76,14 @@ let glbP = null;
 function loadBikeGlb() {
   return glbP || (glbP = (async () => {
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), L = new GLTFLoader();
-    const [b, c] = await Promise.all([L.loadAsync('assets/vehicles/bicycle.glb'), L.loadAsync('assets/people/cyclist.glb')]);
+    const [b, c] = await Promise.all([L.loadAsync(PN_KOLELO ? PN_KOLELO_URL : 'assets/vehicles/bicycle.glb'), L.loadAsync('assets/people/cyclist.glb')]);
     b.scene.updateMatrixWorld(true); c.scene.updateMatrixWorld(true);
     // част от колелото в собствената си ос (с подчастите — педалите към курбела), цветовете на материалите — в цвят на върха (-1 = боята на рамката → цвят на инстанцията)
     const bpart = (name, paint) => { const n = b.scene.getObjectByName(name), inv = n.matrixWorld.clone().invert(), G = [];
       n.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)), k = BCOL[o.material.name] ?? 0x888888; G.push(tint(g, k < 0 ? paint : k)); });
       return { geo: merged(G).scale(BK, BK, BK), at: n.getWorldPosition(new THREE.Vector3()).multiplyScalar(BK) }; };
-    const frame = bpart('frame', 0xffffff), wheel = bpart('wheel_front', 0x9aa0a6), crank = bpart('crank', 0x9aa0a6);
+    const NB = PN_KOLELO ? nashBike(b.scene) : null;   // 🚲 nashi_kolela: рамката (ramka + kormilo), колелото, курбелите с педалите — по материала (lak → боята на инстанцията)
+    const frame = NB ? NB.frame : bpart('frame', 0xffffff), wheel = NB ? NB.wheel : bpart('wheel_front', 0x9aa0a6), crank = NB ? NB.crank : bpart('crank', 0x9aa0a6);
     // човекът: цветовете на текстурата по триъгълници
     const cn = n => c.scene.getObjectByName(n), mesh = n => { let m = null; cn(n).traverse(o => { if (o.isMesh && !m) m = o; }); return m; }, img = mesh('torso').material.map.image;
     const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0); const px = cx.getImageData(0, 0, img.width, img.height).data;
@@ -111,11 +114,42 @@ function loadBikeGlb() {
     for (let i = 0; i < fp.count; i++) { const y = fp.getY(i); if (y > 0.29) fp.setXYZ(i, fp.getX(i) * 0.8, 0.29 + (y - 0.29) * 0.42, 0.02 + (fp.getZ(i) - 0.02) * 0.8); }
     fore.computeVertexNormals();
     const hipL = cn('thigh_L').position.clone().applyMatrix4(tN.matrix.clone().invert());   // тазобедрената става в торса
-    return { frame: frame.geo, wheel: wheel.geo, crank: crank.geo, wF: b.scene.getObjectByName('wheel_front').position.clone().multiplyScalar(BK), wR: b.scene.getObjectByName('wheel_rear').position.clone().multiplyScalar(BK), bb: crank.at,
-      pedR: b.scene.getObjectByName('pedal_R').position.clone().multiplyScalar(BK), torso, thigh: bake(P.thigh, [2]), shin: bake(P.shin, [2]), upper: bake(P.upper, [1]), fore, headL, hip: hipL,
+    return { frame: frame.geo, wheel: wheel.geo, crank: crank.geo, wF: NB ? NB.wF : b.scene.getObjectByName('wheel_front').position.clone().multiplyScalar(BK), wR: NB ? NB.wR : b.scene.getObjectByName('wheel_rear').position.clone().multiplyScalar(BK), bb: crank.at,
+      pedR: NB ? NB.pedR : b.scene.getObjectByName('pedal_R').position.clone().multiplyScalar(BK), nb: NB, torso, thigh: bake(P.thigh, [2]), shin: bake(P.shin, [2]), upper: bake(P.upper, [1]), fore, headL, hip: hipL,
       helmetL: headL.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.16, -0.01)).multiply(new THREE.Matrix4().makeScale(1.12, 1.12, 1.12)) };
   })().catch(e => { console.warn('bikes-real: GLB', e); return null; }));
 }
+// 🚲 nashi_kolela: нашето градско колело (kolelo_gradsko_v1, LOD1; 28", седалката 0,965 м) — умалено NK (седалката ~0,87 м, като на стария при BK), за да стигне
+// човекът (cyclist.glb × RK) педалите. Части: рамка = ramka + kormilo (без предното колело), колело = kolelo_predno (ос X), курбели = pedali (+ педалите);
+// цветът — от материала (lak → 0xffffff × боята на инстанцията, както стария). Ръкохватките и седалката — от геометрията.
+const NK = 0.9;
+function nashBike(root) {
+  root.updateMatrixWorld(true);
+  const node = re => { let n = null; root.traverse(o => { if (!n && re.test(o.name)) n = o; }); return n; };
+  const under = (o, re) => { for (let q = o; q && q !== root; q = q.parent) if (re.test(q.name)) return true; return false; };
+  const part = (base, skip) => { const inv = base.matrixWorld.clone().invert(), G = [];
+    base.traverse(o => { if (!o.isMesh || (skip && skip(o))) return; const g = o.geometry.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)); for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a);
+      const m = Array.isArray(o.material) ? o.material[0] : o.material; G.push(tint(g, m && m.name === 'lak' ? 0xffffff : m && m.color ? m.color.getHex() : 0x888888)); });
+    return merged(G).scale(NK, NK, NK); };
+  const wF = node(/^kolelo_predno/), wR = node(/^kolelo_zadno/), ped = node(/^pedali/), pd = node(/^pedal_d/), at = o => o.getWorldPosition(new THREE.Vector3()).multiplyScalar(NK);
+  const frame = part(root, o => under(o, /^(kolelo_(predno|zadno)|pedal)/));
+  // седалката — най-горните върхове на рамката зад средата; ръкохватките — крайните (по x) върхове на кормилото
+  const P = frame.attributes.position; let top = -1, sz = 0, n = 0; for (let i = 0; i < P.count; i++) if (P.getZ(i) < 0 && P.getY(i) > top) top = P.getY(i);
+  for (let i = 0; i < P.count; i++) if (P.getZ(i) < 0 && P.getY(i) > top - 0.03) { sz += P.getZ(i); n++; }
+  let mx = 0; for (let i = 0; i < P.count; i++) mx = Math.max(mx, Math.abs(P.getX(i)));   // най-широкото — кормилото (0,65 м)
+  let gy = 0, gz = 0, c = 0; for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i)) > mx - 0.05) { gy += P.getY(i); gz += P.getZ(i); c++; }
+  const gx = mx - 0.05; gy = c ? gy / c : 1.0 * NK; gz = c ? gz / c : 0.36 * NK;
+  return { frame: { geo: frame }, wheel: { geo: part(wF) }, crank: { geo: part(ped), at: at(ped) }, wF: at(wF), wR: at(wR), pedR: pd.position.clone().multiplyScalar(NK),
+    hip: [top + 0.1, n ? sz / n : -0.2], grip: [gx, gy, gz], lampY: wF.getWorldPosition(new THREE.Vector3()).y * NK + 0.42 * NK };
+}
+// 🚲 nashi_kolela v2 (ТОП 14.12): близките колоездачи (до NEAR_R м от центъра на камерата, най-много NEAR_MAX) — целият наш koloezdach_v2
+// (скелет + колелото, × NK); педалите — pedal_cycle по изминатия път (1 цикъл = 4,398 м × NK — без приплъзване на колелата), на място — bike_idle.
+// Далечните — инстанциите както досега.
+const NEAR_R = 16, NEAR_MAX = 3;   // ~35 рисувания на колоездач (измерено 14.12)
+let kzP = null;
+const loadKz = () => kzP || (kzP = import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(PN_KOLOEZDACH_URL)).then(g => {
+  g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  return { scene: g.scene, pedal: g.animations.find(a => a.name === 'pedal_cycle'), idle: g.animations.find(a => a.name === 'bike_idle') }; }).catch(e => { console.warn('nashi_kolela: koloezdach_v2', e); return null; }));
 function riderMat() {   // MeshStandardMaterial + маската: цвят на върха, горнище (цвят на инстанцията), панталон/кожа/коса/брада (атрибути на инстанцията)
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, vertexColors: true });
   m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float tintMask;\nattribute vec3 aPants;\nattribute vec3 aSkin;\nattribute vec3 aHair;\nattribute vec3 aBeard;')
@@ -127,7 +161,8 @@ function riderMat() {   // MeshStandardMaterial + маската: цвят на 
 export function createBikes(deps) {
   let G = null, M = null, net = null, netP = null; const riders = [], REAL = feature('bikes-real'), CL3 = feature('city-life3');   // bikes-real (T1)
   const CAP = REAL ? (/low/.test(gfxLevel()) ? 40 : 90) : MAX, RR = REAL ? 300 : R;   // bikes-real: повече колоездачи по-близо до камерата (потребителят: „да, по-гъсто“); на „Ниско“ — 40
-  let glb = null, MG = false; if (REAL && !/low/.test(gfxLevel())) loadBikeGlb().then(g => { glb = g; });   // докато GLB се зареди (или ако не стане) — процедурните части
+  let glb = null, MG = false; if (REAL && !/low/.test(gfxLevel())) loadBikeGlb().then(g => { glb = g; });
+  let KZ = null; const NEAR = new Map(); if (REAL && PN_KOLELO && !/low/.test(gfxLevel())) loadKz().then(k => { KZ = k && k.pedal ? k : null; });   // 🚲 v2: близките — скелетният   // докато GLB се зареди (или ако не стане) — процедурните части
   const m4 = new THREE.Matrix4(), m4b = new THREE.Matrix4(), m4c = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3();
   // ---- мрежата на алеите: за всяка улица с алея и посока — изместената линия до бордюра и точките на възлите
   function build(Pl) {
@@ -295,10 +330,10 @@ export function createBikes(deps) {
       Hp.set(0, 0.24 + 0.86 * s, -0.08); Td.set(0, Math.cos(0.35), Math.sin(0.35)); feet.push([-0.07, 0.15, 0.1], [0.07, 0.15, -0.2]); grips.push([-0.21, 1.06, 0.48], [0.21, 1.06, 0.48]);
     } else {
       put(M.frame, 0, 0, 0, r.fr); putR(M.wheel, glb.wR.x, glb.wR.y, glb.wR.z, r.wa); putR(M.wheel, glb.wF.x, glb.wF.y, glb.wF.z, r.wa); putR(M.crank, glb.bb.x, glb.bb.y, glb.bb.z, r.cr);
-      Hp.set(0, 0.97, -0.2); Td.set(0, Math.cos(0.38), Math.sin(0.38));   // тазът на седалката, торсът ~22° напред (градско колело)
+      if (glb.nb) Hp.set(0, glb.nb.hip[0], glb.nb.hip[1]); else Hp.set(0, 0.97, -0.2); Td.set(0, Math.cos(0.38), Math.sin(0.38));   /* 🚲 nashi_kolela: тазът — над нашата седалка */   // тазът на седалката, торсът ~22° напред (градско колело)
       const c = Math.cos(r.cr), sn = Math.sin(r.cr), py = glb.pedR.y, pz = glb.pedR.z;
       for (const sx of [1, -1]) feet.push([glb.pedR.x * sx * 0.9, glb.bb.y + (py * c - pz * sn) * sx, glb.bb.z + (py * sn + pz * c) * sx]);   // педалите — по курбела (дясната, −x, нагоре при cr=0)
-      for (const sx of [-1, 1]) grips.push([sx * 0.3 * BK, 1.0 * BK, 0.4 * BK]);
+      for (const sx of [-1, 1]) grips.push(glb.nb ? [sx * glb.nb.grip[0], glb.nb.grip[1], glb.nb.grip[2]] : [sx * 0.3 * BK, 1.0 * BK, 0.4 * BK]);
     }
     // торс (с главата): „напред“ = гърдите; раменете — в торса
     B.copy(Hp).add(Td); part(M.torso, Hp, B, FWD, s, r); const T0 = m4d.clone();
@@ -310,7 +345,7 @@ export function createBikes(deps) {
       Sh2.set(sx * 0.178, 0.385, 0).applyMatrix4(T0); Hn.set(gx, gy + 0.01, gz - 0.06);   // китката — точно зад ръкохватката, юмрукът е около нея
       ik2(Sh2, Hn, 0.275 * s, 0.29 * s, E.set(sx * 0.7, -0.5, -0.6), K); part(M.upper, Sh2, K, HINT, s, r); part(M.fore, K, Hn, HINT, s, r); }
     const ls = night > 0.2 ? 1 : 0.001; if (r.scoot) { put(M.lampF, 0, 0.98, 0.52, null, ls); put(M.lampR, 0, 0.16, -0.42, null, ls); }
-    else { put(M.lampF, 0, 0.86 * BK, glb.wF.z - 0.13, null, ls); put(M.lampR, 0, glb.wR.y + 0.26, glb.wR.z - 0.27, null, ls); }   // фарът — на главината под кормилото, стопът — на калника зад задното колело
+    else { put(M.lampF, 0, glb.nb ? glb.nb.lampY : 0.86 * BK, glb.wF.z - 0.13, null, ls); put(M.lampR, 0, glb.wR.y + 0.26, glb.wR.z - 0.27, null, ls); }   // фарът — на главината под кормилото, стопът — на калника зад задното колело
   }
   function draw(r, night) {
     if (REAL && MG) return drawGlb(r, night);
@@ -348,9 +383,18 @@ export function createBikes(deps) {
     if (riders.length < want) { const r = spawn(net, tgt, riders.length > 0); if (r) { step(net, r, 0); r.h = at(r.ln, r.s)[2]; riders.push(r); } }
     if (REAL && riders[0] && riders[0].scoot) { const i = riders.findIndex(r => !r.scoot); if (i > 0) [riders[0], riders[i]] = [riders[i], riders[0]]; }   // демото (bikeLook) гледа първия — нека е колоездач
     for (const o of Object.values(M)) o.count = 0;
-    const night = deps.night(); for (const r of riders) draw(r, night);
+    const near = new Set(); if (KZ && G) for (const r of riders.filter(r => !r.scoot && Math.hypot(r.x - tgt.x, r.z - tgt.z) < NEAR_R).sort((a, b) => Math.hypot(a.x - tgt.x, a.z - tgt.z) - Math.hypot(b.x - tgt.x, b.z - tgt.z)).slice(0, NEAR_MAX)) near.add(r);
+    for (const [r, o] of NEAR) if (!near.has(r)) { o.obj.removeFromParent(); o.mx.stopAllAction(); NEAR.delete(r); }
+    for (const r of near) { let o = NEAR.get(r);
+      if (!o) { const obj = skClone(KZ.scene); obj.scale.setScalar(NK); const mx = new THREE.AnimationMixer(obj), P = mx.clipAction(KZ.pedal), I = KZ.idle ? mx.clipAction(KZ.idle) : null; P.play(); P.timeScale = 0; if (I) { I.play(); I.setEffectiveWeight(0); }
+        o = { obj, mx, P, I, ph: (((r.cr + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI), w: 1, px: r.x, pz: r.z }; obj.name = 'koloezdach_v2'; G.add(obj); NEAR.set(r, o); }
+      const dist = Math.hypot(r.x - o.px, r.z - o.pz); o.px = r.x; o.pz = r.z; o.ph = (o.ph + dist / (4.398 * NK)) % 1;   // педалите — по изминатото (колелата се въртят точно колкото е пътят)
+      const tw = d > 0 && dist / d > 0.4 ? 1 : 0; o.w += (tw - o.w) * Math.min(1, d * 3); o.P.setEffectiveWeight(o.I ? o.w : 1); if (o.I) o.I.setEffectiveWeight(1 - o.w);
+      o.P.time = o.ph * o.P.getClip().duration; o.mx.update(d);
+      o.obj.position.set(r.x, 0.06, r.z); o.obj.rotation.set(0, r.h, -r.lean, 'YXZ'); }
+    const night = deps.night(); for (const r of riders) if (!near.has(r)) draw(r, night);
     for (const o of Object.values(M)) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; if (o.geometry.attributes.aPants) for (const k of ['aPants', 'aSkin', 'aHair', 'aBeard']) o.geometry.attributes[k].needsUpdate = true; }
   }
-  function clear() { riders.length = 0; if (G) { G.parent && G.parent.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } G = null; M = null; net = null; netP = null; }
+  function clear() { riders.length = 0; for (const o of NEAR.values()) o.mx.stopAllAction(); NEAR.clear(); if (G) { G.parent && G.parent.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } G = null; M = null; net = null; netP = null; }
   return { update, clear, info: () => ({ lanes: net ? net.lanes.length : 0, riders: riders.length, scoot: riders.filter(r => r.scoot).length, arc: riders.filter(r => r.tr && r.tr.arc).length, at: riders.slice(0, 3).map(r => [Math.round(r.x), Math.round(r.z)]) }), riders: () => riders };
 }

@@ -4,11 +4,14 @@
 //  • купчина пачки и рула (money-stacks) — бонусът на директора на масата (1–5 купчини, плъзгат се по масата към него).
 //   const R = await loadMoney(load);  R.cashGeo({ w, h, d }) — центрирана; R.barGeo({ w, h, d }) — основа на y = 0
 //   const b = bonusStacks(R, n, { x, z, y, ry, from }) → { group, update(dt) → true, докато се движи }
+// 💵 nashi_zali (14.12, по подразбиране; ?nashi_zali=0 — Sketchfab): НАШИТЕ — пачка „100 империала“, златно кюлче (по един меш с един материал)
+//   и купчините (assets/nashi/zali/*_web.glb, meshopt — зарежда ги znLoader, не подаденият load)
 import * as THREE from 'three';
+import { znIs, znUrl, znLoader, znDeq } from './zalinashi.js';
 
 const one = (scene) => {   // всички мешове на сцената → една геометрия (позиция, нормали, uv) в координатите на сцената; материалът — на първия
   scene.updateMatrixWorld(true); const parts = []; let mat = null;
-  scene.traverse(m => { if (!m.isMesh) return; const g = m.geometry.clone().applyMatrix4(m.matrixWorld); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); parts.push(g); mat = mat || m.material; });
+  scene.traverse(m => { if (!m.isMesh) return; const g = znDeq(m.geometry.clone()).applyMatrix4(m.matrixWorld); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); parts.push(g); mat = mat || m.material; });
   if (parts.length === 1) return { geo: parts[0], mat };
   let nv = 0; for (const p of parts) nv += p.attributes.position.count; const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = []; let o = 0;
   for (const p of parts) { pos.set(p.attributes.position.array, o * 3); if (p.attributes.normal) nor.set(p.attributes.normal.array, o * 3); if (p.attributes.uv) uv.set(p.attributes.uv.array, o * 2); for (const i of p.index.array) idx.push(i + o); o += p.attributes.position.count; }
@@ -23,7 +26,7 @@ const fitGeo = (geo, { w, h, d }, base) => {
 };
 let P = null;
 export function loadMoney(load) {
-  return P || (P = Promise.all(['money-bundle', 'gold-bar', 'money-stacks'].map(n => load(`assets/heavy/money/${n}.glb`).then(g => g.scene || g).catch(() => null))).then(([cash, gold, stacks]) => {
+  return P || (P = Promise.all(['money-bundle', 'gold-bar', 'money-stacks'].map(n => `assets/heavy/money/${n}.glb`).map(u => (znIs(u) ? znLoader().loadAsync(new URL(znUrl(u), new URL('./', import.meta.url)).href) : load(u)).then(g => g.scene || g).catch(() => null))).then(([cash, gold, stacks]) => {
     const C = cash && one(cash), G = gold && one(gold);
     if (G && G.mat) { G.mat = G.mat.clone(); G.mat.metalness = 1; G.mat.roughness = Math.min(G.mat.roughness ?? 0.3, 0.3); if (!('emissive' in G.mat)) G.mat = new THREE.MeshStandardMaterial({ map: G.mat.map, color: 0xf2c14e, metalness: 1, roughness: 0.25 }); }
     return {

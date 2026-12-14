@@ -10,6 +10,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { feature } from './lab/feature.js';
 import { loadConstruct } from './construct.js';
 import { splitTrees } from './treesplit.js';
+import { nlHas, nlLoad } from './nashilib.js';   // 🏛️ nashi_lib (14.12): небостъргачите, офисите/магазините и къщите на Kenney → нашите (вписани в кутията на свалените)
 
 const TILE = 8, NB = 9, N = NB * 3 + 1, C = (NB - 1) / 2, HQ = [4, 5];
 const tx = i => (i - (N - 1) / 2) * TILE;
@@ -62,7 +63,7 @@ export async function createCity3D(el, { onProgress } = {}) {
 
   // ── модели ──
   const A = {}, loader = new GLTFLoader(), jobs = [];
-  for (const [dir, list] of Object.entries(LIST)) for (const n of list) jobs.push(new Promise(res => loader.load(pnPath(n) || (PAT[n] ? (NOPAT ? `assets/_svaleni/${dir}/${n}.glb` : `assets/nashi/pat/np_pat_${PAT[n]}.glb`) : `assets/${dir}/${n}.glb`), g => { pnFix(n, g); if (PAT[n] && !NOPAT) g.scene.traverse(o => { if (o.isMesh) o.material = patMat(); }); A[n] = g.scene; res(); }, undefined, () => res())));
+  for (const [dir, list] of Object.entries(LIST)) for (const n of list) jobs.push(nlHas(`assets/${dir}/${n}.glb`) ? nlLoad(`assets/${dir}/${n}.glb`).then(g => { A[n] = g.scene; }, e => console.warn('nashi_lib', n, e)) : new Promise(res => loader.load(pnPath(n) || (PAT[n] ? (NOPAT ? `assets/_svaleni/${dir}/${n}.glb` : `assets/nashi/pat/np_pat_${PAT[n]}.glb`) : `assets/${dir}/${n}.glb`), g => { pnFix(n, g); if (PAT[n] && !NOPAT) g.scene.traverse(o => { if (o.isMesh) o.material = patMat(); }); A[n] = g.scene; res(); }, undefined, () => res())));
   const SF = [];   // trees-kenney-off: отделните дървета (височина 1, основа в 0)
   if (TREES_OFF) for (const [f, opt] of [['forest', { trunksOnly: true }], ['pine', {}]]) jobs.push(new Promise(res => loader.load(`assets/heavy/trees/${f}.glb`, g => { SF.push(...splitTrees(g.scene, opt)); res(); }, undefined, () => res())));
   let done = 0; jobs.forEach(j => j.then(() => onProgress && onProgress(++done / jobs.length)));

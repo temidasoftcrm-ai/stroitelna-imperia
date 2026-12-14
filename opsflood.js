@@ -4,6 +4,7 @@
 // Водата: една равнина на височина по нивото (0 → само реката; 100 → 2,3 м над квартала). Дъжд, докато водата расте.
 // Хората чакат по покривите; лодките ги возят до пристана, хеликоптерът ги вдига с въже; спасените стоят на пункта.
 import { openOpsScene, THREE } from './opskit.js';
+import { pnOps } from './prevozninashi.js';   // 🚕🚐🚌🚛 третата вълна (14.12): пикапът, бусът, автобусът, самосвалът — нашите (=0 във флага — старите)
 import { NH_ON, NH_MED, nhFix, nhTick } from './nashiheli.js';   // 🚁 nashi_heli (?nashi_heli=1): хеликоптерът — медицинският, спасителен — с лебедка
 import { Reflector } from 'three/addons/objects/Reflector.js';
 
@@ -19,8 +20,8 @@ export function openOpsFlood(ops, o = {}) {
     ambient: { file: 'flood', vol: m => m.out ? 0.12 : Math.min(0.8, 0.25 + m.level / 160) },   // шумът на водата — по-силен с нивото
     cars: {
       med: [{ model: CARS + 'amb-eu.glb', kind: 'ambulance', len: 7.2, y: NB, path: [[-90, -30], [EVAC[0] + 4, -30]] }],
-      power: [{ model: CARS + 'car-hilux.glb', kind: 'utility', len: 5.6, y: NB, path: [[-90, -30.5], [EVAC[0] - 6, -30.5]] }, { model: 'assets/heavy/gear/dump.glb', len: 8, path: [[90, 27], [SUB[0] + 4, 27], [SUB[0] + 4, 25]], delay: 0.03 }],
-      sand: [{ model: CARS + 'car-truck.glb', len: 7, path: [[90, 27], [SUB[0] - 6, 27]] }, { model: CARS + 'car-truck.glb', len: 7, path: [[90, 26.5], [6, 26.5], [6, 15]], delay: 0.03 }],
+      power: [{ model: pnOps(CARS + 'car-hilux.glb'), kind: 'utility', len: 5.6, y: NB, path: [[-90, -30.5], [EVAC[0] - 6, -30.5]] }, { model: pnOps('assets/heavy/gear/dump.glb'), len: 8, path: [[90, 27], [SUB[0] + 4, 27], [SUB[0] + 4, 25]], delay: 0.03 }],
+      sand: [{ model: pnOps(CARS + 'car-truck.glb'), len: 7, path: [[90, 27], [SUB[0] - 6, 27]] }, { model: pnOps(CARS + 'car-truck.glb'), len: 7, path: [[90, 26.5], [6, 26.5], [6, 15]], delay: 0.03 }],
     },
     labelAt: (k, m) => k === 'boat' ? boatLb : k === 'heli' ? heliLb : null,
     build,

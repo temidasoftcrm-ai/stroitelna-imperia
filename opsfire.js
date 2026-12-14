@@ -5,6 +5,7 @@
 // Пожарните коли спират пред блока, пожарникарите гасят с водни струи; хеликоптерът хвърля вода отгоре;
 // полицията затваря улицата (коли на двата края, лента) и изтегля зяпачите зад лентата.
 import { openOpsScene, THREE } from './opskit.js';
+import { hn2Prop } from './horanashi2.js';   // 🧯 nashi_hora2: нашите пожарникари — с маркуча (клипът gasi_markuch)
 import { NH_ON, NH_MED, nhFix, nhTick } from './nashiheli.js';   // 🚁 nashi_heli (?nashi_heli=1): хеликоптерът — медицинският, спасителен
 
 const BLK = ['brick', 'dbrick', 'richmond', 'soviet'].map(k => `assets/heavy/blocks/${k}.glb`), OPP = ['modoffice', 'jade'].map(k => `assets/heavy/blocks/${k}.glb`);
@@ -94,7 +95,7 @@ function build(K) {
         ladder.position.copy(from); ladder.lookAt(to); ladder.rotateX(Math.PI / 2); rails.forEach(r => { r.scale.y = L; r.position.y = L / 2; }); rungs.forEach((r, k) => { r.visible = k * 0.5 < L; }); basket.position.y = L; } else ladderLen = 0;
       // 🚒 пожарникарите и водните струи
       const fOn = m.teams.fire.st === 'onsite';
-      if (fOn && crew.length < 6) { const P = person(K.ff() || P0[0]); const k = crew.length, tx = [-24, 8, 22][k >> 1] + (k % 2 ? 2 : -2); P.at(tx, FRONT + 3.2 + (k % 2), Math.PI, 0.15); P.anim('Idle'); crew.push(P); }
+      if (fOn && crew.length < 6) { const P = person(K.ff() || P0[0]); const k = crew.length, tx = [-24, 8, 22][k >> 1] + (k % 2 ? 2 : -2); P.at(tx, FRONT + 3.2 + (k % 2), Math.PI, 0.15); P.anim(P.src.nashi && P.src.clips.Gasi && hn2Prop(P.body, 'markuch') ? 'Gasi' : 'Idle'); crew.push(P); }
       if (!fOn) while (crew.length) drop(crew.pop());
       const D = m.dec || {}, shield = D.tactic === 'shield', weak = m.weakTill > m.t || (m.event && m.event.id === 'hydrant');
       for (const J of jets) J.mesh.scale.setScalar(weak ? 0.55 : 1);

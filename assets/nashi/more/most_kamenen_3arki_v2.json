@@ -1,0 +1,217 @@
+{
+ "ime": "most_kamenen_3arki_v2",
+ "nazvanie": "Каменен мост с 3 арки (модул 56 м) v2",
+ "status": "ТОП ★ чата 14.12.2026 — ЗАКЛЮЧЕН, в библиотеката",
+ "data": "2026-12-14",
+ "versia": 2,
+ "v1": "/home/dimiter/Documents/Games/shared/dekor_gradski/mostove/most_kamenen_3arki/most_kamenen_3arki.json",
+ "zamenya": "heavy/bridge/stone.glb (Stone Bridge 3arch, Sketchfab CC-BY, 3,5 хил. △)",
+ "generator": "~/Documents/Games/shared/dekor_gradski/mostove/mostove_v2.py most_kamenen_3arki",
+ "tekstury": "наши процедурни (tekstury_v2.py): атлас 512×512 цвят (JPEG в GLB) + 512×512 нормали; ленти: zidaria, beton, asfalt, trotoar, stomana, blok",
+ "osi": "glTF: Y нагоре, метри; ДЪЛЖИНАТА по Z (центрирано, z = 0 е средата), X — напречно; y = 0 — дъното/водата (долу на опорите, както v1); основите (osnov*) слизат до y = −3; platno_y — горната настилка на пътя",
+ "min": [
+  -10.566,
+  -3.0,
+  -44.272
+ ],
+ "max": [
+  10.566,
+  18.32,
+  44.272
+ ],
+ "razmer_m_shir_vis_dalzh": [
+  21.13,
+  21.32,
+  88.54
+ ],
+ "bbox_bez_ustoi_i_osnovi": {
+  "min": [
+   -8.4,
+   0.0,
+   -28.0
+  ],
+  "max": [
+   8.4,
+   18.32,
+   28.0
+  ],
+  "razmer_m_shir_vis_dalzh": [
+   16.8,
+   18.32,
+   56.0
+  ]
+ },
+ "deck_ot_dunoto_na_bbox": 15.0,
+ "deck_ot_dunoto_bez_osnovi": 12.0,
+ "merki": {
+  "dalzhina": 56.0,
+  "shirina_platno": 12.0,
+  "shirina_s_korniza": 12.8,
+  "shirina_s_vodorezi": 16.8,
+  "platno_y": 12.0,
+  "platno_shirina_asfalt": 7.2,
+  "trotoari": "2 × 2,2 м (+0,15 м бордюр)",
+  "parapet_gore_y": 13.15,
+  "arki": {
+   "broi": 3,
+   "otvor": 14.667,
+   "radius": 7.333,
+   "petа_y": 3.3,
+   "kluch_vatre_y": 10.633
+  },
+  "opori": {
+   "shirina": 4.0,
+   "krai": "по половин опора (2 м) в двата края → два модула един до друг дават пълна опора 4 м"
+  },
+  "osnovi_do_y": -3.0,
+  "ustoi": {
+   "dalzhina": 6.0,
+   "krila_dalzhina": 15.5,
+   "krila": "от челото на устоя назад в брега, разтворени 3,5 м навън; горе от y = 11.9 до 10.5 — на бряг с наклон 1 : 1…1 : 2 краят е в насипа",
+   "izlizat_po_z": 16.0,
+   "vazli": [
+    "ustoi_z_minus",
+    "ustoi_z_plus",
+    "osnova_ustoi_z_minus",
+    "osnova_ustoi_z_plus"
+   ]
+  }
+ },
+ "tri_lod0": 15340,
+ "tri_lod1": 4388,
+ "tri_lod2": 2070,
+ "obekti": [
+  "drenazh",
+  "fugi",
+  "klinove",
+  "korniz",
+  "lampi",
+  "opori",
+  "osnova_opori",
+  "osnova_ustoi_z_minus",
+  "osnova_ustoi_z_plus",
+  "parapet",
+  "platno",
+  "telo",
+  "ustoi_z_minus",
+  "ustoi_z_plus"
+ ],
+ "obekti_lod2": [
+  "klinove",
+  "korniz",
+  "lampi",
+  "opori",
+  "osnova_opori",
+  "osnova_ustoi_z_minus",
+  "osnova_ustoi_z_plus",
+  "parapet",
+  "platno",
+  "telo",
+  "ustoi_z_minus",
+  "ustoi_z_plus"
+ ],
+ "materiali": [
+  "asfalt_marki",
+  "beton",
+  "kamak",
+  "kamak_blok",
+  "kamak_svetal",
+  "lampa_svetlina",
+  "metal_cheren",
+  "tamno",
+  "trotoar"
+ ],
+ "vazli_za_koda": {
+  "skrii_v_sredata": "ustoi_z_minus / ustoi_z_plus (+ osnova_ustoi_*) — само първият/последният модул ги показва",
+  "visochina": "osnov* — началото е на y = 0, геометрията е само под 0 → scale.y = (дълбочина / 3)",
+  "bbox": "за L/W/DECK ползвай bbox_bez_ustoi_i_osnovi (= размерите на v1)"
+ },
+ "proverki": {
+  "lod0": {
+   "visyashti_vrahove": 0,
+   "visyashti_rebra": 0,
+   "otvoreni_rebra": 0,
+   "ostrovi": 1043,
+   "ostrovi_naobratno": 0,
+   "tri": 15340,
+   "osnovi_nad_0": 0,
+   "ok": true,
+   "nulev_obem": 0
+  },
+  "lod1": {
+   "visyashti_vrahove": 0,
+   "visyashti_rebra": 0,
+   "otvoreni_rebra": 0,
+   "ostrovi": 177,
+   "ostrovi_naobratno": 0,
+   "tri": 4388,
+   "osnovi_nad_0": 0,
+   "ok": true,
+   "nulev_obem": 0
+  },
+  "lod2": {
+   "visyashti_vrahove": 0,
+   "visyashti_rebra": 0,
+   "otvoreni_rebra": 0,
+   "ostrovi": 99,
+   "ostrovi_naobratno": 0,
+   "tri": 2070,
+   "osnovi_nad_0": 0,
+   "ok": true,
+   "nulev_obem": 0
+  }
+ },
+ "glb": "/home/dimiter/Documents/Games/shared/dekor_gradski/mostove/most_kamenen_3arki/most_kamenen_3arki_v2.glb",
+ "glb_lod1": "/home/dimiter/Documents/Games/shared/dekor_gradski/mostove/most_kamenen_3arki/most_kamenen_3arki_v2_lod1.glb",
+ "glb_lod2": "/home/dimiter/Documents/Games/shared/dekor_gradski/mostove/most_kamenen_3arki/most_kamenen_3arki_v2_lod2.glb",
+ "glb_web": "/home/dimiter/Documents/Games/shared/dekor_gradski/mostove/most_kamenen_3arki/most_kamenen_3arki_v2_web.glb (EXT_meshopt_compression → MeshoptDecoder)",
+ "proverka_glb": {
+  "validate_lod1": 0,
+  "validate_lod2": 0,
+  "validate_web": 0,
+  "validate_lod0": 0,
+  "meshopt": true,
+  "imena_savpadat": true,
+  "vazli_v1_zapazeni": true,
+  "novi_vazli": [
+   "drenazh",
+   "fugi",
+   "osnova_opori",
+   "osnova_ustoi_z_minus",
+   "osnova_ustoi_z_plus",
+   "ustoi_z_minus",
+   "ustoi_z_plus"
+  ],
+  "teksturi": [
+   [
+    "atlas_v2_normal",
+    "image/jpeg"
+   ],
+   [
+    "atlas_v2_boja",
+    "image/jpeg"
+   ]
+  ],
+  "double_sided": false,
+  "tri_glb_lod0": 15340,
+  "tri_glb_lod1": 4388,
+  "tri_glb_lod2": 2070,
+  "ok": true
+ },
+ "kb_lod0": 1094,
+ "kb_lod1": 357,
+ "kb_lod2": 213,
+ "web_kb": 368,
+ "v1_sravnenie": {
+  "tri_lod0": 3384,
+  "tri_lod1": 1432,
+  "tri_lod2": 872,
+  "web_kb": 44,
+  "razmer": [
+   16.8,
+   17.88,
+   56.0
+  ]
+ },
+ "kolazh": "/home/dimiter/Documents/Games/shared/dekor_gradski/mostove/most_kamenen_3arki/most_kamenen_3arki_v2_kolazh.jpg"
+}

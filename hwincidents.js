@@ -295,7 +295,7 @@ export function createHwIncidents(T) {
       if (SL.AMB && !I.AMB && tc > 2) I.AMB = spawn('ambulance', SL.AMB);
       if (SL.FIRE && !I.FIRE && tc > 1) I.FIRE = spawn('fire', SL.FIRE);
       if (I.AMB && parked(I.AMB)) { if (!I.medics.length) for (const p of I.drivers.slice(0, 2)) for (const k of [-1, 1]) put('medic', 'idle', (p.position.x - I.X0) * D + k * 1.1, p.position.z + D * 0.6 * (ab ? 1 : -0.3), (p.position.x - I.X0) * D, p.position.z, I.medics); if (t - I.AMB.R.tPark > 22) { leave(I.AMB); drop(I.medics); } }
-      if (I.FIRE && parked(I.FIRE)) { if (!I.ffs.length && K2) { const zc = laneZ(D, RIGHT); for (const [s, z] of [[-7, zc - D * 1.4], [I.WL + 2.8, zc + D * 0.5]]) { const p = put('ff', 'idle', s, z, I.WL / 2, I.wreck[0].z, I.ffs); if (p) I.hoses.push({ p, s: K2.stream(I.G) }); } }
+      if (I.FIRE && parked(I.FIRE)) { if (!I.ffs.length && K2) { const zc = laneZ(D, RIGHT); for (const [s, z] of [[-7, zc - D * 1.4], [I.WL + 2.8, zc + D * 0.5]]) { const p = put('ff', 'idle', s, z, I.WL / 2, I.wreck[0].z, I.ffs); if (p) { if (K2.hose) K2.hose(p); I.hoses.push({ p, s: K2.stream(I.G) }); }   /* 🧯 nashi_hora2: нашите — с маркуча */ } }
         if (t - I.FIRE.R.tPark > 3) I.hose = true; if (I.hose && I.fire <= 0 && (I.fireOut ??= t) && t - I.fireOut > 10) { leave(I.FIRE); drop(I.ffs); for (const H of I.hoses) H.s.update(0, false); I.hoses = []; } }
       const towOk = ty === 'rear' ? tc > 12 : ty === 'truck' ? tc > 3 : ty === 'fire' ? I.hose && I.fire < 0.3 : false;
       if (SL.TOW && !I.TOW && towOk && K2) { if (I.noTow ??= !K2.tow()) { I.TOW = { R: { ph: 'leave', kind: 'tow' } }; unfreeze(I.wreck[0]); } else I.TOW = spawn('tow', SL.TOW, { big: I.big }); }   // без модел на пътната помощ — колата тръгва сама

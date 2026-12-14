@@ -11,6 +11,7 @@ import { npLoadUrl } from './policianashi.js';   // 🚓 nashi_policia (по п�
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { KINDS } from './opskinds.js';
+import { HN2_ON, hn2Uniform, hn2Sapper } from './horanashi2.js';   // 👷 nashi_hora2 (ТОП 14.12, по подразбиране; ?nashi_hora2=0 — старите Mixamo): полицаят и пожарникарят — нашите (nashi → като минувачите)
 import { HN_ON, hnPeds, hnClip } from './horanashi.js';   // 🚶 nashi_hora (?nashi_hora=1): нашите минувачи; полицаят/пожарникарят — със своите Mixamo клипове
 import { feature } from './lab/feature.js';
 import { flameSprite, flameSize } from './fireflip.js';   // истинските пламъци (Блендър) — Лабораторията → fire-real
@@ -74,10 +75,10 @@ export function openOpsScene(ops, o, cfg) {
   const place = (path, opt, cb) => load(path).then(g => { if (!g || shut) return null; const v = fitTo(g.scene.clone(true), opt); shadows(v); cb && cb(v); return v; });
 
   // ---- хора: минувачи (свои клипове), полицай и пожарникар (Mixamo — само завъртанията от клиповете на минувачите, повдигнати от таза)
-  let pedSrc = [], copSrc = null, ffSrc = null, rigAn = null; const clips = {}, people = [];
+  let pedSrc = [], copSrc = null, ffSrc = null, sapSrc = null, rigAn = null; const clips = {}, people = [];
   const rotCache = new Map(), rotOnly = c => rotCache.get(c) || (rotCache.set(c, new THREE.AnimationClip(c.name, c.duration, c.tracks.filter(t => /\.quaternion$/.test(t.name)))), rotCache.get(c));
   function person(src, opt = {}) {
-    const rig = src === copSrc || src === ffSrc, body = cloneSkinned(src.scene), p = rig ? new THREE.Group() : body; if (rig) { body.position.y = 0.98; p.add(body); }
+    const rig = (src === copSrc || src === ffSrc) && !src.nashi /* 👷 nashi_hora2: нашите — без COP_HIP/rotOnly */, body = cloneSkinned(src.scene), p = rig ? new THREE.Group() : body; if (rig) { body.position.y = 0.98; p.add(body); }
     p.scale.setScalar((rig ? 0.97 : src.k) * (0.95 + Math.random() * 0.1));
     p.traverse(q => { if (!q.isMesh) return; q.castShadow = true; q.frustumCulled = false; if (opt.tint && !src.nashi) { q.material = own(q.material.clone()); q.material.color.lerp(new THREE.Color(opt.tint), 0.6); } });
     scene.add(p); const mixer = new THREE.AnimationMixer(body), acts = {}, anims = src.animations.length && !rig ? src.animations : (rigAn ? rigAn.animations : pedSrc[0] ? pedSrc[0].animations : []);   /* 🚶 nashi_hora: ригът (Mixamo) — Ped_Walk/Ped_Idle от стария ped-adam (само клиповете) */
@@ -88,11 +89,12 @@ export function openOpsScene(ops, o, cfg) {
   }
   function drop(P) { scene.remove(P.p); P.mixer.stopAllAction(); P.mixer.uncacheRoot(P.body); const i = people.indexOf(P); if (i >= 0) people.splice(i, 1); }
   const walkTo = (P, x, z, sp, dt) => { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); if (d < 0.3) return true; const s0 = Math.min(d, sp * dt); P.at(P.x + dx / d * s0, P.z + dz / d * s0, Math.atan2(dx, dz), P.y); return false; };
-  const pedsReady = Promise.all([...(HN_ON ? [hnPeds().then(hnShare), load(PEDS[0])] : PEDS.map(load)), load(ANIMS), load(COP), load(FF), load('assets/heavy/directors/clips.glb')]).then(gs => {
+  const pedsReady = Promise.all([...(HN_ON ? [hnPeds().then(hnShare), load(PEDS[0])] : PEDS.map(load)), load(ANIMS), HN2_ON ? hn2Uniform('cop').then(g => (hnShare([g]), g)).catch(() => load(COP)) : load(COP), HN2_ON ? hn2Uniform('ff').then(g => (hnShare([g]), g)).catch(() => load(FF)) : load(FF), load('assets/heavy/directors/clips.glb')]).then(gs => {
     if (shut) return; const dc = gs.pop(); if (dc) for (const c of dc.animations) if (/^Sit_/.test(c.name)) clips[c.name] = c;   /* седнали пози (Mixamo, от директорите) */ ffSrc = gs.pop(); copSrc = gs.pop(); const an = gs.pop(); if (an) for (const c of an.animations) clips[c.name] = c;
     pedSrc = (HN_ON ? (rigAn = gs[1], gs[0] || []) : gs.filter(Boolean)).map(g => { if (!g.k) { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene, true); g.k = 1.8 / ((b.max.y - b.min.y) || 1); } return g; });   // 🚶 nashi_hora: g.k — по ръста на аватара
   });
 
+  if (HN2_ON) hn2Sapper().then(g => { if (!shut) sapSrc = g; }).catch(e => console.warn('nashi_hora2 сапьор', e && e.message));   // 🦺 сапьорът (opsrebuild.js — вместо пожарникарите)
   // ---- огън и дим (спрайтове), водни струи
   const flameT = ctex(64, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h * 0.7, 2, w / 2, h * 0.6, h * 0.5); r.addColorStop(0, 'rgba(255,240,180,1)'); r.addColorStop(0.35, 'rgba(255,150,40,.9)'); r.addColorStop(0.75, 'rgba(220,60,10,.35)'); r.addColorStop(1, 'rgba(120,20,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
   const flameM = own(new THREE.SpriteMaterial({ map: flameT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -192,7 +194,7 @@ export function openOpsScene(ops, o, cfg) {
   }
 
   // ---- кадърът
-  const kit = { THREE, scene, cam, ctl, sun, hemi, sky, el, own, ctex, mat, plane, box, place, load, fitTo, shadows, person, drop, walkTo, people, peds: () => pedSrc, cop: () => copSrc, ff: () => ffSrc, pedsReady, fire, puff, spray, stream, curtain, B, shut: () => shut };
+  const kit = { THREE, scene, cam, ctl, sun, hemi, sky, el, own, ctex, mat, plane, box, place, load, fitTo, shadows, person, drop, walkTo, people, peds: () => pedSrc, cop: () => copSrc, ff: () => ffSrc, sap: () => sapSrc, pedsReady, fire, puff, spray, stream, curtain, B, shut: () => shut };
   const S1 = cfg.build(kit);
   let speed = 1, raf = 0; const spB = el.querySelector('[data-sp]'); spB.onclick = () => { speed = speed === 1 ? 3 : speed === 3 ? 6 : 1; spB.textContent = `⏩ ×${speed}`; };
   const clock = new THREE.Clock();

@@ -14,6 +14,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { flameSprite } from './fireflip.js';
 import { createFire2, obbOf, scorch2, ladderRig, outside, nearPt } from './firefx2.js';   // 🔥 fire-real2: пламъците по прозорците и покрива, димът, отблясъкът, стълбата и струята
 import { feature } from './lab/feature.js';
+import { D5, D5_RUIN } from './dekor5nashi.js';   // 🗿 nashi_dekor5 (?nashi_dekor5=0 — свалените)
 const NOTHRASH = feature('fire-nothrash'), FAIR = feature('fire-fair');   // fire-fair — вж. offer()
 import { spinWheels } from './wheelspin.js';   // 🚒 fire-titan / fire-cyber: колелата на пожарните от Blender (wheel_*)
 import { t as tr } from './i18n.js';   // 🌐 lang-en: надписите на платното (f9, част C)
@@ -25,7 +26,7 @@ const fmt = n => Math.round(n).toLocaleString('bg-BG');
 const BIG = feature('fire-big'), FIRE_LIT = new THREE.Color(0x8a4a1c);   // задача #11 — по-големи пожари (по-долу: buildBig / updBig); цветът на дима, осветен отдолу
 // 0% — изгорялата сграда се сменя с руина (Sketchfab, CC BY — assets/heavy/burned/CREDITS.txt): висока → тухлената, ниска → дървената, малка къща → скелетът;
 // при разчистването руината става скелет и се снишава, после новата сграда расте под скелето
-const RUIN = { tower: 'assets/heavy/burned/burned-tower.glb', wood: 'assets/heavy/burned/burned-wood.glb', frame: 'assets/heavy/burned/burned-frame.glb' }, ruinCache = {};
+const RUIN = D5 ? D5_RUIN : { tower: 'assets/heavy/burned/burned-tower.glb', wood: 'assets/heavy/burned/burned-wood.glb', frame: 'assets/heavy/burned/burned-frame.glb' }, ruinCache = {};   // 🗿 nashi_dekor5: нашите изгорели v2 (сажди в цветовете по върховете)
 export const loadRuin = k => ruinCache[k] = ruinCache[k] || new GLTFLoader().loadAsync(RUIN[k]).then(g => { g.scene.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); return g.scene; }).catch(() => null);
 export const ruinKind = W => W.h >= 12 ? 'tower' : W.wid < 9 && W.half < 9 ? 'frame' : 'wood';
 // 🏚️ fire-ruins: руини и от градските пожари (ruin), опожарена земя около руината, дим само първия ден, после градът разчиства и строи наново (auto)

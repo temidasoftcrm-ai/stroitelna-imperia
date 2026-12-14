@@ -4,6 +4,8 @@
 // дупки и развалини, докато не са ремонтирани; скеле и кран, докато се ремонтират), болница, подстанция, спирка. Сапьорите
 // проверяват дворовете (червено-бялата лента изчезва), автобусите връщат хората, нощем прозорците светят, когато има парно.
 import { openOpsScene, THREE } from './opskit.js';
+import { hn2Prop, hn2Hammer } from './horanashi2.js';   // 🦺 nashi_hora2: сапьорите и строителите — нашият сапьор (K.sap(), оранжев; лопата / количка)
+import { pnOps } from './prevozninashi.js';   // 🚕🚐🚌🚛 третата вълна (14.12): пикапът, бусът, автобусът, самосвалът — нашите (=0 във флага — старите)
 
 const CARS = 'assets/heavy/cars/', RIVER_Z = -30, BR_X = 20, ROAD_Z = 34;
 const BLOCKS = [[-60, 6, 'soviet'], [-34, 6, 'soviet'], [-8, 6, 'soviet'], [46, 6, 'soviet'], [72, 6, 'soviet'], [-60, 62, 'soviet'], [-34, 62, 'soviet'], [46, 62, 'soviet']];
@@ -13,12 +15,12 @@ export function openOpsRebuild(ops, o = {}) {
     title: 'възстановяване на района', sky: 0xb9c3cc, cam: [-40, 70, 130], target: [0, 4, 20], bounds: [-120, 120, -90, 100], maxDist: 200, minY: 10,
     sirens: { med: 'siren-ambulance' },
     cars: {
-      sapper: [{ model: 'assets/heavy/vans/van-transit.glb', len: 5.2, path: [[-220, ROAD_Z], [-46, ROAD_Z], [-46, ROAD_Z - 8]] }],
-      power: [{ model: CARS + 'car-hilux.glb', kind: 'utility', len: 5.6, path: [[220, ROAD_Z], [SUB[0] - 10, ROAD_Z], [SUB[0] - 10, SUB[1] - 10]] }],
-      build: [{ model: 'assets/heavy/gear/dump.glb', len: 7, path: [[-220, ROAD_Z + 3], [-20, ROAD_Z + 3]] }, { model: CARS + 'car-truck.glb', len: 7, path: [[220, ROAD_Z + 3], [60, ROAD_Z + 3]], delay: 0.03 }],
+      sapper: [{ model: pnOps('assets/heavy/vans/van-transit.glb'), len: 5.2, path: [[-220, ROAD_Z], [-46, ROAD_Z], [-46, ROAD_Z - 8]] }],
+      power: [{ model: pnOps(CARS + 'car-hilux.glb'), kind: 'utility', len: 5.6, path: [[220, ROAD_Z], [SUB[0] - 10, ROAD_Z], [SUB[0] - 10, SUB[1] - 10]] }],
+      build: [{ model: pnOps('assets/heavy/gear/dump.glb'), len: 7, path: [[-220, ROAD_Z + 3], [-20, ROAD_Z + 3]] }, { model: pnOps(CARS + 'car-truck.glb'), len: 7, path: [[220, ROAD_Z + 3], [60, ROAD_Z + 3]], delay: 0.03 }],
       med: [{ model: CARS + 'amb-eu.glb', kind: 'ambulance', len: 7.2, path: [[-220, ROAD_Z], [HOSP[0] + 10, ROAD_Z], [HOSP[0] + 10, HOSP[1] - 12]] }],
-      bridge: [{ model: CARS + 'car-truck.glb', len: 7, path: [[220, ROAD_Z - 3], [BR_X + 10, ROAD_Z - 3], [BR_X + 10, RIVER_Z + 20]] }],
-      bus: [{ model: CARS + 'bus-citaro.glb', len: 11.5, path: [[-220, ROAD_Z + 3], [STOP[0], ROAD_Z + 3]] }],
+      bridge: [{ model: pnOps(CARS + 'car-truck.glb'), len: 7, path: [[220, ROAD_Z - 3], [BR_X + 10, ROAD_Z - 3], [BR_X + 10, RIVER_Z + 20]] }],
+      bus: [{ model: pnOps(CARS + 'bus-citaro.glb'), len: 11.5, path: [[-220, ROAD_Z + 3], [STOP[0], ROAD_Z + 3]] }],
     },
     build,
   });
@@ -90,9 +92,9 @@ function build(K) {
       lampM.emissiveIntensity = m.power > 50 ? 1.2 : 0; subLight.intensity = m.power > 50 ? 4 + Math.sin(tt * 9) * 0.5 : 0;
       // сапьорите и лентите
       tapes.forEach((t, i) => { t.visible = m.safe < (i + 1) * 100 / tapes.length; });
-      const sw = on('sapper') && m.safe < 100 ? 4 : 0; while (P0.length && sappers.length < sw) { const P = person(K.ff() || P0[0], { tint: 0x4b6b3a }); const B0 = BLOCKS[sappers.length * 2 % BLOCKS.length]; P.at(B0[0], B0[1] > 30 ? B0[1] - 16 : B0[1] + 16, 0, 0); P.anim('Walk'); P.home = [P.x, P.z]; sappers.push(P); }
+      const sw = on('sapper') && m.safe < 100 ? 4 : 0; while (P0.length && sappers.length < sw) { const P = person(K.sap() || K.ff() || P0[0], { tint: 0x4b6b3a }); const B0 = BLOCKS[sappers.length * 2 % BLOCKS.length]; P.at(B0[0], B0[1] > 30 ? B0[1] - 16 : B0[1] + 16, 0, 0); P.dig = P.src.nashi2 === 'sapper' && sappers.length % 2 === 1 && !!hn2Prop(P.body, 'lopata'); if (P.src.nashi2 === 'sapper' && !P.dig) hn2Prop(P.body, 'kolichka'); P.anim(P.dig ? 'Kopae' : P.src.nashi2 === 'sapper' ? 'Buta' : 'Walk'); P.home = [P.x, P.z]; sappers.push(P); }
       while (sappers.length > sw) drop(sappers.pop());
-      for (const [i, P] of sappers.entries()) { const a = tt * 0.35 + i; walkTo(P, P.home[0] + Math.cos(a) * 9, P.home[1] + Math.sin(a * 1.3) * 3, 0.9, dt); }
+      for (const [i, P] of sappers.entries()) { if (P.dig) continue; const a = tt * 0.35 + i; walkTo(P, P.home[0] + Math.cos(a) * 9, P.home[1] + Math.sin(a * 1.3) * 3, 0.9, dt); }
       flag.visible = !!(m.event && m.event.id === 'uxo');
       // жителите (до 30): от спирката към блоковете, остават пред входовете
       const want = Math.min(30, Math.round(m.home / 20));
@@ -100,7 +102,7 @@ function build(K) {
       while (residents.length > want) drop(residents.pop());
       for (const P of residents) if (P.goal && walkTo(P, P.goal[0], P.goal[1], 1.4, dt)) { P.goal = null; P.anim(rnd() < 0.5 ? 'Idle' : 'Talk_General'); }
       // строителите на скелето
-      const ww = on('build') ? 5 : 0; while (P0.length && workers.length < ww) { const P = person(K.ff() || P0[0], { tint: 0xf9a825 }); workers.push(P); P.anim('Idle'); } while (workers.length > ww) drop(workers.pop());
+      const ww = on('build') ? 5 : 0; while (P0.length && workers.length < ww) { const P = person(K.sap() || K.ff() || P0[0], { tint: 0xf9a825 }); workers.push(P); if (P.src.nashi2 === 'sapper') hn2Hammer(P.body); P.anim(P.src.nashi2 === 'sapper' ? 'Work' : 'Idle'); } while (workers.length > ww) drop(workers.pop());
       { const B0 = blocks[Math.min(blocks.length - 1, cur)]; workers.forEach((P, k) => { const fz = B0.z > 30 ? B0.z - 11 : B0.z + 11; P.at(B0.x - 7 + k * 3.5, fz, B0.z > 30 ? Math.PI : 0, 0); }); }
       // зимата: след ден 3 — сняг и побеляване; отоплителни пунктове при „печки“
       const winter = Math.min(1, Math.max(0, (m.t - 2.6) / 0.8)); snow.visible = winter > 0.05; if (snow.visible) { const p = snowG.attributes.position; for (let i = 0; i < SN; i++) { let y = p.getY(i) - dt * 4; if (y < 0) y = 60; p.setY(i, y); } p.needsUpdate = true; }

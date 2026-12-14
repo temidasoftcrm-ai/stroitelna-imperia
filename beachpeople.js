@@ -11,8 +11,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { HN2_ON, HN2_BASE, HN2_BEACH, HN2_BEACH_V, hn2Loader, hn2Float } from './horanashi2.js';   // 👷 nashi_hora2 (ТОП 14.12, по подразбиране; ?nashi_hora2=0 — старите Meshy): нашите плажни хора — същите ключове, други файлове
 
 const BASE = 'assets/heavy/beach/';
+const URL_OF = n => HN2_ON && HN2_BEACH[n] ? HN2_BASE + 'plazh/' + HN2_BEACH[n] + '.glb' : BASE + n + '.glb';   // 👷 nashi_hora2: хората — нашите (meshopt); чадърите — старите
 const STATIC = ['beach_lie_w1', 'beach_lie_m1', 'beach_sit', 'beach_kneel', 'beach_swim', 'beach_umbrella', 'beach_umbrella2'];
 const WALK = [['beach_walk_m1', 'walking', 'standing_idle'], ['beach_walk_w2', 'female_walk', 'happy_idle']];
 const FAR = 700, TOWEL_COLS = [0xd94a4a, 0x2f7fd8, 0xf2c230, 0x3aa86b, 0xe887b5, 0xf4f4f4, 0xff8a3a];
@@ -20,13 +22,13 @@ const rnd = s => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 
 export function createBeachPeople(deps) {
   let M = null, loading = null, built = null;
-  const load = () => loading || (loading = Promise.all([...STATIC, ...WALK.map(w => w[0])].map(n => new GLTFLoader().loadAsync(BASE + n + '.glb').then(g => [n, g]).catch(e => { console.warn('beach-people', n, e); return [n, null]; })))
+  const load = () => loading || (loading = Promise.all([...STATIC, ...WALK.map(w => w[0])].map(n => (HN2_ON ? hn2Loader() : new GLTFLoader()).loadAsync(URL_OF(n)).then(g => [n, g]).catch(e => { console.warn('beach-people', n, e); return [n, null]; })))
     .then(arr => { M = Object.fromEntries(arr); }));
 
   // мрежата и материалът на статичен модел + кутията (за полагането)
   function proto(n) {
     const g = M[n]; if (!g) return null; let mesh = null; g.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) return null;
-    g.scene.updateMatrixWorld(true); const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld); geo.computeBoundingBox();
+    g.scene.updateMatrixWorld(true); const geo = (HN2_ON ? hn2Float(mesh.geometry.clone()) : mesh.geometry.clone()).applyMatrix4(mesh.matrixWorld); geo.computeBoundingBox();
     const mt = mesh.material; mt.metalness = 0; mt.roughness = 0.75;
     return { geo, mat: mt, bb: geo.boundingBox };
   }
@@ -114,7 +116,7 @@ export function createBeachPeople(deps) {
       const o = cloneSkinned(src.scene); o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } }); g.add(o);
       const clips = Object.fromEntries(src.animations.map(c => [c.name, c])), walk = stripRoot(clips[W[1]]), idle = clips[W[2]];
       const mixer = new THREE.AnimationMixer(o), aw = mixer.clipAction(walk.clip), ai = idle ? mixer.clipAction(idle) : null; aw.play();
-      walkers.push({ o, mixer, aw, ai, speed: walk.speed, xa, xb: Math.min(b.x1, xa + 40 + r() * 40), s: r(), dir: r() < 0.5 ? 1 : -1, pause: 0, inner: 1.4 + r() * 0.8 });
+      walkers.push({ o, mixer, aw, ai, speed: HN2_ON && HN2_BEACH[W[0]] ? HN2_BEACH_V : walk.speed, xa, xb: Math.min(b.x1, xa + 40 + r() * 40), s: r(), dir: r() < 0.5 ? 1 : -1, pause: 0, inner: 1.4 + r() * 0.8 });
     }
     deps.parent.add(g);
     return { g, walkers, center: shore((b.x0 + b.x1) / 2) };

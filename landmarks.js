@@ -9,7 +9,9 @@ import { prepNightFloors } from './nightfloors.js';
 import { empireNight, CHRYSLER } from './empirenight.js';   // 🌃 empire-night3, chrysler-night3
 import { lmNight } from './lmnight.js';   // 🌃 lm-night-*: процедурната нощ (Токийската кула, Скайтри…)
 import { feature } from './lab/feature.js';
-import { NNY, NNY_LM, nnyGlbLm, nnyLoad, nnyNight, nnyPrep } from './nashiny.js';   // 🗽 nashi_ny (?nashi_ny=1): още наши уникални — отделен речник NNY_LM (LM_MAP не се пипа)
+import { NNY, NNY_LM, nnyGlbLm, nnyLoad, nnyNight, nnyPrep } from './nashiny.js';
+import { NLM3, NLM3_LM, nlm3GlbLm, nlm3LvHas, nlm3LvHotel, nlm3NightPart } from './nashilm3.js';   // 🏛️ nashi_lm3 (по подразбиране; ?nashi_lm3=0 — старите): НЙ, Вегас, Азия, Европа, Чикаго
+import { NLM2, NLM2_LM, nlm2GlbLm, nlm2Load } from './nashilm2.js';   // 🏛️ nashi_lm2 (по подразбиране; ?nashi_lm2=0 — старите): Уестминстър + Биг Бен, Сюлеймание, Кулата на девойката, Хайдарпаша, МГУ   // 🗽 nashi_ny (?nashi_ny=1): още наши уникални — отделен речник NNY_LM (LM_MAP не се пипа)
 
 export const CITY_LANDMARKS = {
   istanbul: ['hagia', 'galata', 'sapphire', 'twist', 'twin', 'mosque2'],
@@ -600,12 +602,14 @@ if (feature('lm-ndk')) { GLB_LM.ndk = { h: 15, fit: 41.7, plate: 0xbdb8ae, flood
 // по парцела), а ръстът (lmH) = fit × LM_ASP — истинските пропорции. Нощем: нощната карта като прожектор (flood).
 export const LM_NASHI = new URLSearchParams(location.search).get('lm_nashi') !== '0';   // ТОП ★ 13.12 — по подразбиране; ?lm_nashi=0 — старите
 export const LM_MAP = {burj: 'burj', cntower: 'cntower', liberty: 'liberty', redeemer: 'hristos', stbasil: 'vasiliy', opera: 'opera', opera2: 'opera', colosseo: 'kolizeum', colosseo3: 'kolizeum', colosseo4: 'kolizeum', empire2: 'empire', chrysler2: 'chrysler', onewtc: 'onewtc', radiocity2: 'radio', rockefeller2: 'rokfeler', grandcentral2: 'grand', stpatrick2: 'patrick', arc2: 'arka', sagrada: 'sagrada', bigben2: 'bigben', londoneye2: 'oko', petronas: 'petronas', whitehouse: 'whitehouse', whitehouse2: 'whitehouse', capitol: 'capitol', capitol2: 'capitol', eiffel: 'ayfel', hagia: 'sofia', notredame: 'notredame', bellagio: 'bellagio', nevsky: 'nevsky', duomo: 'duomo', parthenon: 'partenon', tokyotower: 'tokio', brandenburg2: 'vrata', ndk: 'ndk'};
-export const lmNash = kind => (LM_NASHI && !!LM_MAP[kind]) || (NNY && !!NNY_LM[kind]);
-const lmNm = kind => (NNY && NNY_LM[kind]) || LM_MAP[kind];   // 🗽 nashi_ny: първо новият речник
+export const lmNash = kind => (LM_NASHI && !!LM_MAP[kind]) || (NNY && !!NNY_LM[kind]) || (NLM2 && !!NLM2_LM[kind]) || (NLM3 && !!NLM3_LM[kind]);
+const lmNm = kind => (NLM2 && NLM2_LM[kind]) || (NLM3 && NLM3_LM[kind]) || (NNY && NNY_LM[kind]) || LM_MAP[kind];   // 🏛️ nashi_lm3: свой речник   // 🗽 nashi_ny: първо новият речник
 const LM_BYH = new Set(['liberty', 'redeemer']);   // нашият модел носи и острова/планината → по ръста (C.h), основата — до 2,2 × fit
 // НЕ са в LM_MAP (13.12): skytree, galata, mbs — нашите носят цял квартал/площад около сградата; трябва версия само на сградата
 const LM_ASP = {ayfel: 2.5203, arka: 0.9321, bellagio: 0.3256, bigben: 3.7694, burj: 3.0026, capitol: 0.3666, chrysler: 5.241, cntower: 3.9569, duomo: 0.4552, empire: 3.2517, galata: 0.585, grand: 0.3078, hristos: 0.3009, kolizeum: 0.2424, liberty: 0.545, mbs: 0.3272, ndk: 0.3428, nevsky: 0.5887, notredame: 0.6001, oko: 1.028, onewtc: 4.2291, opera: 0.3702, partenon: 0.2712, patrick: 0.7523, petronas: 1.6274, radio: 1.7071, rokfeler: 2.2061, sagrada: 1.3483, skytree: 1.588, sofia: 0.5379, tokio: 3.3351, vasiliy: 1.2056, vrata: 0.3698, whitehouse: 0.1491};   // височина / по-голямата страна на основата (измерено 13.12) — lmH преди зареждането
-if (NNY) nnyGlbLm(GLB_LM, LM_ASP);   // 🗽 nashi_ny: новите ключове в GLB_LM (BUILD ги взима по-долу) + пропорциите
+if (NNY) nnyGlbLm(GLB_LM, LM_ASP);
+if (NLM2) nlm2GlbLm(GLB_LM, LM_ASP);
+if (NLM3) nlm3GlbLm(GLB_LM, LM_ASP, LM_BYH);   // 🏛️ nashi_lm3: пропорциите, ръстът (старият h), основата = h / LM_ASP   // 🏛️ nashi_lm2: пропорциите и gnd на новите   // 🗽 nashi_ny: новите ключове в GLB_LM (BUILD ги взима по-долу) + пропорциите
 const EM_KEEP = /^(radiocity2|lv[a-z0-9]*|bellagio|luxor|vegassign|haydarpasa2)$/;   // нарочните нощни карти (неон, надписи)
 const glbCache = {};
 export const preloadLm = kind => { if (GLB_LM[kind]) loadLm(kind); };   // 🇸🇬 тежкият модел — още при влизането в града (Марина Бей Сандс: заместителят стоеше ~30 s)
@@ -650,6 +654,7 @@ function silverize(root, k = 1.25) {
   } });
 }
 function loadLm(kind) {
+  if (NLM2 && NLM2_LM[kind]) return glbCache[kind] || (glbCache[kind] = nlm2Load(NLM2_LM[kind]).then(sc => { if (sc) sc.userData.nash = true; return sc; }));   // 🏛️ nashi_lm2 (Уестминстър — с Биг Бен)
   if (lmNash(kind)) return glbCache[kind] || (glbCache[kind] = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`assets/nashi/unikalni/${lmNm(kind)}.glb`).then(gl => { gl.scene.userData.nash = true; return NNY ? nnyPrep(lmNm(kind), gl.scene) : gl.scene; }).catch(e => { console.warn('lm_nashi', kind, e && e.message); return null; }));
   const EN3 = kind === 'empire2' && feature('empire-night3');   // 🌃 empire-night3: същият модел + изпечената нощ (empirenight.js)
   const CN3 = kind === 'chrysler2' && feature('chrysler-night3');   // 🌃 chrysler-night3: chrysler.glb + изпечената нощ
@@ -683,7 +688,7 @@ export function manhattanTowers() {
       const c = it.b.getCenter(new THREE.Vector3()); inner.position.set(-c.x, -it.b.min.y, -c.z); part.scale.setScalar(1 / H);
       const nmOf = m => { for (let o = m; o; o = o.parent) if (o.name && !/^(Object_|root|GLTF|Sketchfab|RootNode)/i.test(o.name)) return o.name; return ''; };
       part.userData = { h: it.h / H, w: Math.max(it.w, it.d) / H, nm: it.m.map(nmOf).find(Boolean) || '' };   // nm — коя сграда е (emp_state, christler, metlife, new_york_times…)
-      prepNightFloors(part, 'manhattan');   // нощем: прозорците и короната на Емпайър Стейт (Лабораторията → night-manhattan)
+      if (src.userData.nash) nlm3NightPart(part); else prepNightFloors(part, 'manhattan');   // nashi_lm3: силуетът — нощната карта   // нощем: прозорците и короната на Емпайър Стейт (Лабораторията → night-manhattan)
       return part;
     });
   });
@@ -744,7 +749,7 @@ function cropLm(w, m, [x0, x1, z0, z1]) {
 // размерът на забележителност от модел (GLB_LM.fit — основата ѝ след зареждането); null за процедурните (те са готови веднага)
 export const hasLandmark = kind => !!BUILD[kind];   // има ли модел (иначе buildLandmark дава Галата)
 export const lmFit = kind => (GLB_LM[kind] && GLB_LM[kind].fit) || null;
-export const lmH = kind => lmNash(kind) && GLB_LM[kind] && !LM_BYH.has(kind) ? GLB_LM[kind].fit * LM_ASP[lmNm(kind)] : (GLB_LM[kind] && GLB_LM[kind].h) || null;   // lm_nashi: ръстът на нашия модел при основа = fit   // височината на модела (след зареждането)
+export const lmH = kind => lmNash(kind) && GLB_LM[kind] && !LM_BYH.has(kind) && !GLB_LM[kind].grid ? GLB_LM[kind].fit * LM_ASP[lmNm(kind)] : (GLB_LM[kind] && GLB_LM[kind].h) || null;   // lm_nashi: ръстът на нашия модел при основа = fit   // височината на модела (след зареждането)
 function glbLm(kind) {
   const C = GLB_LM[kind], g = new THREE.Group(), flood = [];
   const plate = box(g, 15, 0.3, 15, mat(C.plate ?? 0x9a9a92, 0.95), 0, 0.15, 0);
@@ -754,11 +759,11 @@ function glbLm(kind) {
   loadLm(kind).then(src => {
     g.remove(ph); if (!src) return;
     if (src.userData.nash) {   // 🗽 lm_nashi
-      const m = src.clone(true), w = new THREE.Group(); w.add(m); const b = new THREE.Box3().setFromObject(w), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
-      const k = LM_BYH.has(kind) ? Math.min(C.h / s.y, 2.2 * C.fit / Math.max(s.x, s.z)) : C.fit / Math.max(s.x, s.z), y0 = feature('lm-ground') && !plate.visible ? 0 : 0.3;
+      const m = C.grid ? gridOf(src) : src.clone(true), w = new THREE.Group(); w.add(m); const b = new THREE.Box3().setFromObject(w), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());   /* nashi_lm3: манхатън — решетката (gridOf) */
+      const k = C.grid ? Math.min(C.h / s.y, C.fit / Math.max(s.x, s.z)) : LM_BYH.has(kind) ? Math.min(C.h / s.y, 2.2 * C.fit / Math.max(s.x, s.z)) : C.fit / Math.max(s.x, s.z), y0 = feature('lm-ground') && !plate.visible ? 0 : 0.3;
       m.position.set(-c.x, -b.min.y, -c.z); w.scale.setScalar(k); w.position.y = y0 + (C.lift || 0) - (C.gnd || 0) * k;   /* gnd (nashi_ny): основата под земята (потопен площад) */
       w.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; for (const mt of [].concat(o.material)) if (mt && mt.emissiveMap && !flood.includes(mt)) { mt.emissive.set(0xffffff); mt.emissiveIntensity = 0; mt.userData.floodK = C.floodK || 1.4; flood.push(mt); } });
-      g.add(w); if (g.userData.sign) g.userData.sign.position.y = s.y * k + 4 + (C.lift || 0); return;
+      g.add(w); if (g.userData.sign) g.userData.sign.position.y = s.y * k + 4 + (C.lift || 0); if (C.nashLoad) C.nashLoad(w, g, kind); return;   /* nashi_lm3: Луксор (лъчът нощем), Либърти (водата / Форт Ууд) */
     }
     const m = C.grid ? gridOf(src) : src.clone(true), w = new THREE.Group(); w.add(m); if (C.rx) m.rotation.x = C.rx; if (C.ry) m.rotation.y = C.ry;
     if (C.crop) cropLm(w, m, C.crop);
@@ -1149,6 +1154,7 @@ const BUILD = { pyramids, ...Object.fromEntries(Object.keys(GLB_LM).map(k => [k,
 let lvSrc = null;
 function lvHotel(nm) {
   const g = new THREE.Group(), flood = []; g.userData.flood = flood;
+  if (nlm3LvHas(nm)) { nlm3LvHotel(nm, g, flood); return g; }   // 🏛️ nashi_lm3: нашите хотели — без скана (lvstrip-hotels.glb) и без lvNight2
   (lvSrc ||= new GLTFLoader().loadAsync('assets/heavy/lm/lvstrip-hotels.glb').then(gl => gl.scene).catch(() => null)).then(src => {
     const n = src && src.getObjectByName(nm); if (!n) return;
     const m = n.clone(true);

@@ -9,21 +9,22 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { feature } from './lab/feature.js';
 import { lampsReal } from './vehmodels.js';
+import { HN2_ON, hn2Uniform, hn2Prop } from './horanashi2.js';   // 👷 nashi_hora2 (ТОП 14.12, по подразбиране; ?nashi_hora2=0 — старите Mixamo): полицаят, пожарникарят, парамедикът — нашите (nashi → като минувачите, през hnClip)
 import { HN_ON, hnPeds, hnClip } from './horanashi.js';   // 🚶 nashi_hora (?nashi_hora=1): зяпачите/пострадалите — нашите хора; полицаят, пожарникарят, парамедикът — Mixamo (непроменени)
 import { NS2_ON, NS2_TOW, ns2PlatRig } from './sluzh2nashi.js';   // 🚚 nashi_sluzh2 (ТОП 14.12, по подразбиране; ?nashi_sluzh2=0 — старите): пътната помощ — pp_platforma26 / pp_kran26 / pp_kuka26
-import { NI_ON, NI_MOTO } from './nashiind.js';   // 🏍️ nashi_ind (?nashi_ind=1): падналият мотор — нашият motor_enduro_v1 вместо inc/moto (Sketchfab)   // car-lights2: фаровете на пътната помощ (lamp_*)
+import { NI_MOTO_ON, NI_MOTO } from './nashiind.js';   // 🏍️ nashi_motori (14.12 — по подразбиране; ?nashi_motori=0 — старият): падналият мотор — нашият motor_enduro_v1 вместо inc/moto (Sketchfab)   // car-lights2: фаровете на пътната помощ (lamp_*)
 // 🚚 tow-trucks (T1): влекачите на потребителя (Meshy AI, Темидасофт) — лекият (пикап със стрела) в града, тежкият (3 оси, стрела) на магистралата;
 // в Blender: колелата (wheel_*), стрелата (boom, шарнир в основата), бурканите (beacon_*) и фаровете — отделни; тук: колелата се въртят по пътя,
 // бурканите мигат, стрелата се вдига, щом нещо е закачено. Предницата — към +z.
 const TOW2 = feature('tow-trucks');
 
 const H = new URL('./assets/heavy/', import.meta.url).href,   /* от модула — и от Лабораторията (lab/) */ PEDS = ['adam', 'brian', 'steve', 'elizabeth', 'kate', 'louise'].map(k => `${H}people/peds/ped-${k}.glb`);
-const FILES = [`${H}people/peds/peds-anims.glb`, `${H}riot/riot-cop.glb`, `${H}ops/firefighter.glb`, `${H}inc/paramedic.glb`, NI_ON ? new URL('./' + NI_MOTO, import.meta.url).href : `${H}inc/moto.glb`, NS2_ON ? new URL('./' + NS2_TOW.hook, import.meta.url).href : `${H}inc/towtruck.glb`];   // 🚚 nashi_sluzh2: класическата с кука
+const FILES = [`${H}people/peds/peds-anims.glb`, `${H}riot/riot-cop.glb`, `${H}ops/firefighter.glb`, `${H}inc/paramedic.glb`, NI_MOTO_ON ? new URL('./' + NI_MOTO, import.meta.url).href : `${H}inc/moto.glb`, NS2_ON ? new URL('./' + NS2_TOW.hook, import.meta.url).href : `${H}inc/towtruck.glb`];   // 🚚 nashi_sluzh2: класическата с кука
 const NEAR = 180;   // м — по-далеч анимациите на хората спират
 let lib = null;
 export function loadInc2() {
   if (lib) return lib; const L = new GLTFLoader(), ld = u => L.loadAsync(u).catch(e => { console.warn('incidents2', u, e); return null; });
-  return lib = Promise.all([...(HN_ON ? [hnPeds()] : PEDS.map(ld)), ...FILES.map(ld), ...(TOW2 ? NS2_ON ? [ld(new URL('./' + NS2_TOW.light, import.meta.url).href), ld(new URL('./' + NS2_TOW.heavy, import.meta.url).href)] : [ld(`${H}inc/tow-light.glb`), ld(`${H}inc/tow-heavy.glb`)] : [])]).then(gs => {
+  return lib = Promise.all([...(HN_ON ? [hnPeds()] : PEDS.map(ld)), ...FILES.map((u, i) => HN2_ON && i >= 1 && i <= 3 ? hn2Uniform(['cop', 'ff', 'medic'][i - 1]).catch(e => { console.warn('nashi_hora2', e && e.message); return ld(u); }) : ld(u)), ...(TOW2 ? NS2_ON ? [ld(new URL('./' + NS2_TOW.light, import.meta.url).href), ld(new URL('./' + NS2_TOW.heavy, import.meta.url).href)] : [ld(`${H}inc/tow-light.glb`), ld(`${H}inc/tow-heavy.glb`)] : [])]).then(gs => {
     const NP = HN_ON ? 1 : PEDS.length, peds = HN_ON ? (gs[0] || []) : gs.slice(0, NP).filter(Boolean), [an, cop, ff, medic, moto, tow, towL, towH] = gs.slice(NP), clips = {};   // 🚶 nashi_hora: един елемент — масивът с нашите
     for (const g of peds) { if (g.nashi) continue;   /* 🚶 нашите: g.k — по ръста; клиповете им — само през hnClip (не в общия речник на Mixamo) */ g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene, true); g.k = 1.75 / ((b.max.y - b.min.y) || 1); for (const c of g.animations) clips[c.name] = clips[c.name] || c; }
     if (an) for (const c of an.animations) clips[c.name] = c;
@@ -57,15 +58,18 @@ export function createInc2Kit(L) {
     if ((kind === 'cop' && !L.cop) || (kind === 'ff' && !L.ff) || (kind === 'medic' && !L.medic) || (kind === 'ped' && !L.peds.length)) kind = L.peds.length ? 'ped' : null;
     if (!kind) return null;
     const root = new THREE.Group(); let mixer = null;
-    if (kind === 'medic') { const m = wrapTo(L.medic.scene, 0); const b = bodyBox(m), h = b.max.y - b.min.y; m.scale.setScalar(1.74 / (h || 1) * (0.96 + Math.random() * 0.06)); root.add(m); }
-    else if (kind === 'cop' || kind === 'ff') { const body = cloneSkinned(L[kind].scene); body.position.y = 0.98; root.add(body); root.scale.setScalar(0.97 * (0.96 + Math.random() * 0.07)); mixer = new THREE.AnimationMixer(body); const c = clipOf(anim, true); if (c) { const a = mixer.clipAction(rotOnly(c, kind)); a.time = Math.random() * c.duration; a.play(); } }   // Mixamo без свои клипове — завъртанията от минувачите (както opskit.js)
-    else { const src = o.src || pick(L.peds), body = cloneSkinned(src.scene); body.scale.setScalar(src.k * (0.94 + Math.random() * 0.1)); root.add(body); mixer = new THREE.AnimationMixer(body); const c = src.nashi ? hnClip(src, (ANIM[anim] || [anim])[0]) : clipOf(anim) || src.animations[0]; if (c) { const a = mixer.clipAction(c); a.time = Math.random() * c.duration; a.play(); } }
+    if (kind === 'medic' && !L.medic.nashi) { const m = wrapTo(L.medic.scene, 0); const b = bodyBox(m), h = b.max.y - b.min.y; m.scale.setScalar(1.74 / (h || 1) * (0.96 + Math.random() * 0.06)); root.add(m); }
+    else if ((kind === 'cop' || kind === 'ff') && !L[kind].nashi) { const body = cloneSkinned(L[kind].scene); body.position.y = 0.98; root.add(body); root.scale.setScalar(0.97 * (0.96 + Math.random() * 0.07)); mixer = new THREE.AnimationMixer(body); const c = clipOf(anim, true); if (c) { const a = mixer.clipAction(rotOnly(c, kind)); a.time = Math.random() * c.duration; a.play(); } }   // Mixamo без свои клипове — завъртанията от минувачите (както opskit.js)
+    else { const src = o.src || (kind !== 'ped' && L[kind] && L[kind].nashi ? L[kind] : pick(L.peds)), body = cloneSkinned(src.scene);   /* 👷 nashi_hora2: нашите униформи — както нашите минувачи (k, hnClip; без COP_HIP/rotOnly) */ body.scale.setScalar(src.k * (0.94 + Math.random() * 0.1)); root.add(body); mixer = new THREE.AnimationMixer(body); const c = src.nashi ? hnClip(src, (ANIM[anim] || [anim])[0]) : clipOf(anim) || src.animations[0]; if (c) { const a = mixer.clipAction(c); a.time = Math.random() * c.duration; a.play(); } }
     root.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
     if (mixer) mixer.update(0);
     let out = root;
     if (o.lying) { root.rotation.x = -Math.PI / 2; root.position.y = 0.14; out = new THREE.Group(); out.add(root); mixer = null; }   // легналият — неподвижен
-    people.push({ o: out, mixer }); return out;
+    out.userData.hn2kind = kind; people.push({ o: out, mixer }); return out;
   }
+  // 🧯 nashi_hora2: пожарникарят с маркуча (incidents.js / hwincidents.js — при струята): нашият — клипът gasi_markuch + предметът markuch
+  function hose(p) { const P = people.find(q => q.o === p); if (!P || !P.mixer || p.userData.hn2kind !== 'ff' || !L.ff || !L.ff.nashi || !L.ff.clips.Gasi) return false; const body = p.children[0];
+    if (!hn2Prop(body, 'markuch')) return false; P.mixer.stopAllAction(); const a = P.mixer.clipAction(L.ff.clips.Gasi); a.time = Math.random() * a.getClip().duration; a.play(); return true; }
   // човек на (x, z) в групата g, с лице към (tx, tz)
   function put(g, kind, anim, x, z, tx = 0, tz = 0, o) { const p = person(kind, anim, o); if (!p) return null; p.position.set(x, 0, z); p.rotation.y = Math.atan2(tx - x, tz - z); g.add(p); return p; }
   // зяпачите: n души по линията (x, z0…z1), с лице към центъра (cx, cz) — оглеждат се, снимат с телефона, говорят
@@ -106,5 +110,5 @@ export function createInc2Kit(L) {
   // анимациите — само близо до камерата; dt — игровото време
   function update(dt, cam) { for (const P of people) { if (!P.mixer || !P.o.parent) continue; P.o.getWorldPosition(V); if (!cam || V.distanceToSquared(cam) < NEAR * NEAR) P.mixer.update(dt); } }
   function reset() { for (const P of people) if (P.mixer) P.mixer.stopAllAction(); people.length = 0; for (const s of streams) s.dispose(); streams.length = 0; }
-  return { person, put, crowd, cordon, stream, moto, tow, update, reset, bodyBox };
+  return { person, put, crowd, cordon, stream, moto, tow, update, reset, bodyBox, hose };
 }

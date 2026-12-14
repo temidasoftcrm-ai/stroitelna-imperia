@@ -5,6 +5,7 @@
 // Конвоят чака пред пункта, докато е затворен; щом се отвори — минава, разтоварва в склада и обикаля отново. Линейките
 // извозват болните през пункта на изток. Бариерата се вдига, складът се пълни с палети, чешмата потича, когато има вода.
 import { openOpsScene, THREE } from './opskit.js';
+import { pnOps } from './prevozninashi.js';   // 🚕🚐🚌🚛 третата вълна (14.12): пикапът, бусът, автобусът, самосвалът — нашите (=0 във флага — старите)
 
 const CARS = 'assets/heavy/cars/', CP = 46, WH = [8, -16], MED = [-12, 16], PUMP = [-40, -22];
 export function openOpsAid(ops, o = {}) {
@@ -14,8 +15,8 @@ export function openOpsAid(ops, o = {}) {
     cars: {
       neg: [{ model: CARS + 'car-accord.glb', path: [[110, -2.2], [CP + 6, -2.2], [CP + 6, -7]] }],
       obs: [{ model: CARS + 'car-renegade.glb', path: [[110, 2.2], [CP + 7, 2.2], [CP + 7, 7]] }],
-      water: [{ model: CARS + 'car-truck.glb', len: 7, path: [[-90, 2.2], [PUMP[0] + 3, 2.2], [PUMP[0] + 3, PUMP[1] + 9]] }],
-      power: [{ model: CARS + 'car-hilux.glb', kind: 'utility', len: 5.6, path: [[-90, -2.2], [MED[0] - 8, -2.2], [MED[0] - 8, MED[1] - 6]] }],
+      water: [{ model: pnOps(CARS + 'car-truck.glb'), len: 7, path: [[-90, 2.2], [PUMP[0] + 3, 2.2], [PUMP[0] + 3, PUMP[1] + 9]] }],
+      power: [{ model: pnOps(CARS + 'car-hilux.glb'), kind: 'utility', len: 5.6, path: [[-90, -2.2], [MED[0] - 8, -2.2], [MED[0] - 8, MED[1] - 6]] }],
     },
     labelAt: k => k === 'convoy' ? convLb : k === 'med' ? medLb : null,
     build,
@@ -75,7 +76,7 @@ function build(K) {
   // ---- конвоят (3 бели камиона с надпис) и линейките — своя траектория
   const cargoT = Object.fromEntries([['food', 'ХРАНА', '#2f6fb0'], ['water', 'ВОДА', '#1e88e5'], ['meds', 'ЛЕКАРСТВА', '#c62828']].map(([k, t, c]) => [k, ctex(256, 96, (g, w, h) => { g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h); g.fillStyle = c; g.font = `900 ${t.length > 6 ? 30 : 44}px system-ui`; g.textAlign = 'center'; g.fillText(t, w / 2, 62); })])), aidT = cargoT.food, signs = [];
   const trucks = [], ambs = [];
-  for (let i = 0; i < 3; i++) place(CARS + 'car-truck.glb', { len: 7.5 }, v => { v.traverse(q => { if (q.isMesh && q.material) { q.material = q.material.clone(); own(q.material); q.material.color.lerp(new THREE.Color(0xf2f2ee), 0.7); } }); const h = new THREE.Group(); h.add(v); const sg = new THREE.Mesh(own(new THREE.PlaneGeometry(4, 1.5)), own(new THREE.MeshBasicMaterial({ map: aidT, side: THREE.DoubleSide }))); signs.push(sg.material); const seal = box(0.5, 0.5, 0.06, mat(0x1565c0, { emissive: 0x1565c0, emissiveIntensity: 0.6 }), 0, 1.2, -3.8, h); seal.visible = false; h.userData.seal = seal; sg.position.set(1.26, 2.4, -1); sg.rotation.y = Math.PI / 2; h.add(sg); h.visible = false; scene.add(h); trucks.push({ h, i, u: -i * 0.12 }); });
+  for (let i = 0; i < 3; i++) place(pnOps(CARS + 'car-truck.glb'), { len: 7.5 }, v => { const fu = v.getObjectByName('furgon');   /* 🚗 nashi_koli2: нашето камионче — бял е само фургонът/боята, надписът — върху стената на фургона */ v.traverse(q => { if (q.isMesh && q.material && (!fu || /boya/.test(q.material.name))) { q.material = q.material.clone(); own(q.material); q.material.color.lerp(new THREE.Color(0xf2f2ee), 0.7); } }); const h = new THREE.Group(); h.add(v); const sg = new THREE.Mesh(own(new THREE.PlaneGeometry(4, 1.5)), own(new THREE.MeshBasicMaterial({ map: aidT, side: THREE.DoubleSide }))); signs.push(sg.material); const seal = box(0.5, 0.5, 0.06, mat(0x1565c0, { emissive: 0x1565c0, emissiveIntensity: 0.6 }), 0, 1.2, -3.8, h); seal.visible = false; h.userData.seal = seal; sg.position.set(1.26, 2.4, -1); if (fu) { v.updateMatrixWorld(true); const fb = new THREE.Box3().setFromObject(fu); sg.position.set(fb.max.x + 0.03, Math.min(2.4, (fb.min.y + fb.max.y) / 2), (fb.min.z + fb.max.z) / 2); } sg.rotation.y = Math.PI / 2; h.add(sg); h.visible = false; scene.add(h); trucks.push({ h, i, u: -i * 0.12 }); });
   for (let i = 0; i < 2; i++) K.load(CARS + 'amb-us.glb').then(g => { if (!g || K.shut()) return; import('./vehmodels.js').then(V => { const c = V.emergCar(g.scene, 7.5, 'ambulance', 'amb-us'); const h = new THREE.Group(); h.add(c); h.visible = false; scene.add(h); ambs.push({ h, c, i, u: i * 0.5 }); }); });
   // траектории: конвоят — от изток до склада и обратно; линейките — от пункта на изток и обратно
   const CONV = [[112, -2.2], [CP + 8, -2.2], [CP - 6, -2.2], [WH[0] + 14, -2.2], [WH[0] + 14, WH[1] + 9], [WH[0] - 6, WH[1] + 9]];

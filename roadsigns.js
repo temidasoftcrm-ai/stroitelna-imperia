@@ -33,17 +33,41 @@ function loadNashiZ() { if (!NASHI_Z) return Promise.resolve(null);
       o.traverse(m => { if (m.isMesh) { m.material = mat; m.castShadow = true; m.receiveShadow = false; } }); (r[1] === 'eu' ? ZEU : ZUS)[r[2]] = w; }
     loadNashiZ.root = root; }); }
 export const nashiZnak = name => loadNashiZ.root ? loadNashiZ.root.getObjectByName(name) : null;   // магистралата: щитове, табелки, порталът
-export const loadSigns = () => P || (P = Promise.all([new Promise(res => new GLTFLoader().load('assets/heavy/signs/signs.glb', g => {
+// 🏛️ nashi_lib: бариерите (barrier, barrier2) и парапетът (railing) — нашите от pat_infra; лицето към +z, основата в 0 (както prep)
+const NL_BAR = { barrier: 'bariera_plastmasa_2', barrier2: 'bariera_plastmasa_2', railing: 'mantinela_w_4' };
+function loadBarNash() {
+  return Promise.all(Object.entries(NL_BAR).map(([k, f]) => new Promise(res => new GLTFLoader().load('assets/nashi/pat_infra/' + f + '_lod1.glb', g => res([k, g.scene]), undefined, () => res([k, null]))))).then(L => {
+    const out = {}; for (const [k, sc] of L) if (sc) { const w = prep(sc), z = new THREE.Group(); z.add(w); z.name = k; if (k !== 'railing') { const sz = new THREE.Box3().setFromObject(w).getSize(new THREE.Vector3()); w.scale.setScalar(1.28 / Math.max(0.01, sz.x, sz.z)); }   /* стъпката на highways.js е 1,3 м (sign() мащабира външната група) */ z.userData.nashiLib = NL_BAR[k]; out[k] = z; } return out; });
+}
+const loadOldSigns = () => NL_ON && NASHI_Z ? loadBarNash().then(B => { SRC = { ...B }; OLD = { ...SRC }; return SRC; }) : new Promise(res => new GLTFLoader().load('assets/heavy/signs/signs.glb', g => {
   const root = g.scene.getObjectByName('signs') || g.scene; SRC = {};
   for (const k of [...root.children]) SRC[k.name] = prep(k);
   OLD = { ...SRC }; res(SRC);
-}, undefined, () => res(null))), loadTL(), loadNashiZ()]).then(r => { pickSet(); return SRC; }));
+}, undefined, () => res(null)));
+export const loadSigns = () => P || (P = Promise.all([loadOldSigns(), loadTL(), loadNashiZ()]).then(r => { pickSet(); return SRC; }));
 
 // истински светофар („Traffic light“, Ronata-Venya, CC-BY; assets/heavy/signs/tlight.glb): стълб 6,5 м с глава встрани и пешеходен сигнал.
 // Началото е оста на стълба. Лещите на модела са тъмни — светят кръгчетата на game.js (buildSignals), поставени върху тях.
 const TL_H = 6.5, TL_LENS = [[1.312, 8.468, -0.104], [1.312, 7.931, -0.104], [1.312, 7.384, -0.104]];   // червена, жълта, зелена — в оригиналния модел (10 м)
 let TL = null;
+// 🏛️ nashi_lib (14.12, трета вълна — по подразбиране; ?nashi_lib=0 — свалените): НАШИЯТ светофар tl_stalb от nashi_svetofari.glb (вече в играта за
+// street-real) вместо tlight.glb — стълбът в (0, 0, 0), главата гледа към +x, ×1,4 (TL_K на streetreal.js: 3,4 → 4,8 м); лещите — от svetofari.json.
+// Втората глава (ns) — копие, завъртяно на 90° около стълба (смалено с 1 % по x/z — да не трепти върху първото). Бариерите/парапетът (магистралата,
+// само при ?nashi_pat=0 — иначе патnashi) → pat_infra/bariera_plastmasa_2 и mantinela_w_4; тогава signs.glb не се тегли (знаците са nashi_znaci).
+const NL_ON = new URLSearchParams(location.search).get('nashi_lib') !== '0', NL_K = 1.4;
+function loadTLNash() {
+  return Promise.all([import('./streetreal.js'), new Promise(res => new GLTFLoader().load('assets/nashi/nashi_svetofari.glb', g => res(g.scene), undefined, () => res(null))),
+    fetch('assets/nashi/svetofari.json').then(r => r.json()).catch(() => null)]).then(([sr, root, list]) => {
+    const o = root && root.getObjectByName('tl_stalb'), L = list && list.find(t => t.name === 'tl_stalb'); if (!o || !L) return null;
+    const c = o.clone(true); c.position.set(0, 0, 0); c.scale.setScalar(NL_K); c.traverse(m => { if (m.isMesh) { m.material = sr.nashiUlicaAtlas(); m.castShadow = true; } });
+    const w = new THREE.Group(); w.add(c); w.userData.nashiLib = 'tl_stalb';
+    TL = { src: w, k: NL_K, lens: L.lens, nash: true }; return TL; });
+}
 function loadTL() {
+  if (NL_ON) return loadTLNash().catch(() => null).then(r => r || loadTLOld());
+  return loadTLOld();
+}
+function loadTLOld() {
   return new Promise(res => new GLTFLoader().load('assets/heavy/signs/tlight.glb', g => {
     const o = g.scene; o.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(o), k = TL_H / (b.max.y - b.min.y);
@@ -57,6 +81,11 @@ export const hasTrafficLight = () => !!TL;
 // ns е втората глава (копие, завъртяно на 90° около стълба — гледа към −z). #30: бяха разменени — колите тръгваха на „червено“
 export function trafficLight() {
   if (!TL) return null;
+  if (TL.nash) {   // 🏛️ nashi_lib: нашият — две глави на един стълб
+    const o = TL.src.clone(true), h2 = o.children[0].clone(true); h2.rotation.y = Math.PI / 2; h2.scale.x *= 0.99; h2.scale.z *= 0.99; o.add(h2);
+    const ew = TL.lens.map(([x, y, z]) => [x * TL.k + 0.02, y * TL.k, z * TL.k]), ns = ew.map(([x, y, z]) => [z, y, -x]);   // +2 см пред лещата (кръгчетата на buildSignals)
+    o.userData.detail = true; return { obj: o, lens: { ns, ew } };
+  }
   const o = TL.src.clone(true), head = o.getObjectByName('Trafic_Light_Up');
   if (head) { o.updateMatrixWorld(true); const h2 = head.clone(true); head.parent.add(h2); const piv = new THREE.Group(); o.add(piv); o.updateMatrixWorld(true); piv.attach(h2); piv.rotation.y = Math.PI / 2; }   // в координатите на стълба (моделът от FBX има завъртени възли)
   o.traverse(m => { if (m.isMesh) m.castShadow = true; });

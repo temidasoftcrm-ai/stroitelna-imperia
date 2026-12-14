@@ -1,0 +1,264 @@
+{
+ "ime": "most_visyasht_proliv_kompakt_v2",
+ "nazvanie": "Висящ мост „Железен пролив“ — къс (за градските реки) v2",
+ "status": "ТОП ★ чата 14.12.2026 — ЗАКЛЮЧЕН, в библиотеката",
+ "data": "2026-12-14",
+ "versia": 2,
+ "v1": "/home/dimiter/Documents/Games/shared/dekor_gradski/mostove/most_visyasht_proliv_kompakt/most_visyasht_proliv_kompakt.json",
+ "zamenya": "heavy/civic/bridge.glb в bridges.js (bridges-real: висящ при пролет ≥ 140 м, НЙ/Лондон/Вашингтон)",
+ "generator": "~/Documents/Games/shared/dekor_gradski/mostove/mostove_v2.py most_visyasht_proliv_kompakt",
+ "tekstury": "наши процедурни (tekstury_v2.py): атлас 512×512 цвят (JPEG в GLB) + 512×512 нормали; ленти: zidaria, beton, asfalt, trotoar, stomana, blok",
+ "osi": "glTF: Y нагоре, метри; ДЪЛЖИНАТА по Z (центрирано, z = 0 е средата), X — напречно; y = 0 — дъното/водата (долу на опорите, както v1); основите (osnov*) слизат до y = −3; platno_y — горната настилка на пътя",
+ "min": [
+  -35.5,
+  -3.0,
+  -284.364
+ ],
+ "max": [
+  35.5,
+  72.894,
+  284.364
+ ],
+ "razmer_m_shir_vis_dalzh": [
+  71.0,
+  75.89,
+  568.73
+ ],
+ "bbox_bez_ustoi_i_osnovi": {
+  "min": [
+   -34.8,
+   0.0,
+   -265.8
+  ],
+  "max": [
+   34.8,
+   72.894,
+   265.8
+  ],
+  "razmer_m_shir_vis_dalzh": [
+   69.6,
+   72.89,
+   531.6
+  ]
+ },
+ "deck_ot_dunoto_na_bbox": 33.0,
+ "deck_ot_dunoto_bez_osnovi": 30.0,
+ "merki": {
+  "dalzhina": 530.0,
+  "osnoven_otvor": 300.0,
+  "stranichni_otvori": 90.0,
+  "ankerni_bloka": 25.0,
+  "estakadi": 0.0,
+  "platno_y": 30.0,
+  "platno_gorno": {
+   "y": 30.0,
+   "asfalt_shirina": 32.0,
+   "lenti": "2 × 4 (по 3,75 м), разделител 0,6 м",
+   "trotoari": "2 × 2,5 м"
+  },
+  "platno_dolno": {
+   "y": 23.4,
+   "metro": "2 коловоза 1435 мм, оси x = ±2,6 м (глава на релсата y = 23.87)",
+   "platna": "2 × 11,2 м (x 7,2…18,4)",
+   "svetla_visochina": 6.15
+  },
+  "shirina_platno": 39.0,
+  "shirina_kuli": 51.6,
+  "shirina_kesoni": 68.0,
+  "kuli": {
+   "y": [
+    -150.0,
+    150.0
+   ],
+   "vrah_y": 72.29,
+   "sedlo_y": 70.29
+  },
+  "kabeli": {
+   "broi": 4,
+   "x": [
+    -20.0,
+    -19.0,
+    19.0,
+    20.0
+   ],
+   "nai_nisko_y": 35.5,
+   "na_sedloto_y": 70.79,
+   "uvisvane": 35.29
+  },
+  "vazheta": {
+   "dalzhina_strana_lod0_1_2": [
+    0.3,
+    0.55,
+    0.9
+   ],
+   "v1": [
+    0.16,
+    0.2,
+    0.3
+   ],
+   "stapka_m": [
+    10,
+    20,
+    40
+   ]
+  },
+  "prosvet_pod_fermata": 22.0,
+  "osnovi_do_y": -3.0,
+  "ustoi": {
+   "krila_dalzhina": 20.0,
+   "izlizat_po_z": 19.0,
+   "vazli": [
+    "ustoi_z_minus",
+    "ustoi_z_plus",
+    "osnovi"
+   ],
+   "krila": "от челото на крайния устой назад в брега, разтворени 5 м; горе от platno_y до platno_y − 2"
+  }
+ },
+ "tri_lod0": 36872,
+ "tri_lod1": 13220,
+ "tri_lod2": 4292,
+ "obekti": [
+  "ankeri",
+  "drenazh",
+  "ferma",
+  "fugi",
+  "kabeli",
+  "kesoni",
+  "kuli",
+  "lageri",
+  "lampi",
+  "markirovka",
+  "ograda",
+  "osnovi",
+  "platno_dolno",
+  "platno_gorno",
+  "ustoi_z_minus",
+  "ustoi_z_plus",
+  "vazheta"
+ ],
+ "obekti_lod2": [
+  "ankeri",
+  "ferma",
+  "kabeli",
+  "kesoni",
+  "kuli",
+  "osnovi",
+  "platno_dolno",
+  "platno_gorno",
+  "ustoi_z_minus",
+  "ustoi_z_plus",
+  "vazheta"
+ ],
+ "materiali": [
+  "asfalt",
+  "beton",
+  "granit",
+  "granit_svetal",
+  "guma",
+  "kabel",
+  "lampa_cherveno",
+  "lampa_svetlina",
+  "markirovka",
+  "metal_cheren",
+  "relsi",
+  "stomana",
+  "tamno",
+  "trotoar"
+ ],
+ "vazli_za_koda": {
+  "skrii_v_sredata": "ustoi_z_minus / ustoi_z_plus (+ osnova_ustoi_*) — само първият/последният модул ги показва",
+  "visochina": "osnov* — началото е на y = 0, геометрията е само под 0 → scale.y = (дълбочина / 3)",
+  "bbox": "за L/W/DECK ползвай bbox_bez_ustoi_i_osnovi (= размерите на v1)"
+ },
+ "proverki": {
+  "lod0": {
+   "visyashti_vrahove": 0,
+   "visyashti_rebra": 0,
+   "otvoreni_rebra": 0,
+   "ostrovi": 1959,
+   "ostrovi_naobratno": 0,
+   "tri": 36872,
+   "osnovi_nad_0": 0,
+   "markirovka_nadolu": 0,
+   "ok": true,
+   "nulev_obem": 0
+  },
+  "lod1": {
+   "visyashti_vrahove": 0,
+   "visyashti_rebra": 0,
+   "otvoreni_rebra": 0,
+   "ostrovi": 522,
+   "ostrovi_naobratno": 0,
+   "tri": 13220,
+   "osnovi_nad_0": 0,
+   "markirovka_nadolu": 0,
+   "ok": true,
+   "nulev_obem": 0
+  },
+  "lod2": {
+   "visyashti_vrahove": 0,
+   "visyashti_rebra": 0,
+   "otvoreni_rebra": 0,
+   "ostrovi": 156,
+   "ostrovi_naobratno": 0,
+   "tri": 4292,
+   "osnovi_nad_0": 0,
+   "ok": true,
+   "nulev_obem": 0
+  }
+ },
+ "glb": "/home/dimiter/Documents/Games/shared/dekor_gradski/mostove/most_visyasht_proliv_kompakt/most_visyasht_proliv_kompakt_v2.glb",
+ "glb_lod1": "/home/dimiter/Documents/Games/shared/dekor_gradski/mostove/most_visyasht_proliv_kompakt/most_visyasht_proliv_kompakt_v2_lod1.glb",
+ "glb_lod2": "/home/dimiter/Documents/Games/shared/dekor_gradski/mostove/most_visyasht_proliv_kompakt/most_visyasht_proliv_kompakt_v2_lod2.glb",
+ "glb_web": "/home/dimiter/Documents/Games/shared/dekor_gradski/mostove/most_visyasht_proliv_kompakt/most_visyasht_proliv_kompakt_v2_web.glb (EXT_meshopt_compression → MeshoptDecoder)",
+ "proverka_glb": {
+  "validate_lod1": 0,
+  "validate_lod2": 0,
+  "validate_web": 0,
+  "validate_lod0": 0,
+  "meshopt": true,
+  "imena_savpadat": true,
+  "vazli_v1_zapazeni": true,
+  "novi_vazli": [
+   "drenazh",
+   "fugi",
+   "lageri",
+   "ograda",
+   "osnovi",
+   "ustoi_z_minus",
+   "ustoi_z_plus"
+  ],
+  "teksturi": [
+   [
+    "atlas_v2_normal",
+    "image/jpeg"
+   ],
+   [
+    "atlas_v2_boja",
+    "image/jpeg"
+   ]
+  ],
+  "double_sided": false,
+  "tri_glb_lod0": 36872,
+  "tri_glb_lod1": 13220,
+  "tri_glb_lod2": 4292,
+  "ok": true
+ },
+ "kb_lod0": 2528,
+ "kb_lod1": 941,
+ "kb_lod2": 347,
+ "web_kb": 683,
+ "v1_sravnenie": {
+  "tri_lod0": 20948,
+  "tri_lod1": 7928,
+  "tri_lod2": 2176,
+  "web_kb": 182,
+  "razmer": [
+   69.6,
+   72.29,
+   531.6
+  ]
+ },
+ "kolazh": "/home/dimiter/Documents/Games/shared/dekor_gradski/mostove/most_visyasht_proliv_kompakt/most_visyasht_proliv_kompakt_v2_kolazh.jpg"
+}

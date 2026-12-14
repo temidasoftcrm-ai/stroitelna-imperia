@@ -5,6 +5,7 @@
 //   makeMoto(A, rnd, night) → { obj, len, w, h, kind } | null
 import * as THREE from 'three';
 import { feature } from './lab/feature.js';
+import { PN_MOTO, pnMotoPrep } from './prevozninashi.js';   // 🛵 nashi_motori (14.12 — по подразбиране; ?nashi_motori=0 — Meshy): скутерът motor_skuter_v1, моторът motor_roker_v1 (game.js ги зарежда под същите ключове)
 const LK = feature('car-lights2') ? /^(?:lamp_)?(head|tail)/ : /^(head|tail)/;   // 💡 car-lights2: светлините на мотора — и възлите lamp_head_C / lamp_tail_C
 
 const MED = new Set(['🇮🇹', '🇪🇸', '🇬🇷', '🇵🇹', '🇹🇷', '🇲🇹', '🇨🇾', '🇭🇷', '🇯🇵', '🇨🇳', '🇹🇼', '🇻🇳', '🇹🇭', '🇮🇳', '🇮🇩', '🇲🇾', '🇵🇭', '🇰🇷', '🇸🇬', '🇧🇷', '🇲🇽']);
@@ -14,7 +15,9 @@ export function motoShare(cc, lat = 45, month = 6) {
   return base * (winter ? (cold ? 0.2 : 0.55) : shoulder ? 0.7 : 1);
 }
 // седалката, кормилото (в метри, в рамката на модела: +Z напред, Y нагоре) — по модела
-const FIT = { 'moto-scooter': { len: 1.85, seat: [0, 0.8, -0.18], bar: [0, 1.02, 0.42], foot: [0, 0.32, 0.12], w: 0.75 }, 'moto-bobber': { len: 2.2, seat: [0, 0.72, -0.12], bar: [0, 1.0, 0.62], foot: [0, 0.36, 0.3], w: 0.85 } };
+const FIT = PN_MOTO   // 🛵 nashi_motori: по мерките на нашите (json-ите: седалка 0,785 / 0,656 м, кормилната ос, подът на скутера 0,27 м; рокерът — крака напред)
+  ? { 'moto-scooter': { len: 2.05, seat: [0, 0.8, -0.24], bar: [0, 1.04, 0.34], foot: [0, 0.3, 0.14], w: 0.75 }, 'moto-bobber': { len: 2.42, seat: [0, 0.68, -0.3], bar: [0, 1.1, 0.24], foot: [0, 0.36, 0.42], w: 0.93 } }
+  : { 'moto-scooter': { len: 1.85, seat: [0, 0.8, -0.18], bar: [0, 1.02, 0.42], foot: [0, 0.32, 0.12], w: 0.75 }, 'moto-bobber': { len: 2.2, seat: [0, 0.72, -0.12], bar: [0, 1.0, 0.62], foot: [0, 0.36, 0.3], w: 0.85 } };
 const JACKET = [0x2a2f38, 0x7a1f1f, 0x23415f, 0x3d4a2e, 0x111111, 0x6b5b45, 0xb8b2a6], PANTS = [0x2b3445, 0x1c1c1c, 0x4a4036, 0x37404d], HELM = [0xf2f2f2, 0x111111, 0xd13b2f, 0x1f5fa8, 0xe8c12e, 0x6d7a84], SKIN = [0xe0b08f, 0xc68e6a, 0x8d5a3c, 0xf1c9a5];
 const mats = new Map(), M = c => mats.get(c) || (mats.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 })), mats.get(c));
 const G = {};   // общите геометрии на моториста
@@ -38,7 +41,7 @@ function rider(f, rnd) {
 }
 export function makeMoto(A, rnd = Math.random, night = () => 0) {
   const ks = Object.keys(FIT).filter(k => A[k]); if (!ks.length) return null;
-  const k = rnd() < 0.62 && A['moto-scooter'] ? 'moto-scooter' : ks[(rnd() * ks.length) | 0], f = FIT[k], src = A[k].scene || A[k];
+  const k = rnd() < 0.62 && A['moto-scooter'] ? 'moto-scooter' : ks[(rnd() * ks.length) | 0], f = FIT[k], src = A[k].scene || A[k]; if (PN_MOTO) pnMotoPrep(src);   /* 🛵 nashi_motori: шаблонът — веднъж (слят, колелата wheel_F/R) */
   const obj = new THREE.Group(), lean = new THREE.Group(), m = src.clone(true); obj.add(lean); lean.add(m); lean.add(rider(f, rnd)); obj.userData.src = k; obj.userData.moto = true;
   const wheels = [], lamps = [];
   m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } if (/^wheel_/.test(o.name)) wheels.push(o);

@@ -1,9 +1,11 @@
-// liftmodel.js — седалков лифт от Sketchfab („Chair Lift“ от Kagelok, CC-BY): моделът се разглобява на части —
+// liftmodel.js — седалков лифт: 🚡 nashi_zali (14.12, по подразбиране) — НАШИЯТ (Темида библиотеката dekor/zali_si/lift/lift_sedalkov →
+// assets/nashi/zali/lift_sedalkov_web.glb, meshopt; възлите със старите имена St Bois / St Plateforme Bas / Pil Haut / 06);
+// ?nashi_zali=0 — старият от Sketchfab („Chair Lift“ от Kagelok, CC-BY, assets/heavy/lift). Моделът се разглобява на части —
 // горна станция, долна станция, стълб и седалка — които resortview.js нарежда по своя лифт.
 // Всички части са завъртени така, че лифтът върви по +z от горната към долната станция; табелата с името
 // на истинския курорт от модела не се ползва.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { ZN_ON, znUrl, znLoader, ZN_LIFT_MAXW, znDeq } from './zalinashi.js';   // znDeq — нашият е квантуван
 
 const PARTS = {
   top: /^(St Bois|St Verre Haut|St Plateforme haut|Pil St Haut|Pil St Haut001|Goutti.*|Fenetre Cote|Fenetre Rect|Socle Beton|Barri.*St Haut|Echelles|Therm Haut|Panneaux|Bar Panneau|Roues)$/,
@@ -19,14 +21,14 @@ function collect(root, re) {
   const seen = new Set();
   root.traverse(n => {
     if (!re.test(n.name.replace(/_/g, ' ').replace(/\./g, ''))) return;   // GLTFLoader заменя интервалите с _ и маха точките
-    n.traverse(m => { if (m.isMesh && !seen.has(m)) { seen.add(m); const c = new THREE.Mesh(m.geometry.clone().applyMatrix4(m.matrixWorld), m.material); c.castShadow = true; c.receiveShadow = true; g.add(c); } });
+    n.traverse(m => { if (m.isMesh && !seen.has(m)) { seen.add(m); const c = new THREE.Mesh(znDeq(m.geometry.clone()).applyMatrix4(m.matrixWorld), m.material); c.castShadow = true; c.receiveShadow = true; g.add(c); } });
   });
   return g;
 }
 const centerOf = g => new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3());
 
-export function loadLift(url = 'assets/heavy/lift/lift.glb') {
-  if (!loading) loading = new Promise(res => new GLTFLoader().load(url, gl => {
+export function loadLift(url = znUrl('assets/heavy/lift/lift.glb')) {
+  if (!loading) loading = new Promise(res => znLoader().load(url, gl => {
     const root = gl.scene; root.updateMatrixWorld(true);
     const parts = Object.fromEntries(Object.entries(PARTS).map(([k, re]) => [k, collect(root, re)]));
     // посоката на лифта (от горната към долната станция) хоризонтално → завъртане към +z
@@ -47,6 +49,8 @@ export function loadLift(url = 'assets/heavy/lift/lift.glb') {
 export function liftPart(k, h) {
   if (!L || !L[k]) return null;
   const o = L[k].clone(true), s = L[k].userData.size;
-  o.scale.setScalar(h / (k === 'chair' ? Math.max(s.x, s.z) : s.y));
+  let sc = h / (k === 'chair' ? Math.max(s.x, s.z) : s.y);
+  if (ZN_ON && (k === 'top' || k === 'bottom')) sc = Math.min(sc, ZN_LIFT_MAXW / Math.max(s.x, s.z));   // нашите станции: до 28 м широки (иначе горната ~38 м)
+  o.scale.setScalar(sc);
   return o;
 }

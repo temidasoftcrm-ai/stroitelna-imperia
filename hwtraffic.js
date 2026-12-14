@@ -134,7 +134,7 @@ export function createHwTraffic(parent, model, A, zc, len, y = 0.92, ab = false,
   const INC = feature('hw-incidents') ? createHwIncidents({ g, list, laneZ, NL, RIGHT, half, len, y, lift, ab, leaderIn, followerIn, freeLane, mk: n => model(n, SCALE[n] || kidK(n, 1.25)), A, lenOf, rampCx: RP ? rampCx : null, svc, em }) : null;
   const CH = feature('hw-chase') ? createHwChase({ g, list, laneZ, NL, RIGHT, half, len, y, lift, ab, model, A, lenOf, svc, rampCx: RP ? rampCx : null, inc: () => INC }) : null;   // 🚔 hw-chase (hwchase.js)
   // 🚗 nashi-koli (1.12): мигачите (частите userData.lamp === 'blink', както в traffic.js) — при смяна на лента; аварийните — при инцидент (c.inc)
-  let blinkT = 0; const NK = new URLSearchParams(location.search).get('nashi_koli') === '1';   // само с нашите коли (чакат одобрение) — иначе както преди
+  let blinkT = 0; const NK = new URLSearchParams(location.search).get('nashi_koli') !== '0';   // 🚗 14.12: нашите коли — по подразбиране (мигачите); ?nashi_koli=0 — както преди
   function blinkers(dt) { if (!NK) return; blinkT += dt; const on = (blinkT % 0.8) < 0.4;
     for (const c of list) { if (!c.o) continue; if (!c.bl) { c.bl = { L: [], R: [] }; c.o.traverse(m => { if (m.userData && m.userData.lamp === 'blink') c.bl[m.userData.side === 'L' ? 'L' : 'R'].push(m); }); }
       if (!c.bl.L.length && !c.bl.R.length) continue; if (c.lcT > 0) c.lcT -= dt; const hz = !!c.inc, L = on && (hz || (c.lcT > 0 && c.lcS === 'L')), R = on && (hz || (c.lcT > 0 && c.lcS === 'R'));

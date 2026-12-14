@@ -7,6 +7,7 @@
 // който от време на време кара по пътя до града и обратно. Само изглед — графът на движението и парцелите не се пипат.
 //   game.js: placeFactories({ THREE, P, model, group, tier, railX, addWin, roads, lots, truck, poolMat, spin, extra: { model(key), worker(key, clip) → { obj, mixer } } }) → { update(dt, night), clear() }
 import { nearestOn, hitsLot } from './airportaccess.js';
+import { knMast } from './komunalnashi.js';   // 🚜 nashi_komunal: телескопичната мачта на нашия мотокар
 import { createLotLife } from './citylife3.js';   // 🚗 city-life3: колите на смените идват и си отиват по часа
 const FW = 66, APR = 34, YM = 7, RW = 7.5;   // м: страната на завода; дълбочината на площадката отпред; дворът около него; ширината на пътя
 
@@ -187,7 +188,8 @@ function crew(THREE, o, c, ry, g, drives, spot) {
   // 🚜 forklift-real (T2): мотокарът на собственика (Meshy, E.fork()) — вилиците (възел forks) вдигат палета на рампата и го носят ниско; без модела — процедурният
   const fkM = E.fork && E.fork(), fk = new THREE.Group(); if (fkM) { fk.add(fkM); const fo = fkM.getObjectByName('forks'), pal = new THREE.Group();
     { const b = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 1.1), new THREE.MeshStandardMaterial({ color: 0x9c7a4c })); pal.add(b); const s2 = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.8, 1.0), boxM); s2.position.y = 0.47; s2.castShadow = true; pal.add(s2); }
-    pal.position.set(0, 0.1, fo ? -0.55 : -1.45); (fo || fk).add(pal); fk.userData.pal = pal; fk.userData.forks = fo || null; fk.userData.fy0 = fo ? fo.position.y : 0; }
+    pal.position.set(0, 0.1, fo ? (fkM.userData.nashiKomunal ? 0.55 : -0.55) : -1.45); (fo || fk).add(pal); fk.userData.pal = pal; fk.userData.forks = fo || null; fk.userData.fy0 = fo ? fo.position.y : 0;
+    if (fkM.userData.nashiKomunal) { fkM.rotation.y = Math.PI; fk.userData.nk = 1; fk.userData.h = 0; } }   /* 🚜 nashi_komunal: motokar26_v2 гледа +Z (палетът на +0,55) — завъртян на π вътре, т.е. нетно fk = ry; групата fk остава ry + π (forkLook в game.js не се пипа) */
   else { const y = new THREE.MeshStandardMaterial({ color: 0xf2b705, roughness: 0.6 }), d = new THREE.MeshStandardMaterial({ color: 0x2b2d31, roughness: 0.7 }), st = new THREE.MeshStandardMaterial({ color: 0x5a5f66, metalness: 0.6, roughness: 0.4 });
     const B = (w, h, l, m, x, yy, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m); b.position.set(x, yy, z); b.castShadow = true; fk.add(b); return b; };
     B(1.2, 0.9, 2.0, y, 0, 0.75, 0.2); B(1.1, 0.12, 1.1, d, 0, 2.15, 0.35); for (const x of [-0.5, 0.5]) { B(0.08, 1.5, 0.08, d, x, 1.45, 0.85); B(0.08, 1.5, 0.08, d, x, 1.45, -0.1); B(0.1, 2.4, 0.1, st, x * 0.9, 1.2, -0.85); B(0.12, 0.06, 1.1, st, x * 0.7, 0.18, -1.45); }
@@ -225,7 +227,8 @@ function crew(THREE, o, c, ry, g, drives, spot) {
     { const L = Math.hypot(FK.b[0] - FK.a[0], FK.b[1] - FK.a[1]), k = Math.min(1, Math.max(0, FK.s)), u = FK.a[0] + (FK.b[0] - FK.a[0]) * k, v = FK.a[1] + (FK.b[1] - FK.a[1]) * k, [x, z] = W(u, v);
       fk.position.set(x, 0, z); fk.rotation.y = ry + Math.PI;   // вилиците — към рампата (−v): кара напред/назад
       fk.userData.pal.visible = FK.dir < 0 || FK.s > 0.98 ? false : true; const up = FK.wait > 0 && FK.s < 0.02, fo = fk.userData.forks;
-      if (fo) { const want = fk.userData.fy0 + (up ? 0.45 : FK.dir > 0 ? 0.22 : 0.04); fo.position.y += (want - fo.position.y) * Math.min(1, dt * 1.6); } else fk.userData.pal.position.y = 0.3 + (up ? 0.4 : 0); void L; }   /* forklift-real: вилиците — плавно нагоре на рампата, ниско по пътя */
+      if (fo && fk.userData.nk) { const k = 5 - FK.wait, want = up ? (k < 3 ? 1.9 : 0.22) : FK.dir > 0 ? 0.22 : 0.04; fk.userData.h += (want - fk.userData.h) * Math.min(1, dt * 1.6); knMast(fkM, fk.userData.h); }   /* 🚜 nashi_komunal: на рампата вилиците с палета — до 1,9 м (над свободния ход 1,35 → вътрешната секция се разтяга), после 0,22 за пътя */
+      else if (fo) { const want = fk.userData.fy0 + (up ? 0.45 : FK.dir > 0 ? 0.22 : 0.04); fo.position.y += (want - fo.position.y) * Math.min(1, dt * 1.6); } else fk.userData.pal.position.y = 0.3 + (up ? 0.4 : 0); void L; }   /* forklift-real: вилиците — плавно нагоре на рампата, ниско по пътя */
     mixer.update(dt); });
   g.userData.crew = people.length; return people.length;
 }

@@ -15,26 +15,33 @@ import { lampsReal } from './vehmodels.js';   // фаровете/стопове
 export const NI_ON = new URLSearchParams(location.search).get('nashi_ind') === '1';
 export const NI_KRAN = new URLSearchParams(location.search).get('nashi_kran') !== '0' || NI_ON;   // 🏗️ ТОП ★ 14.12 (073043_2q ✓) — нашият автокран в индустриалния двор, по подразбиране; ?nashi_kran=0 — Meshy
 export const NI_AMB = new URLSearchParams(location.search).get('nashi_lineika') !== '0';   // 🚑 ТОП 14.12: „Зора 23“ v3b (lineika23 + puls24 SUV-овете) — ПО ПОДРАЗБИРАНЕ, и без ?nashi_ind=1; ?nashi_lineika=0 — старите amb-*
-// дали служебната кола k идва от нашите: линейките (NI_AMB_REG) — щом NI_AMB; пожарните и др. — само с ?nashi_ind=1
-export const niUse = k => !!NI_CAR[k] && (NI_ON || (NI_AMB && !!NI_AMB_REG[k]));
+// 🚛🚒🏍️ третата вълна (14.12, потребителят: „да“) — ПО ПОДРАЗБИРАНЕ и без ?nashi_ind=1; =0 връща старите:
+//   ?nashi_pozharni=0 — пожарните (трафик, пред пожарната в services3d.js): pozharna24 (Европа, Русия, другите, мегаполисите), pozharna_us (ретро водоноска, Америка), pozharna_letishte
+//   ?nashi_stroezh=0  — самосвалите и бетоновозът на строежите (construct.js → магистралите, курортите, сервизите) и минният самосвал (mine3d.js)
+//   ?nashi_motori=0   — падналият мотор при инцидент (incidents2.js) — motor_enduro_v1 (и моторите в трафика — prevozninashi.js)
+const QS = new URLSearchParams(location.search);
+export const NI_FIRE = QS.get('nashi_pozharni') !== '0' || NI_ON, NI_STROEZH = QS.get('nashi_stroezh') !== '0' || NI_ON, NI_MOTO_ON = QS.get('nashi_motori') !== '0' || NI_ON;
+// дали служебната кола k идва от нашите: линейките (NI_AMB_REG) — щом NI_AMB; пожарните (NI_FIRE_REG) — щом NI_FIRE; другите — само с ?nashi_ind=1
+export const niUse = k => !!NI_CAR[k] && (NI_ON || (NI_AMB && !!NI_AMB_REG[k]) || (NI_FIRE && !!NI_FIRE_REG[k]));
 const D = 'assets/nashi/ind/', T = 'assets/nashi/tehnika/';
 // служебните: ключ → [файл, дължина (м)]
 export const NI_CAR = {
   lineika23: [D + 'lineika23_lod2.glb', 6.01] /* v3b: 6,01×2,57×2,58 м, LOD2 9 050 △ */, lineika23_bg: [D + 'lineika23_bg_lod2.glb', 6.01], lineika23_us: [D + 'lineika23_us_lod2.glb', 6.01], lineika23_eu: [D + 'lineika23_eu_lod2.glb', 6.01] /* 14.12 ливреите (ТОП): същата геометрия и възли, тъмно стъкло на салона */, puls24_bial: [D + 'puls24_bial_web.glb', 4.55], puls24_bat: [D + 'puls24_bat_web.glb', 4.55],
   pozharna24: [T + 'pozharna24_l2.glb', 8.2], pozharna_letishte: [D + 'pozharna_letishte_web.glb', 11.42],
+  pozharna_us: ['assets/nashi/sluzhebni/pozharna_us_lod1.glb', 9.24] /* ретро водоноската (sluzhebni/pozharna, LOD1 25 хил. △, 9,24×2,72 м с огледалата) — Америка */,
 };
 // регионите (vehmodels.js polReg / fireReg; services3d.js SVC_CARS)
 export const NI_AMB_REG = { lineika23: ['bg', 'eu', 'ru', 'am', 'xx'], lineika23_bg: ['bg'], lineika23_eu: ['eu'], lineika23_us: ['am'], puls24_bial: ['bg', 'eu', 'ru', 'xx'], puls24_bat: ['eu'] };
-export const NI_FIRE_REG = { pozharna24: ['bg', 'eu', 'ru', 'am', 'xx', 'cyber'], pozharna_letishte: ['airport'] };
+export const NI_FIRE_REG = { pozharna24: ['bg', 'eu', 'ru', 'xx', 'cyber'], pozharna_us: ['am'], pozharna_letishte: ['airport'] };
 export const NI_SVC = { ambulance: { am: ['lineika23_us', 'lineika23'], ru: ['lineika23', 'puls24_bial'], eu: ['lineika23', 'lineika23_eu', 'puls24_bat', 'puls24_bial'], bg: ['lineika23', 'lineika23_bg', 'puls24_bial'], xx: ['lineika23', 'puls24_bial'] },
-  fire: { am: ['pozharna24'], ru: ['pozharna24'], eu: ['pozharna24'], bg: ['pozharna24'], xx: ['pozharna24'] } };
+  fire: { am: ['pozharna_us'], ru: ['pozharna24'], eu: ['pozharna24'], bg: ['pozharna24'], xx: ['pozharna24'] } };
 export const NI_MOTO = D + 'motor_enduro_v1_lod1.glb';
 export const NI_CONSTRUCT = { 'truck-dump-red': T + 'samosval24_l2.glb', 'truck-dump-green': T + 'samosval24_l2.glb', 'truck-concrete-red': D + 'betonovoz24_lod2.glb' };
 
 // сливане на служебна кола: сигналните групи (lampa_signal_1/2) → lampa_sinya_1/2 (bake ги прави siren_L / siren_R)
 export function niPrep(sc) {
   if (sc.userData.niBaked) return sc;
-  sc.traverse(o => { const m = /^lampa_signal_(\d)/.exec(o.name); if (m) o.name = 'lampa_sinya_' + m[1]; });
+  sc.traverse(o => { const m = /^lampa_signal_(\d)/.exec(o.name); if (m) o.name = 'lampa_sinya_' + m[1]; else if (/^lampa_bur_cherven/.test(o.name)) o.name = 'lampa_sinya_1'; });   // ретро водоноската: червените буркани → siren_L
   bake(sc, [], { sirens: 1 }); sc.userData.niBaked = 1; return sc;
 }
 // слятата сирена (bake) е с начало в корена (на земята, в средата) → ореолът на realSirens (vehmodels.js) седеше под колата.

@@ -14,6 +14,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { OPS_TEAMS, OPS_CHOICES, opsPhaseName, RIOT_AT } from './ops.js';
 import { PN, pnTlight } from './patnashi.js';   // 🛣️ nashi_pat=1 (14.12): светофарът — наш
+import { HN2_ON, hn2Uniform, hn2Shield } from './horanashi2.js';   // 👷 nashi_hora2 (ТОП 14.12, по подразбиране; ?nashi_hora2=0 — старият riot-cop): полицаят — нашият (щитът вграден), медиците — нашият парамедик
 import { HN_ON, hnPeds, hnClip } from './horanashi.js';   // 🚶 nashi_hora (?nashi_hora=1): нашите минувачи; полицаят — със своите Mixamo клипове
 import { emergCar } from './vehmodels.js';   // линейката и полицейските коли — като в играта (посока, светлинна лента)
 const EMC = { med: ['ambulance', 7.2], pol: ['police', 5.4] };
@@ -164,19 +165,19 @@ export function openOpsSquare(ops, o = {}) {
   const SIGN_TXT = ['ЧУЙТЕ НИ!', 'ДИАЛОГ', 'ЗА НАС', (m0.demand.split(' ').slice(0, 2).join(' ') || 'ПРОМЯНА').toUpperCase()];
   const signM = SIGN_TXT.map(t => own(new THREE.MeshStandardMaterial({ map: ctex(256, 160, (g, w, h) => { g.fillStyle = '#fbf8ef'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c62828'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#1a1a1a'; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 46; g.font = `900 ${fs}px system-ui`; while (g.measureText(t).width > w - 30 && fs > 20) g.font = `900 ${fs -= 3}px system-ui`; g.fillText(t, w / 2, h / 2); }), side: THREE.DoubleSide, roughness: 0.8 })));
   const signG = own(new THREE.PlaneGeometry(0.9, 0.56)), stickG = own(new THREE.CylinderGeometry(0.025, 0.025, 1.3, 6)), stickM = mat(0x8d6e4c);
-  const crowd = [], staff = [], rioters = []; let copSrc = null, shieldSrc = null; const COP_HIP = 0.98;
+  const crowd = [], staff = [], rioters = []; let copSrc = null, shieldSrc = null, medSrc = null; const COP_HIP = 0.98;
   // полицаят е в метри, клиповете на минувачите — в сантиметри: само завъртанията (без преместване на таза)
   const rotCache = new Map(), rotOnly = c => rotCache.get(c) || (rotCache.set(c, new THREE.AnimationClip(c.name, c.duration, c.tracks.filter(t => /\.quaternion$/.test(t.name)))), rotCache.get(c));
   const shieldG = own(new THREE.BoxGeometry(0.62, 1.05, 0.05)), shieldM = own(new THREE.MeshPhysicalMaterial({ color: 0xbcd4ff, transparent: true, opacity: 0.55, roughness: 0.2 }));
   function person(src, opt = {}) {
-    const body = cloneSkinned(src.scene), p = src === copSrc ? new THREE.Group() : body; if (p !== body) { body.position.y = COP_HIP; p.add(body); }   /* полицаят: центърът му е в таза — повдигаме тялото */
+    const body = cloneSkinned(src.scene), p = src === copSrc && !src.nashi /* 👷 nashi_hora2: нашият — стъпалата на y = 0 */ ? new THREE.Group() : body; if (p !== body) { body.position.y = COP_HIP; p.add(body); }   /* полицаят: центърът му е в таза — повдигаме тялото */
     p.scale.setScalar(src.k * (0.95 + Math.random() * 0.1));
     p.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;
       if (opt.tint && !src.nashi) { o.material = own(o.material.clone()); const hsl = {};   /* 🚶 nashi_hora: нашите са 1 материал (атлас) — без оцветяване (иначе и лицето) */ o.material.color.getHSL(hsl); if (!(hsl.h > 0.02 && hsl.h < 0.12 && hsl.l > 0.45)) o.material.color.lerp(new THREE.Color(opt.tint), 0.75); } });
     scene.add(p);
     const mixer = new THREE.AnimationMixer(body), acts = {};
     const anims = src.animations.length ? src.animations : (rigAn ? rigAn.animations : pedSrc[0] ? pedSrc[0].animations : []);   /* 🚶 nashi_hora: полицаят — Ped_Walk/Ped_Idle от стария ped-adam (само клиповете; ригът е друг) */   /* полицаят (riot-cop) е без свои клипове — взима Walk/Idle от минувачите */
-    const play = n => { let c = (src.nashi && hnClip(src, n)) || clips[n] || anims.find(a => a.name === n) || anims.find(a => a.name.includes(n)) || anims.find(a => /Idle/.test(a.name)); if (c && src === copSrc) c = rotOnly(c); /* своите са Ped_Walk_* / Ped_Idle */ if (!c) return; if (!acts[n]) acts[n] = mixer.clipAction(c); for (const [k, a] of Object.entries(acts)) if (k !== n && a.isRunning()) a.fadeOut(0.3); acts[n].reset().fadeIn(0.3).play(); };
+    const play = n => { let c = (src.nashi && hnClip(src, n)) || clips[n] || anims.find(a => a.name === n) || anims.find(a => a.name.includes(n)) || anims.find(a => /Idle/.test(a.name)); if (c && src === copSrc && !src.nashi) c = rotOnly(c); /* своите са Ped_Walk_* / Ped_Idle */ if (!c) return; if (!acts[n]) acts[n] = mixer.clipAction(c); for (const [k, a] of Object.entries(acts)) if (k !== n && a.isRunning()) a.fadeOut(0.3); acts[n].reset().fadeIn(0.3).play(); };
     const P = { p, body, mixer, play, src, sign: null, x: 0, z: 0, ry: 0, goal: null, sp: 1.3, cur: '' };
     return P;
   }
@@ -203,10 +204,10 @@ export function openOpsSquare(ops, o = {}) {
     if (staffOn[k] === on || !pedSrc.length) return; staffOn[k] = on;
     if (!on) { for (const P of staff.filter(q => q.team === k)) dropPerson(P, staff); return; }
     const S0 = STAFF[k];
-    const cop = (k === 'pol' || k === 'riot') && copSrc;
+    const cop = (k === 'pol' || k === 'riot') && copSrc || (k === 'med' && medSrc) || null;   // 👷 nashi_hora2: медиците — нашият парамедик
     const put = (list, tint) => list.forEach(([x, z, ry], i) => { const P = person(cop || pedSrc[(i + (k === 'pol' ? 1 : 0)) % pedSrc.length], { tint: cop ? null : tint }); P.team = k; P.x = x; P.z = z; P.ry = ry; P.p.position.set(x, 0, z); P.p.rotation.y = ry; setAnim(P, S0.anim); P.mixer.update(Math.random() * 2); staff.push(P); });
     put(S0.at, S0.tint); if (S0.org) put(S0.org, null);
-    if (S0.shield) for (const P of staff.filter(q => q.team === k)) { const sh = shieldSrc ? fitTo(shieldSrc.scene.clone(true), { h: 1.15 }) : new THREE.Mesh(shieldG, shieldM); if (shieldSrc) { sh.rotation.y = Math.PI / 2; shadows(sh); } sh.position.set(0.1 / P.p.scale.x, (shieldSrc ? 0.35 : 1.0) / P.p.scale.x, 0.45 / P.p.scale.x); sh.scale.setScalar(1 / P.p.scale.x); P.p.add(sh); }
+    if (S0.shield) for (const P of staff.filter(q => q.team === k)) { if (P.src.nashi && hn2Shield(P.body, true)) { const pl = P.play; P.play = n => pl(n === 'Idle' ? 'Fight_Idle' : n); P.cur = ''; setAnim(P, S0.anim); continue; }   /* 👷 nashi_hora2: щитът е вграден (shtit на LeftForeArm) — без втори; в покой — боева стойка */ const sh = shieldSrc ? fitTo(shieldSrc.scene.clone(true), { h: 1.15 }) : new THREE.Mesh(shieldG, shieldM); if (shieldSrc) { sh.rotation.y = Math.PI / 2; shadows(sh); } sh.position.set(0.1 / P.p.scale.x, (shieldSrc ? 0.35 : 1.0) / P.p.scale.x, 0.45 / P.p.scale.x); sh.scale.setScalar(1 / P.p.scale.x); P.p.add(sh); }
   }
 
   // ---- 🔥 безредиците: подпалени кофи (пламък, който трепти, и оранжева светлина) и група провокатори
@@ -420,8 +421,8 @@ export function openOpsSquare(ops, o = {}) {
     ctl.update(); clampCam(); renderer.render(scene, cam);
   }
   function clampCam() { const t = ctl.target, c = cam.position; t.x = Math.max(-24, Math.min(30, t.x)); t.z = Math.max(-20, Math.min(26, t.z)); t.y = 2; c.x = Math.max(-28, Math.min(36, c.x)); c.z = Math.max(-24, Math.min(34, c.z)); if (c.y < 6) c.y = 6; }   // камерата — над площада и улиците, не в сградите
-  Promise.all([...(HN_ON ? [hnPeds().then(hnShare), load(PEDS[0])] : PEDS.map(load)), load(ANIMS), load(RIOT + 'riot-cop.glb'), load(RIOT + 'shield.glb')]).then(gs => {
-    if (shut) return; shieldSrc = gs.pop(); copSrc = gs.pop(); if (copSrc) copSrc.k = 0.97;   /* в поза ~1,9 м */ const an = gs.pop(); if (an) for (const c of an.animations) clips[c.name] = c;
+  Promise.all([...(HN_ON ? [hnPeds().then(hnShare), load(PEDS[0])] : PEDS.map(load)), load(ANIMS), HN2_ON ? hn2Uniform('cop').then(g => (hnShare([g]), g)).catch(() => load(RIOT + 'riot-cop.glb')) : load(RIOT + 'riot-cop.glb'), load(RIOT + 'shield.glb'), ...(HN2_ON ? [hn2Uniform('medic').then(g => (hnShare([g]), g)).catch(() => null)] : [])]).then(gs => {
+    if (shut) return; if (HN2_ON) medSrc = gs.pop(); shieldSrc = gs.pop(); copSrc = gs.pop(); if (copSrc && !copSrc.nashi) copSrc.k = 0.97;   /* в поза ~1,9 м */ const an = gs.pop(); if (an) for (const c of an.animations) clips[c.name] = c;
     pedSrc = (HN_ON ? (rigAn = gs[1], gs[0] || []) : gs.filter(Boolean)).map(g => { if (!g.k) { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene, true); g.k = 1.8 / ((b.max.y - b.min.y) || 1); } return g; });   // 🚶 nashi_hora
     ready = true; el.querySelector('.ld').remove(); addWalkers();
   });

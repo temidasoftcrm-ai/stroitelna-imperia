@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NG_U } from './nashigrad.js';
+import { MN_ON, MN_YACHT } from './morenashi.js';   // 🌊 nashi_more: яхтите v2
 
 export const NK_ON = new URLSearchParams(location.search).get('nashi_korabi') !== '0';   // 🚢 ТОП ★ 14.12 (073043_q) — по подразбиране; ?nashi_korabi=0 — старите
 const DIR = 'assets/nashi/korabi/';
@@ -20,7 +21,8 @@ export const NK_MAP = {
   'ships/cruise': 'kruizen', 'ships/cruise-majesty': 'kruizen', 'ships/ferry-bandirma': 'feribot',
   'boats/sf-sailboat': 'lodka_platno_0', 'boats/sf-yacht': 'motorna_lodka', 'boats/sf-fisherboat': 'ribarski', 'boats/sf-fishship': 'ribarski', 'boats/sf-buoy': 'shamandura',
   'marina/sailboat': 'lodka_platno_1',
-  // яхтите на пристанището (marina/motoryacht, sportyacht, superyacht) — НЯМАМЕ наша яхта: остават свалените
+  // яхтите на пристанището (marina/motoryacht, sportyacht, superyacht) — 🌊 nashi_more (14.12): нашите яхти v2 (_lod1), ?nashi_more=0 — свалените
+  ...(MN_ON ? MN_YACHT : {}),
 };
 const rel = url => { const m = /assets\/(?:heavy|_svaleni)\/(.+)\.glb(?:\?.*)?$/.exec(url); return m ? m[1] : null; };
 export const nkUrl = url => { if (!NK_ON || typeof url !== 'string') return url; const n = NK_MAP[rel(url)]; return n ? DIR + n + '.glb' : url; };

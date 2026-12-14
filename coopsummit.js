@@ -5,7 +5,7 @@
 // за времето на сцената (window.__overlay3d спира града) — после се освобождава.
 import * as THREE from 'three';
 import { t as tr } from './i18n.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { znUrl, znLoader } from './zalinashi.js';   // 🪑 nashi_zali (по подразбиране): капитонираният стол — НАШИЯТ (meshopt)
 import { buildSummitRoom } from './presrooms.js';   // ламперията, килимът, завесите, полилеите, растенията и пилоните със знамената
 import { directorRig } from './directors3d.js';   // президентите — моделите и клиповете на Борда/Кабинета
 
@@ -60,7 +60,7 @@ export function openSummitHall(opts = {}) {
   scene.add(new THREE.HemisphereLight(0xfff4e0, 0x3a2c22, 0.75));
   const sun = new THREE.DirectionalLight(0xfff1d8, 1.4); sun.position.set(-3, 5, 4); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); scene.add(sun);
   // 🧑‍💼 двамата президенти — моделите от Борда/Кабинета (directors3d.js), седнали зад масата, с общите клипове (Mixamo)
-  const people = [], CH = 'assets/heavy/chairs/sf-ch-tufted.glb', ld = new GLTFLoader();
+  const people = [], CH = znUrl('assets/heavy/chairs/sf-ch-tufted.glb'), ld = znLoader();
   const standAt = mode === 'finale' || mode === 'joint' ? 0 : mode === 'sign' ? 8.2 : 1e9;
   [[A, -1], [B, 1]].forEach(([P, s], i) => directorRig(null, P.cc === 'RU' ? 'boris' : 'georgi').then(rig => {
     if (done || !rig) return; const m = rig.m, clips = rig.clips; m.scale.setScalar(rig.scale); m.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; c.frustumCulled = false; } });
@@ -74,7 +74,7 @@ export function openSummitHall(opts = {}) {
       let lo = Infinity; for (const n of ['mixamorigLeftToeBase', 'mixamorigRightToeBase']) { const b = m.getObjectByName(n); if (b) lo = Math.min(lo, b.getWorldPosition(new THREE.Vector3()).y); } if (lo < 0.03) { wrap.position.y += 0.03 - lo; wrap.updateMatrixWorld(true); }
       hips.getWorldPosition(hp); p.seatY = hp.y; }
     p.home = wrap.position.clone(); people.push(p);
-    ld.loadAsync(CH).then(g => { if (done) return; const c = g.scene.clone(true), bb = new THREE.Box3().setFromObject(c), k = 1.15 / ((bb.max.y - bb.min.y) || 1); c.scale.setScalar(k); c.rotation.y = Math.PI; c.position.set(s * SX, -bb.min.y * k, SZ - 0.08); c.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(c); p.chair = c; }).catch(() => { });
+    ld.loadAsync(CH).then(g => { if (done) return; const c = g.scene.clone(true), bb = new THREE.Box3().setFromObject(c), k = 1.15 / ((bb.max.y - bb.min.y) || 1); c.scale.setScalar(k); c.rotation.y = CH === 'assets/heavy/chairs/sf-ch-tufted.glb' ? Math.PI : 0;   /* 🪑 nashi_zali: нашият гледа към +Z (с π облегалката закриваше президента — 14.12 в играта) */ c.position.set(s * SX, -bb.min.y * k, SZ - 0.08); c.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(c); p.chair = c; }).catch(() => { });
     if (mode === 'finale' || mode === 'joint') stand(p, true);
   }).catch(e => console.warn('coop-hall rig', e)));
   // изправяне → обръщат се един към друг, крачка назад от масата → ръкостискане

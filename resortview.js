@@ -8,6 +8,7 @@ import { EXTRAS, hotelStylesOf, rentOf, SEASON_M, OFF_SEASON } from './resorts.j
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeWater } from './water.js';
 import { BOAT_FILES, isRealBoat, realBoat } from './boatsreal.js';
+import { nkInfo } from './korabinashi.js';   // 🌊 nashi_more: газенето на нашите яхти v2 (водолинията y = 0)
 import { loadLift, liftPart } from './liftmodel.js';
 import { dk2CraneRig, DK2_CRANE_TOP } from './dekor2nashi.js';   // 🏗️ nashi_dekor2: нашият кулокран (real-crane) — въртенето на горната част
 
@@ -128,7 +129,7 @@ function yacht(k, len, onReady) {
     const k2 = len / sz.x; w.scale.setScalar(k2); bb = new THREE.Box3().setFromObject(w); const c = bb.getCenter(new THREE.Vector3());
     // водолинията: за платноходката — по корпуса (без мачтата), иначе част от височината
     const hullH = k === 'sailboat' ? (bb.max.y - bb.min.y) * 0.12 : bb.max.y - bb.min.y;
-    w.position.set(-c.x, -bb.min.y - hullH * Y.sink, -c.z); g.add(w); onReady && onReady(g);
+    const nk = nkInfo(o); w.position.set(-c.x, -bb.min.y - (nk ? nk.draft * (bb.max.y - bb.min.y) : hullH * Y.sink), -c.z); g.add(w); onReady && onReady(g);   // 🚢🌊 нашите яхти (nashi_more) — до водолинията
   });
   return g;
 }
@@ -270,7 +271,7 @@ export function buildResortView(A, r, st, season, deps) {
     // истинските планини: заснежени отпред (в сезона), по-зелени/кафяви на хоризонта
     loadMountains().then(() => {
       for (const [parts, x, z, w, h, far, rot] of cones) {
-        const o = mtnModel(far ? (Math.round(rot * 10) % 2 ? 'far1' : 'far2') : (snowy ? 'peak' : 'far2'), w, h, rot * 3);
+        const o = mtnModel((far ? (Math.round(rot * 10) % 2 ? 'far1' : 'far2') : (snowy ? 'peak' : 'far2')) + (snowy ? 'W' : ''), w, h, rot * 3);   // nashi_dekor4: в сезона — зимните (ливадите под сняг)
         if (!o) continue;
         o.position.set(x, 0, z); g.add(o); for (const p of parts) p.visible = false;
       }
@@ -420,8 +421,8 @@ export function buildResortView(A, r, st, season, deps) {
     // хотелът по избрания стил (Sketchfab модели, resorts.js HOTEL_STYLES); 'kenney' или незареден модел — кулите по-долу
     const style = (st && st.hotelStyle) || hotelStylesOf(r.kind)[0].key, HF = { marina: { fit: 44, h: 46, dx: 14, keepY: true }, miami: { fit: 26, h: 46 }, hirise: { fit: 26, h: 44 }, skihotel: { fit: 46, h: 40, ry: -Math.PI / 2 }, villa: { fit: 40, h: 22 } }[style];
     if (HF && A['sf-hotel-' + style]) {
-      const h = new THREE.Group(), o = A['sf-hotel-' + style].scene.clone(true), w = new THREE.Group(); w.add(o); w.rotation.y = HF.ry || 0;
-      let bb = new THREE.Box3().setFromObject(w); const s = bb.getSize(new THREE.Vector3()), k = Math.min(HF.h / s.y, HF.fit / Math.max(s.x, s.z)); w.scale.setScalar(k);
+      const h = new THREE.Group(), o = A['sf-hotel-' + style].scene.clone(true), w = new THREE.Group(); w.add(o); const NH = !!o.userData.nashiGrad; w.rotation.y = NH ? 0 : HF.ry || 0;   /* 🏛️ nashi_lib (В3): нашите хотели (sgradi/hoteli) — лицето вече към +z */
+      let bb = new THREE.Box3().setFromObject(w); const s = bb.getSize(new THREE.Vector3()), k = NH ? Math.min(1, 1.2 * HF.h / s.y, 1.2 * HF.fit / Math.max(s.x, s.z)) : Math.min(HF.h / s.y, HF.fit / Math.max(s.x, s.z)); w.scale.setScalar(k);   // нашите — в метри, до ~20 % над рамката на сваления (етажите да не станат по 1,5 м)
       bb = new THREE.Box3().setFromObject(w); const c = bb.getCenter(new THREE.Vector3()); w.position.set(-c.x, HF.keepY ? 0 : -bb.min.y, -c.z);   // keepY: нулата на модела е нивото на улицата (под нея — вода и мазета)
       w.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); h.add(w);
       const sg = deps.label(`🏨 ХОТЕЛ „${r.nm.toUpperCase()}“ ★★★★`, '#ffd54a', 18); sg.position.y = (HF.keepY ? bb.max.y : bb.max.y - bb.min.y) + 4; h.add(sg);

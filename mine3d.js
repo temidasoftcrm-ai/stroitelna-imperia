@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { feature } from './lab/feature.js';
-import { DK3_ON, DK3_JACK, DK3_MINES, DK3_FLARE } from './dekor3nashi.js';   // 🛢️ nashi_dekor3 (ТОП ★, ?nashi_dekor3=0 — старите): нашата помпа, рафинерия, резервоари, кариера (dekor/industria/neft_mina)
+import { DK3_ON, DK3_JACK, DK3_MINES, DK3_FLARE } from './dekor3nashi.js';
+import { NI_STROEZH, NI_CONSTRUCT, niConstructPrep } from './nashiind.js';   // 🚛 nashi_stroezh (14.12 — по подразбиране; ?nashi_stroezh=0 — старият gear/dump): минният самосвал — нашият samosval24 (слят)   // 🛢️ nashi_dekor3 (ТОП ★, ?nashi_dekor3=0 — старите): нашата помпа, рафинерия, резервоари, кариера (dekor/industria/neft_mina)
 
 const mat = (c, r = 0.8, m = 0, e) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...(e ? { emissive: e, emissiveIntensity: 1 } : {}) });
 const box = (w, h, d, m, x, y, z, g) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
@@ -84,7 +85,8 @@ function pumpjack(g, x, z, rot = 0, ph = 0) {
 // камион, който обикаля по правоъгълник — истинският самосвал (assets/heavy/gear/dump.glb, като на строежите);
 // докато се зареди — процедурният; гледа накъдето кара
 let DUMP = null, dumpP = null;
-const loadDump = () => dumpP || (dumpP = new GLTFLoader().loadAsync('assets/heavy/gear/dump.glb').then(gl => {
+const loadDump = () => dumpP || (dumpP = new GLTFLoader().loadAsync(NI_STROEZH ? NI_CONSTRUCT['truck-dump-red'] : 'assets/heavy/gear/dump.glb').then(gl => {
+  if (NI_STROEZH) niConstructPrep(gl.scene);   // в метри, нос +Z — по-долу се нормализира до дължина 1 като стария
   const g = new THREE.Group(), inner = new THREE.Group(); inner.add(gl.scene); g.add(inner); g.updateMatrixWorld(true);
   let bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); inner.scale.setScalar(1 / sz.z); g.updateMatrixWorld(true);
   bb = new THREE.Box3().setFromObject(g); const c = bb.getCenter(new THREE.Vector3()); inner.position.set(-c.x, -bb.min.y, -c.z);

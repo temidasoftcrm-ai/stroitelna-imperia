@@ -7,11 +7,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';   // на сайта моделите са сгъстени (EXT_meshopt_compression)
+import { NLM3 } from './nashilm3.js';   // 🏛️ nashi_lm3 (?nashi_lm3=0 — старият): НАШИЯТ замък (Темида библиотеката sgradi/unikalni/kluzh/zamak_drakula_nash) — атлас ден/нощ, без цветове по върховете
 
 export const DRACULA_CITY = 'cluj';
 const NB = 60, DUR = 36;
 let proto = null, loading = null;
-const load = () => loading || (loading = new Promise(res => (() => { const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder); return l; })().load('assets/heavy/lm/dracula-castle.glb', g => { g.scene.traverse(m => { const c = m.isMesh && m.geometry.attributes.color; if (c) { for (let i = 0; i < c.count; i++) { c.setX(i, Math.pow(c.getX(i), 1 / 2.2)); c.setY(i, Math.pow(c.getY(i), 1 / 2.2)); c.setZ(i, Math.pow(c.getZ(i), 1 / 2.2)); } c.needsUpdate = true; }   /* и при сгъстени (нормализирани) цветове */ });   /* цветовете в Blender са „двойно линейни“ — връщаме ги */
+const load = () => loading || (loading = new Promise(res => (() => { const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder); return l; })().load(NLM3 ? 'assets/nashi/unikalni/zamak_drakula_nash.glb' : 'assets/heavy/lm/dracula-castle.glb', g => { g.scene.traverse(m => { const c = m.isMesh && m.geometry.attributes.color; if (c) { for (let i = 0; i < c.count; i++) { c.setX(i, Math.pow(c.getX(i), 1 / 2.2)); c.setY(i, Math.pow(c.getY(i), 1 / 2.2)); c.setZ(i, Math.pow(c.getZ(i), 1 / 2.2)); } c.needsUpdate = true; }   /* и при сгъстени (нормализирани) цветове */ });   /* цветовете в Blender са „двойно линейни“ — връщаме ги */
   proto = g.scene; res(proto); }, undefined, () => res(null))));
 
 export function createDracula(deps) {
@@ -30,7 +31,7 @@ export function createDracula(deps) {
     const parts = { candle: null, top: new THREE.Vector3(), mats: [] };
     o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.material = m.material.clone();
       if (m.name === 'Candle' || (m.material.name || '') === 'candle') { m.material = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0 }); parts.candle = m; }
-      else { m.material.vertexColors = true; m.material.emissive = new THREE.Color(0xffc890); m.material.emissiveIntensity = 0; parts.mats.push(m.material); } } });
+      else { m.material.vertexColors = !!m.geometry.attributes.color; if (m.material.emissiveMap) { m.material.emissive = new THREE.Color(0xffffff); m.material.userData.nashNight = 1; } else m.material.emissive = new THREE.Color(0xffc890); m.material.emissiveIntensity = 0; parts.mats.push(m.material); } } });   /* nashi_lm3: без цветове по върховете (иначе черен); нощем — нощната карта на атласа */
     const bt = o.getObjectByName('BatTop'); g.updateMatrixWorld(true); if (bt) bt.getWorldPosition(parts.top); else parts.top.set(g.position.x, sz.y * k, g.position.z);
     const lamp = new THREE.PointLight(0xffb070, 0, sz.y * k * 2.2, 1.2); lamp.position.set(0, sz.y * k * 0.62, sz.y * k * 0.75); g.add(lamp); parts.lamp = lamp;   // прожекторът отдолу-отпред
     parts.h = sz.y * k;
@@ -63,7 +64,7 @@ export function createDracula(deps) {
   function update(dt, live = true) {
     if (deps.cityId() === DRACULA_CITY && placedFor !== deps.group()) place();
     if (!castle) return; const n = deps.night ? deps.night() : 0, P = castle.userData.dracula; if ((clrT -= dt) <= 0) { clrT = 5; clearUnder(); }
-    for (const m of P.mats) m.emissiveIntensity = 0; if (P.lamp) P.lamp.intensity = 1.1 * n;   // нощем — топло осветен отдолу
+    for (const m of P.mats) m.emissiveIntensity = m.userData.nashNight ? 0.75 * n : 0; if (P.lamp) P.lamp.intensity = 1.1 * n;   // нощем — топло осветен отдолу
     if (!cur) {
       if (P.candle) P.candle.material.opacity = n > 0.5 ? 0.35 : 0;
       if (!live || dt <= 0) return; cool -= dt; if (cool > 0) return; cool = 90 + Math.random() * 120;

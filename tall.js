@@ -65,7 +65,7 @@ export function stretchFloors(geometry, y1, y2, extra) {
 // прави сцената на модела висока floors етажа (на място, веднъж); връща броя добавени етажи
 export function makeTall(scene, band, floors = 20) {
   const extra = Math.max(0, floors - band.floors);
-  if (!extra || scene.userData.tall) return 0;
+  if (!extra || scene.userData.tall || scene.userData.nashiLib) return 0;   // 🏛️ nashi_lib: нашият небостъргач е цял (етажите му — в атласа), не се разтяга
   scene.updateMatrixWorld(true);
   scene.traverse(o => {
     if (!o.isMesh) return;
@@ -81,7 +81,7 @@ export function makeTall(scene, band, floors = 20) {
 // копие на модела с дадения брой етажи (оригиналът не се пипа) — за небостъргачи с различна височина
 export function makeTallCopy(scene, band, floors) {
   const c = scene.clone(true), extra = Math.max(0, floors - band.floors);
-  if (!extra) return c;
+  if (!extra || scene.userData.nashiLib) return c;   // 🏛️ nashi_lib: нашият — без разтягане (височината идва от realH в game.js)
   c.updateMatrixWorld(true);
   c.traverse(o => {
     if (!o.isMesh) return;

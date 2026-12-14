@@ -4,11 +4,13 @@
 // двуглав орел и трикольори, дълга маса от светло дърво. Всичко е процедурно (канвас текстури, кутии) — без външни модели.
 import * as THREE from 'three';
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { znUrl, znIs, znLoader } from './zalinashi.js';   // 🪑 nashi_zali (по подразбиране): завесата, камината, знамето и райската птица — НАШИТЕ (meshopt)
 
 // истинските модели (Sketchfab, CC BY — assets/heavy/presroom/CREDITS.txt): завеси, знамена и камина; докато се заредят — процедурните
 const PR = 'assets/heavy/presroom/', prCache = {};
-const loadPR = n => prCache[n] || (prCache[n] = new GLTFLoader().loadAsync(PR + n + '.glb'));
+const loadPR = n => prCache[n] || (prCache[n] = znLoader().loadAsync(znUrl(PR + n + '.glb')));
+const PR_NASH = n => znIs(PR + n + '.glb');   // нашият модел ли е (nashi_zali)
+const PARADISE = znUrl('assets/heavy/plants/paradise.glb');   // нашата е нормирана като старата: височина 1, основата y = 0
 // клонинг, нормализиран: размер по X×Y×Z (Y — височина; null — пропорционално), долу на y = 0, центриран по X/Z; tint — оцветява материалите
 function realModel(scene, n, { w = null, h = null, d = null, x = 0, z = 0, ry = 0, tint = null, hide = [], mod = null, flip = false }) {
   loadPR(n).then(g => {
@@ -17,7 +19,7 @@ function realModel(scene, n, { w = null, h = null, d = null, x = 0, z = 0, ry = 
     const k = h ? h / sz.y : w ? w / sz.x : 1, sx = w ? w / sz.x : k, sy = h ? h / sz.y : k, sz2 = d ? d / sz.z : k;
     const wrap = new THREE.Group(); o.position.set(-c.x, -bb.min.y, -c.z); wrap.add(o); wrap.scale.set(flip ? -sx : sx, sy, sz2);
     const holder = new THREE.Group(); holder.add(wrap); holder.position.set(x, 0, z); holder.rotation.y = ry; scene.add(holder);
-    o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; if (flip) { m.material = m.material.clone(); m.material.side = THREE.DoubleSide; } if (tint) { m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(tint), 0.7); } });
+    o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; if (flip) { m.material = m.material.clone(); m.material.side = THREE.DoubleSide; } if (tint && PR_NASH(n)) { if (/^kadife/.test(m.material.name)) { m.material = m.material.clone(); m.material.color.set(tint); } } else if (tint) { m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(tint), 0.7); }   /* нашата завеса: червеното е в цвета на кадифето → направо tint (lerp от червено даваше кафяво); шнурът остава златен */ });
     mod && mod(o);
     for (const x2 of hide) x2.visible = false;
   }).catch(() => {});
@@ -36,6 +38,8 @@ function usFlag(g, w, h) {
   g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, w * 0.4, h * 7 / 13);
   g.fillStyle = '#fff'; for (let r = 0; r < 9; r++) for (let c = 0; c < (r % 2 ? 5 : 6); c++) { g.beginPath(); g.arc((c + (r % 2 ? 1 : 0.5)) * w * 0.4 / 6, (r + 0.6) * h * 7 / 13 / 9.6, h * 0.012, 0, 7); g.fill(); }
 }
+// американското платно върху пилона (истинския модел): нашето знаме (nashi_zali) е с UV като GLB текстурите — flipY = false, иначе излиза обърнато
+const usCloth = () => { const t = tex(512, 320, usFlag); if (PR_NASH('flag-ru')) { t.flipY = false; t.needsUpdate = true; } return t; };
 function ruFlag(g, w, h) { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h / 3); g.fillStyle = '#0039a6'; g.fillRect(0, h / 3, w, h / 3); g.fillStyle = '#d52b1e'; g.fillRect(0, 2 * h / 3, w, h / 3); }
 function flag(scene, x, z, draw, pole) {
   const t = tex(512, 320, draw), geo = new THREE.PlaneGeometry(1.0, 0.62, 16, 6), base = geo.attributes.position.array.slice();
@@ -143,11 +147,11 @@ export function buildPresRoom(scene, cc, H) {
   const pole = std(RU ? 0xd9a53a : 0xc9a24a, 0.3, 1);
   flags.push(flag(scene, -1.85, ROOM_BACK + 0.45, RU ? ruFlag : usFlag, pole), flag(scene, 1.25, ROOM_BACK + 0.45, RU ? ruFlag : usFlag, pole));
   for (const [i, x] of [[0, -1.75], [1, 1.75]]) realModel(scene, 'flag-ru', { h: 2.45, x, z: ROOM_BACK + 0.45, ry: x < 0 ? 0.5 : Math.PI - 0.5, hide: flags[i].hideAll(), mod: RU ? null : o => o.traverse(m => {   // пилон със стойка; за САЩ — същият, с американското платно
-    if (m.isMesh && /^Plane/.test(m.name)) { m.material = m.material.clone(); m.material.map = tex(512, 320, usFlag); m.material.needsUpdate = true; } }) });
+    if (m.isMesh && /^Plane/.test(m.name)) { m.material = m.material.clone(); m.material.map = usCloth(); m.material.needsUpdate = true; } }) });
   if (RU) for (const x of [-3.6, -2.6, 2.6, 3.6]) { addBox(scene, 0.36, RH, 0.12, std(0xffffff, 0.6), x, RH / 2, ROOM_BACK + 0.06); addBox(scene, 0.05, RH, 0.14, gold, x, RH / 2, ROOM_BACK + 0.07); }
   let fp = null;
   if (!RU) { fp = new THREE.Group(); scene.add(fp); addBox(fp, 1.6, 1.1, 0.25, std(0xf4efe4, 0.5), -3.6, 0.55, ROOM_BACK + 0.13); addBox(fp, 0.9, 0.7, 0.1, std(0x1a1210, 0.9), -3.6, 0.4, ROOM_BACK + 0.21); addBox(fp, 1.6, 1.1, 0.25, std(0xf4efe4, 0.5), 3.6, 0.55, ROOM_BACK + 0.13); }
-  if (!RU) for (const x of [-3.6, 3.6]) realModel(scene, 'fireplace', { w: 1.7, x, z: ROOM_BACK + 0.3, hide: [fp] });   // камината на Белия дом (истинският модел)
+  if (!RU) for (const x of [-3.6, 3.6]) realModel(scene, 'fireplace', { w: 1.7, h: PR_NASH('fireplace') ? 1.1 : null, x, z: ROOM_BACK + 0.3, hide: [fp] });   // нашата (2,34 × 1,24 м) при w 1,7 е ~0,9 м — h 1,1 като старата   // камината на Белия дом (истинският модел)
   // таван и полилеи (светят)
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W * 2, D), std(RU ? 0xf6f1e4 : 0xf4efe4, 1, 0, { emissive: 0x6b6458 })); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, RH, cz); scene.add(ceil);
   const bulb = std(0xfff3d6, 0.3, 0, { emissive: 0xffe2a8, emissiveIntensity: 1.6 }), crystal = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.7 });   // без transmission — отделен проход на сцената
@@ -194,9 +198,9 @@ export function buildSummitRoom(scene, dove) {
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.03, 10, 80), gold); ring.position.set(0, 2.25, BACK + 0.06); scene.add(ring);
   const pole = std(0xc9a24a, 0.3, 1), flags = [flag(scene, -1.75, BACK + 0.5, usFlag, pole), flag(scene, 1.25, BACK + 0.5, ruFlag, pole)];
   for (const [i, x] of [[0, -1.65], [1, 1.65]]) realModel(scene, 'flag-ru', { h: 2.45, x, z: BACK + 0.5, ry: x < 0 ? 0.5 : Math.PI - 0.5, hide: flags[i].hideAll(), mod: i ? null : o => o.traverse(m => {
-    if (m.isMesh && /^Plane/.test(m.name)) { m.material = m.material.clone(); m.material.map = tex(512, 320, usFlag); m.material.needsUpdate = true; } }) });
+    if (m.isMesh && /^Plane/.test(m.name)) { m.material = m.material.clone(); m.material.map = usCloth(); m.material.needsUpdate = true; } }) });
   // райските птици по ъглите
-  for (const [x, z, h] of [[-W + 0.6, BACK + 0.6, 1.7], [W - 0.6, BACK + 0.6, 1.7], [-2.6, BACK + 0.5, 1.5], [2.6, BACK + 0.5, 1.5]]) new GLTFLoader().loadAsync('assets/heavy/plants/paradise.glb').then(g => { const m = g.scene; m.scale.setScalar(h); m.position.set(x, 0, z); m.rotation.y = x * 1.7; m.traverse(c => { if (c.isMesh) { c.castShadow = c.receiveShadow = true; } }); scene.add(m); }).catch(() => { });
+  for (const [x, z, h] of [[-W + 0.6, BACK + 0.6, 1.7], [W - 0.6, BACK + 0.6, 1.7], [-2.6, BACK + 0.5, 1.5], [2.6, BACK + 0.5, 1.5]]) znLoader().loadAsync(PARADISE).then(g => { const m = g.scene; m.scale.setScalar(h); m.position.set(x, 0, z); m.rotation.y = x * 1.7; m.traverse(c => { if (c.isMesh) { c.castShadow = c.receiveShadow = true; } }); scene.add(m); }).catch(() => { });
   // таван и два полилея
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, D), std(0xf4efe4, 1, 0, { emissive: 0x6b6458 })); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, RH, cz); scene.add(ceil);
   const bulb = std(0xfff3d6, 0.3, 0, { emissive: 0xffe2a8, emissiveIntensity: 1.6 }), crystal = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.7 });

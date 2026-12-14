@@ -10,7 +10,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ngHas, ngLoad, ngOld } from './nashigrad.js';
 import { SERVICES, baseFor, districtFor, modelOf, TIER_NM } from './services.js';
 import { emergCar } from './vehmodels.js';
-import { NI_ON, NI_AMB, NI_CAR, NI_SVC, niLoadCar, niUse } from './nashiind.js';
+import { NI_ON, NI_AMB, NI_FIRE, NI_CAR, NI_SVC, niLoadCar, niUse } from './nashiind.js';
+import { pnOps } from './prevozninashi.js';   // 🚌 avtobusi_nashi: пред автобусното депо — нашият niskopodov_12 (вместо bus-citaro)
 import { NP_ON, NP_CAR, NP_SVC, npLoad, npUse } from './policianashi.js';   // 🚓 nashi_policia (по подразбиране; ?nashi_policia=0 — старите): пред участъка — strazh22 / dozor22 / patrul22 по региона   // 🚑🚒 nashi_ind (?nashi_ind=1): колите пред болницата и пожарната — нашите
 import { prepNightFloors } from './nightfloors.js';
 import { NH_ON, NH_MED, nhLoad, nhRoofSpot } from './nashiheli.js';   // 🚁 nashi_heli (?nashi_heli=1): на площадката на голямата болница — паркиран наш медицински хеликоптер
@@ -63,7 +64,7 @@ export function buildService(k, lvl, lot, opt = {}) {
     ambulance: { am: ['amb-box', 'amb-us'], ru: ['amb-gaz'], eu: ['amb-van', 'amb-eu'], bg: ['amb-van', 'amb-eu'], xx: ['amb-van', 'amb-eu'] } };
   const SVC_LEN = { 'fire-titan': 10.8, 'fire-us2': 10, 'fire-man': 10.5, 'fire-brigade': 8.6, 'amb-box': 7.5, 'amb-us': 7.5, 'amb-van': 6.8, 'amb-eu': 7, 'amb-gaz': 6.2, 'pol-vaz': 4.1, 'pol-logan': 4.36, 'pol-duster': 4.34 };
   const svcCarOk = f => (f !== 'fire-brigade' && f !== 'amb-van' && f !== 'amb-box' || feature(f)) && (f !== 'fire-titan' || !!EMV);   /* fire-titan е само в cars/sirens */
-  const cars = (kind, n, z0) => { const SC = kind === 'police' && NP_ON ? NP_SVC : NI_SVC[kind] && (kind === 'ambulance' ? NI_AMB : NI_ON) ? NI_SVC[kind] : null /* 🚑 линейките — по подразбиране (NI_AMB); пожарните — само с ?nashi_ind=1 */, L0 = SC ? (SC[opt.carReg] || SC.xx) : feature('svc-cars-reg') && opt.carReg ? (SVC_CARS[kind][opt.carReg] || SVC_CARS[kind].xx).filter(svcCarOk) : [], F = L0.length ? L0 : [{ ambulance: 'amb-eu', fire: 'fire-man', police: 'pol-crownvic' }[kind]];
+  const cars = (kind, n, z0) => { const SC = kind === 'police' && NP_ON ? NP_SVC : NI_SVC[kind] && (kind === 'ambulance' ? NI_AMB : kind === 'fire' ? NI_FIRE : NI_ON) ? NI_SVC[kind] : null /* 🚑 линейките (NI_AMB) и 🚒 пожарните (NI_FIRE, 14.12) — по подразбиране */, L0 = SC ? (SC[opt.carReg] || SC.xx) : feature('svc-cars-reg') && opt.carReg ? (SVC_CARS[kind][opt.carReg] || SVC_CARS[kind].xx).filter(svcCarOk) : [], F = L0.length ? L0 : [{ ambulance: 'amb-eu', fire: 'fire-man', police: 'pol-crownvic' }[kind]];
     for (let i = 0; i < n; i++) { const f = F[(i + seed) % F.length]; tasks.push((npUse(f) ? npLoad(f).catch(() => null) : niUse(f) ? niLoadCar(f).catch(() => null) : load('assets/heavy/cars/' + EMV + f + '.glb')).then(g => { if (!g) return; const c = emergCar(g.scene, (npUse(f) ? NP_CAR[f][1] : niUse(f) ? NI_CAR[f][1] : 0) || SVC_LEN[f] || (kind === 'fire' ? 10.5 : kind === 'ambulance' ? 7 : 5.2), kind, f); c.position.set(-((n - 1) * 3.6) / 2 + i * 3.6, 0, z0); c.rotation.y = Math.PI; group.add(c); })); } };
 
   // ---- по вид
@@ -133,7 +134,7 @@ export function buildService(k, lvl, lot, opt = {}) {
   } else if (k === 'bus') {   // хале, перони със спирки, автобуси
     box(w * 0.85, 5, d * 0.35, M(R.wall), 0, 0, back + d * 0.2); flat(w * 0.9, d * 0.55, asphalt, 0, front - d * 0.3, 0.03);
     for (let i = 0; i < 3; i++) { box(w * 0.7, 0.2, 1.2, M(0xbdbdbd), 0, 0, front - d * 0.15 - i * 5); box(w * 0.7, 0.1, 1.6, M(0x9fc6dc, { transparent: true, opacity: 0.6 }), 0, 2.8, front - d * 0.15 - i * 5); }
-    tasks.push(load('assets/heavy/cars/bus-citaro.glb').then(g => { if (!g) return; for (let i = 0; i < 3; i++) { const o = fit(g.scene.clone(true), 2.6, 12); o.rotation.y = Math.PI / 2; o.position.set(-w * 0.15 + i * 4, 0, front - d * 0.15 - 2.5 - (i % 2) * 5); group.add(o); } }));
+    tasks.push(load(pnOps('assets/heavy/cars/bus-citaro.glb')).then(g => { if (!g) return; for (let i = 0; i < 3; i++) { const o = fit(g.scene.clone(true), 2.6, 12); o.rotation.y = Math.PI / 2; o.position.set(-w * 0.15 + i * 4, 0, front - d * 0.15 - 2.5 - (i % 2) * 5); group.add(o); } }));
   } else if (k === 'util' || k === 'recycle') {   // депо: хале, двор с камиони/контейнери; рециклиране — бункери и ленти
     box(w * 0.6, k === 'recycle' ? 8 : 6, d * 0.45, M(k === 'recycle' ? 0x5f8f5f : 0xb8b2a6), -w * 0.15, 0, back + d * 0.25); flat(w, d * 0.5, M(0x8f8a80), 0, front - d * 0.25, 0.03);
     for (let i = 0; i < 4; i++) box(2.4, 2.2, 5, M([0x2e7d32, 0x1565c0, 0xf9a825, 0x6d4c41][i]), -w * 0.3 + i * 3.2, 0, front - d * 0.25);

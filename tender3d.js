@@ -12,6 +12,7 @@ import { loadShipModels, hasShipModel, shipModel } from './shipmodels.js';
 import { STADIUMS, STADIUM_MAX_M } from './stadiums.js';   // известните стадиони на световното
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { NG_T5, ngHas, ngLoad, ngOld, ngLoadNamed } from './nashigrad.js';   // 🏙️ nashi-grad
+import { znUrl, znLoader, znStadMat, znStadNight } from './zalinashi.js';   // 🏟️ nashi_zali: нашите стадиони (Барселона, Берлин + световното), meshopt
 import { makePlane, airTowerModel } from './airport.js';
 
 const mat = (c, r = 0.8, m = 0, e) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...(e ? { emissive: e, emissiveIntensity: 0 } : {}) });
@@ -156,12 +157,13 @@ export function buildStadium(group, deps, opts = {}) {
   }
   // модели: обикновеният национален стадион и известните (opts.variant)
   const SV = Object.fromEntries(Object.entries(STADIUMS).map(([k, st]) => [k, { url: st.url, side: (Math.min(ext[0], ext[1]) - 0.6) * st.m[0] / STADIUM_MAX_M }]));   // известните: в истинските пропорции един спрямо друг
-  const V = { ...SV, ekana: { url: 'assets/heavy/stadium/stadium.glb', side: 25.5 }, campnou: { url: 'assets/heavy/stadium/campnou.glb', side: 25 }, olympia: { url: NG_T5 && opts.city !== 'berlin' ? 'nashi:stadioni/stadion_malak' : 'assets/heavy/stadium/olympia.glb', side: Math.min(ext[0], ext[1]) - 0.6 } }[opts.variant || 'ekana'];   // 🏟️ nashi-t5: олимпийският е забележителност само в Берлин; олимпиадата другаде — нашият с писта
+  const V = { ...SV, ekana: { url: 'assets/heavy/stadium/stadium.glb', side: 25.5 }, campnou: { url: znUrl('assets/heavy/stadium/campnou.glb'), side: 25 }, olympia: { url: NG_T5 && opts.city !== 'berlin' ? 'nashi:stadioni/stadion_malak' : znUrl('assets/heavy/stadium/olympia.glb'), side: Math.min(ext[0], ext[1]) - 0.6 } }[opts.variant || 'ekana'];   // 🏟️ nashi-t5: олимпийският е забележителност само в Берлин; олимпиадата другаде — нашият с писта
   const lamps = [], lampM = mat(0xffffff, 0.4, 0, 0xfff4d0);
   if (!opts.variant) for (const [x, z] of [[-12, -12], [12, -12], [-12, 12], [12, 12]]) { const q = box(1.4, 0.5, 0.4, lampM, x, 8.2, z, done); q.lookAt(0, 0, 0); lamps.push(q); }
   const body = new THREE.Group(); g.add(body);
   let alive = true;
-  placeGlb(V.url, body, V.side, { alive: () => alive });
+  const znNight = new Set();   // 🏟️ nashi_zali: материалите на нашия стадион (нощната карта)
+  placeGlb(V.url, body, V.side, { alive: () => alive, each: m => znStadMat(m, znNight) });
   const sign = deps.label ? deps.label(opts.sign || '🏟️ НАЦИОНАЛЕН СТАДИОН', '#ffe9a8', 16) : null;
   if (sign) { sign.position.set(0, 13, 0); g.add(sign); }
   const kit = siteKit(g, 22, 6, 22);
@@ -172,7 +174,7 @@ export function buildStadium(group, deps, opts = {}) {
     kit.kit.visible = p < 1; kit.scaf.scale.y = Math.max(0.05, Math.min(1, p * 1.15)); kit.scaf.position.y = 3 * kit.scaf.scale.y;
     if (sign) sign.visible = p >= 1; done.visible = p >= 1; site.show(p < 1);
   }
-  function update(t, night = 0) { site.glow(0.05 + 0.5 * night); lampM.emissiveIntensity = 0.1 + 1.6 * night; if (prog < 1) kit.jib.rotation.y = Math.sin(t * 0.25) * 1.2; }
+  function update(t, night = 0) { site.glow(0.05 + 0.5 * night); lampM.emissiveIntensity = 0.1 + 1.6 * night; znStadNight(znNight, night); if (prog < 1) kit.jib.rotation.y = Math.sin(t * 0.25) * 1.2; }
   setProg(opts.prog ?? 0);
   return { group: g, setProg, update, dispose: () => { alive = false; group.remove(g); } };
 }
@@ -325,7 +327,7 @@ export function buildCanal(group, deps, opts = {}) {
 
 // ---------------------------------------------------------------- национална болница
 const glbs = {};
-const loadGlb = url => glbs[url] || (glbs[url] = url.startsWith('nashi:') ? ngLoadNamed(...url.slice(6).split('/')).catch(() => null) : ngHas(url) ? ngLoad(url).then(g => g.scene, () => null) : new Promise(res => new GLTFLoader().load(ngOld(url), g => res(g.scene), undefined, () => res(null))));
+const loadGlb = url => glbs[url] || (glbs[url] = url.startsWith('nashi:') ? ngLoadNamed(...url.slice(6).split('/')).catch(() => null) : ngHas(url) ? ngLoad(url).then(g => g.scene, () => null) : new Promise(res => znLoader().load(ngOld(url), g => res(g.scene), undefined, () => res(null))));   // 🏟️ nashi_zali: с meshopt (нашите _web)
 const loadHospital = () => loadGlb('assets/heavy/hospital/hospital.glb');
 // opts: { x, z, rot, scale, prog, sign } — същият парцел като университета (около 26×26 преди мащаба)
 export function buildHospital(group, deps, opts = {}) {

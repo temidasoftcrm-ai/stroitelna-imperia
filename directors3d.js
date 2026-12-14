@@ -3,11 +3,13 @@
 // Седят около масата, дишат и си говорят; клик на директор — посочва и докладва (картата долу вдясно). Зад feature('boardroom') (вика се от group.js).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { HN2_ON, HN2_BASE, hn2Loader } from './horanashi2.js';   // 👷 nashi_hora2 (ТОП 14.12, по подразбиране; ?nashi_hora2=0 — старите Meshy/Mixamo): нашите директори (hora/si/bord, облеклото по портретите) + klipove_bord (ретаргет)
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createHolo } from './boardholo.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { znChairs, znUrl, znLoader } from './zalinashi.js';   // 🪑 nashi_zali (по подразбиране; ?nashi_zali=0 — Sketchfab): столовете и райската птица — НАШИТЕ
 import { buildPresRoom } from './presrooms.js';   // 🇺🇸/🇷🇺 президентските зали (Министерският съвет)
 import { createRoomSound } from './roomsound.js';
 import { feature } from './lab/feature.js';
@@ -16,7 +18,7 @@ import { buildAwardsWall, makeTrophy, AWARDS, TIERS } from './awards3d.js';   //
 import { loadMoney, bonusStacks } from './money3d.js';   // 💵 флаг money-real: бонусът — пачки на масата пред директора   // 🏦 трезорът зад борда (флаг vault)   // шум на залата, хартия, чукче, аплодисменти, говор на глас
 import { t as tr } from './i18n.js';   // 🌐 lang-en: надписите на платното (f9, част C)
 
-const DIR = 'assets/heavy/directors/';
+const DIR = HN2_ON ? HN2_BASE + 'bord/' : 'assets/heavy/directors/';   // 👷 nashi_hora2: assets/nashi/hora2/bord/<име>.glb (_web) и klipove_bord.glb
 const SIT_HIP = [0, -1, -57];
 // поза в покой по директор (иначе — редуване по място): ръцете на масата или в скута
 const REST = { boris: ['Sit_Table_Idle'], elena: ['Sit_Table_Idle'], vera: ['Sit_Breathing'], georgi: ['Sit_Breathing'], maria: ['Sit_Table_Idle'], stefan: ['Sit_Breathing'], nadya: ['Sit_Table_Idle'], ivaylo: ['Sit_Table_Idle'], mayor: ['Sit_Breathing'], glob: ['Sit_Table_Idle'] };   // ханшът в седнала поза (единиците на скелета, см) — по „Sit_Meeting“ / „Sit_Breathing“
@@ -31,7 +33,7 @@ const HAVE = new Set(['ivaylo', 'nadya', 'maria', 'stefan', 'elena', 'vera', 'bo
 const SEATS = [[-1, -2.7], [1, -2.7], [-1, -0.9], [1, -0.9], [-1, 0.9], [1, 0.9], [-1, 2.7], [1, 2.7], [0, -4.25, -0.5], [0, -4.25, 0.5], [0, -4.25]];   // [10] — начело в средата (министър-председателят)   // начело — Глобъл и градоначалникът на Империал Сити (10-ото място)
 const seatX = i => { const [side, , dx] = SEATS[i] || SEATS[SEATS.length - 1]; return side * SIT_X + (dx || 0); };
 const SEAT_HIP = 0.1;   // ханшът (ставата) — толкова над възглавницата на стола
-const SIT_X = 1.66, TABLE_W = 2.4, TABLE_L = 7.4, TABLE_H = 0.7, SCALE = 0.9, TURN = 0.3;   // TURN — директорите са леко обърнати към председателя
+const SIT_X = 1.66, TABLE_W = 2.4, TABLE_L = 7.4, TABLE_H = 0.7, SCALE = HN2_ON ? 1.0 : 0.9, TURN = 0.3;   // TURN — директорите са леко обърнати към председателя
 const seatRy = side => side < 0 ? Math.PI / 2 - TURN : side > 0 ? -Math.PI / 2 + TURN : 0;   // накъде гледа столът (начело — към председателя)
 
 const css = `
@@ -91,11 +93,11 @@ const css = `
 `;
 
 // ---- моделите и клиповете се зареждат веднъж (после само се добавят в новата сцена)
-const loader = new GLTFLoader();
+const loader = HN2_ON ? hn2Loader() : new GLTFLoader();   // 👷 nashi_hora2: нашите са meshopt
 const cache = {};
 const CLIPS_V = 3;   // вдигни, когато clips.glb се смени (иначе браузърът пази стария)
 const MODEL_V = { elena: 4, maria: 3, mayor: 3, nadya: 3, vera: 3, boris: 2, georgi: 2, glob: 2, ivaylo: 2, stefan: 2 };   // вдигни за директор, чийто .glb е сменен (поправените модели — иначе браузърът пази стария)
-const loadGlb = n => cache[n] || (cache[n] = loader.loadAsync(DIR + n + '.glb' + (n === 'clips' ? `?v=${CLIPS_V}` : MODEL_V[n] ? `?v=${MODEL_V[n]}` : '')));
+const loadGlb = n => cache[n] || (cache[n] = loader.loadAsync(HN2_ON ? DIR + (n === 'clips' ? 'klipove_bord' : n) + '.glb' : DIR + n + '.glb' + (n === 'clips' ? `?v=${CLIPS_V}` : MODEL_V[n] ? `?v=${MODEL_V[n]}` : '')));
 // от клиповете остават само ротациите + позицията на ханша (останалото е от скелета на Вера и би изкривило другите)
 let clipsP = null;
 const loadClips = () => clipsP || (clipsP = loadGlb('clips').then(g => {
@@ -105,7 +107,7 @@ const loadClips = () => clipsP || (clipsP = loadGlb('clips').then(g => {
     // седналите клипове от Mixamo са записани с различен стол: „Pointing While Seated“ е 21 см по-високо, „Asking Question“ — 55 см напред
     // → ханшът на първия кадър се изравнява с общата седнала поза, иначе директорът подскача или влиза в масата
     const hip = c.tracks.find(t => t.name === 'mixamorigHips.position');
-    if (hip && /^Sit_/.test(c.name) && c.name !== 'Sit_To_Stand') {
+    if (hip && !HN2_ON /* 👷 nashi_hora2: klipove_bord — вече изравнени по таза (и в метри, не в см) */ && /^Sit_/.test(c.name) && c.name !== 'Sit_To_Stand') {
       const v = hip.values, d = [SIT_HIP[0] - v[0], SIT_HIP[1] - v[1], SIT_HIP[2] - v[2]];
       for (let k = 0; k < v.length; k += 3) { v[k] += d[0]; v[k + 1] += d[1]; v[k + 2] += d[2]; }
     }
@@ -121,11 +123,13 @@ const loadClips = () => clipsP || (clipsP = loadGlb('clips').then(g => {
   }
   return out;
 }));
+// 👷 nashi_hora2: всеки наш директор носи свои Sit_Table_Idle и Sit_Breathing (нагласени по ръста му) — те са с предимство пред общите от klipove_bord
+const hn2Own = (g, clips) => { if (!HN2_ON || !g.animations || !g.animations.length) return clips; const o = { ...clips }; for (const c of g.animations) if (c.name === 'Sit_Table_Idle' || c.name === 'Sit_Breathing') o[c.name] = c; return o; };
 // ⭐ hall-fame (halloffame.js): аватарът на директора за сцената на трибуната — модел (временен, ако няма свой) + общите клипове
 export async function directorRig(k, model) {
   let mk = model || DIR_MODEL[k]; if (mk && !HAVE.has(mk)) mk = TEMP_MODEL[k]; if (!mk || !HAVE.has(mk)) return null;
   const [g, clips] = await Promise.all([loadGlb(mk), loadClips()]);
-  return { m: cloneSkinned(g.scene), clips, scale: SCALE, fem: FEMALE.has(mk), photo: `assets/ui/directors/${mk}.webp` };
+  return { m: cloneSkinned(g.scene), clips: hn2Own(g, clips), scale: SCALE, fem: FEMALE.has(mk), photo: `assets/ui/directors/${mk}.webp` };
 }
 
 
@@ -258,7 +262,8 @@ export const CHAIRS = {
   baroque: { nm: 'Бял бароков', by: 'modeneseinteriors', ry: Math.PI / 2, h: 1.4 },
   throne: { nm: 'Резбован трон', by: 'iGauravRajput', ry: -Math.PI / 2, h: 1.55 },
 };
-const chairGlb = {}, loadChair = k => chairGlb[k] || (chairGlb[k] = loader.loadAsync('assets/heavy/chairs/sf-ch-' + k + '.glb').then(g => g.scene).catch(() => null));
+znChairs(CHAIRS);   // 🪑 nashi_zali: нашите гледат към +Z (ry 0), без drop
+const chairGlb = {}, loadChair = k => chairGlb[k] || (chairGlb[k] = (znUrl('assets/heavy/chairs/sf-ch-' + k + '.glb') !== 'assets/heavy/chairs/sf-ch-' + k + '.glb' ? znLoader() : loader).loadAsync(znUrl('assets/heavy/chairs/sf-ch-' + k + '.glb')).then(g => g.scene).catch(() => null));
 // столът g (от chair()) — с истинския модел key (null — обратно процедурният); седалката — на g.userData.seatTop (моделът се мащабира 0,8–1,25)
 function setRealChair(g, key) {
   const U = g.userData; U.key = key; if (U.real) { g.remove(U.real); U.real = null; U.refit = null; }
@@ -318,7 +323,7 @@ function buildRoom(scene) {
   const leafM = new THREE.MeshStandardMaterial({ color: 0x3d5e2c, roughness: 0.8 }), potM = new THREE.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.5 });
   // истински саксии — райска птица (Sketchfab, CC BY — assets/heavy/plants/CREDITS.txt): до скрина и в ъглите до прозорците
   for (const [n, x, z, h] of [['paradise', -2.2, ROOM_BACK + 0.55, 1.85], ['paradise', 2.2, ROOM_BACK + 0.55, 1.85], ['paradise', -ROOM_W + 0.7, ROOM_BACK + 1.3, 1.55], ['paradise', ROOM_W - 0.7, ROOM_BACK + 1.3, 1.55]]) {
-    loader.loadAsync(`assets/heavy/plants/${n}.glb`).then(g => {
+    (znUrl(`assets/heavy/plants/${n}.glb`) !== `assets/heavy/plants/${n}.glb` ? znLoader() : loader).loadAsync(znUrl(`assets/heavy/plants/${n}.glb`)).then(g => {   // 🪴 nashi_zali: нашата (нормирана h 1, основата y = 0)
       const m = g.scene; m.scale.setScalar(h); m.position.set(x, 0, z); m.rotation.y = x * 1.7;
       m.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); scene.add(m);
     }).catch(() => plant(scene, x, z, leafM, potM));
@@ -535,6 +540,7 @@ export function openBoardroom(o) {
       let mk = s.director && (s.model || DIR_MODEL[s.k]); if (mk && !HAVE.has(mk)) mk = TEMP_MODEL[s.k]; if (!mk || !HAVE.has(mk)) return;
       let g; try { g = await withT(loadGlb(mk), 15000); } catch { return; } if (!g) { console.warn('boardroom: модел не дойде навреме', mk); return; }
       if (shut) return;
+      const C = hn2Own(g, clips), pick = (...n) => n.map(x => C[x]).filter(Boolean);   // 👷 nashi_hora2: своите седнали пози на модела
       const m = cloneSkinned(g.scene); m.scale.setScalar(SCALE); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0);   // клонинг — един модел може да седи и като временен аватар
       m.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; c.frustumCulled = false; } });
       const [side, z] = SEATS[s.si];
@@ -548,7 +554,7 @@ export function openBoardroom(o) {
       p.base.timeScale = 0.85 + ((i * 37) % 10) / 33;
       p.talk = pick(...(fem ? ['Sit_Meeting_F', 'Sit_Table_Ask'] : ['Sit_Table_Ask', 'Sit_Point_Forward'])).map(c => mixer.clipAction(c));   // без „Sit_Talk_M/2“ и „Sit_Meeting_M“ — там ръцете се кръстосват и влизат една в друга пред гърдите
       p.point = pick('Sit_Point_Forward', 'Sit_Point').map(c => mixer.clipAction(c));
-      [p.raise, p.nay, p.clap] = ['Sit_Raise_Hand', 'Sit_Disapprove', 'Sit_Clap'].map(n => clips[n] ? mixer.clipAction(clips[n]) : null);   // гласуването (Mixamo): вдигната ръка, клатене на пръст, ръкопляскане
+      [p.raise, p.nay, p.clap] = ['Sit_Raise_Hand', 'Sit_Disapprove', 'Sit_Clap'].map(n => C[n] ? mixer.clipAction(C[n]) : null);   // гласуването (Mixamo): вдигната ръка, клатене на пръст, ръкопляскане
       p.base.play(); p.cur = p.base; mixer.update(Math.random() * base.duration);
       // столът — под ханша от позата; тялото — обърнато към масата, ханшът на SIT_X от средата
       const wrap = new THREE.Group(); wrap.add(m); scene.add(wrap);

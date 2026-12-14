@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ngHas, ngLoad, ngOld } from './nashigrad.js';
 import { feature } from './lab/feature.js';
+import { MN_ON, MN_BR } from './morenashi.js';
 // 🏛️ civic-size: моделът — вписан в целия правоъгълник на площадката (завъртян, ако така е по-голям), истинските дървета вместо „близалките“, топли прожектори нощем
 const TH2 = feature('theatre2');   // 🎭 theatre2: операта/театърът — моделите на собственика (Meshy): европейски неокласически, в САЩ — арт деко с реклама над входа
 const CIVSZ = feature('civic-size'), FLOOD = new Set(['museum', 'opera', 'cityhall', 'court']);
@@ -25,7 +26,7 @@ const GLB = {
   museum: { url: 'assets/heavy/civic/museum.glb', fit: 0.8 },
   opera: { url: 'assets/heavy/civic/opera.glb', fit: 0.85 },
   station: { url: 'assets/heavy/station/big.glb', fit: 0.85 },
-  bridge: { url: 'assets/heavy/civic/bridge.glb', fit: 1.0 },
+  bridge: { url: MN_ON ? MN_BR.suspS : 'assets/heavy/civic/bridge.glb', fit: 1.0 },   // 🌊 nashi_more: нашият висящ мост v2 (компактният)
   water: { url: 'assets/heavy/civic/water.glb', fit: 0.9 },
 };
 const GROUND = { bridge: 0x6fae4f, water: 0x9a9a90, wind: 0x7fb35a, solar: 0x7fb35a, dam: 0x7a8a5a, pool: 0xcfc8b8, congress: 0xcfc8b8, station: 0xcfc8b8 };
