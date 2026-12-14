@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { pickPart } from './blkcut.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { DK4_ON, DK4_WH } from './dekor4nashi.js';   // 🧺 nashi_dekor4 (ТОП ★): дворът — нашите палети/пакети/биг-бег/кашон (?nashi_dekor4=0 — старите)
 
 export const WHM_ICO = { bricks: '🧱', wood: '🪵', steel: '⚙️', gravel: '🪨', sand: '🏖️', concrete: '🧊', glass: '🪟', furniture: '🪑', marble: '💎' };
 export const whMatsMode = () => { try { const m = localStorage.getItem('whMatsMode'); return m === 'icons' || m === 'models' ? m : 'both'; } catch (e) { return 'both'; } };
@@ -37,6 +38,19 @@ function unInstance(root) {
 const tint = (root, hex) => { root.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.color.setHex(hex); } }); return root; };
 
 export function whMatsLoad(load) {
+  if (DK4_ON) {   // нашите: метри, основата y = 0; fit само ги обръща по дългата страна (мащабът ≈ 1)
+    const one = (u, f) => load(u).then(g => { try { f(g.scene); } catch (e) { console.warn('whmats nashi', u, e); } }).catch(() => {});
+    FOOT.sand = FOOT.gravel = [2.5, 1.0];   // биг-беговете — по два палета на ред, като тухлите
+    return Promise.all([
+      one(DK4_WH.bricks, s => { P.bricks = fit(s, 1.2, 1.0); }),
+      one(DK4_WH.bricks2, s => { P.bricks2 = fit(s, 1.2, 1.0); }),   // керамичните блокове — през палет с тухлите
+      one(DK4_WH.cement, s => { P.concrete = fit(s, 1.2, 1.0); }),
+      one(DK4_WH.wood, s => { P.wood = fit(s, 3.0, 1.6); }),
+      one(DK4_WH.steel, s => { P.steel = fit(s, 6.0); }),   // без пребоядисване — иначе и подложките стават сиви
+      one(DK4_WH.sand, s => { P.sand = fit(s, 1.2); const gr = fit(s.clone(true), 1.2), py = gr.getObjectByName('pyasak'); if (py) tint(py, 0x8d8f92); P.gravel = gr; }),   // чакъл: само възелът pyasak
+      one(DK4_WH.box, s => { P.box = fit(s, 1.0); }),
+    ]);
+  }
   const one = (n, f) => load(`assets/heavy/whmat/mat-${n}.glb`).then(g => { try { f(g.scene); } catch (e) { console.warn('whmats', n, e); } }).catch(() => {});
   return Promise.all([
     one('bricks', s => { P.bricks = fit(pickPart(unInstance(s), -430, -249, -170, 20), 1.2, 1.0); }),   // само палетът с червените тухли (вляво в пакета)
@@ -89,12 +103,13 @@ function steelPile(n) {
 }
 // стари кубове (за 'icons' и когато моделът не се е заредил)
 const cubes = (n, col) => { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: col ?? 0xcccccc, roughness: 0.9 }); for (let j = 0; j < n; j++) g.add(box(1.3, 0.8, 1.3, m).translateY(0.4 + j * 0.82)); return g; };
-const pallets = (pr, n, cols = 2) => { const g = new THREE.Group(), s = pr.userData.size; for (let i = 0; i < n; i++) { const o = pr.clone(true); o.position.set((i % cols - (Math.min(n, cols) - 1) / 2) * (s.x + 0.08), Math.floor(i / cols) * s.y, 0); g.add(o); } return g; };
+const pallets = (pr, n, cols = 2, pr2 = null) => { const g = new THREE.Group(), s = pr.userData.size; for (let i = 0; i < n; i++) { const o = (pr2 && i % 2 ? pr2 : pr).clone(true); o.position.set((i % cols - (Math.min(n, cols) - 1) / 2) * (s.x + 0.08), Math.floor(i / cols) * (pr2 ? Math.max(s.y, pr2.userData.size.y) : s.y), 0); g.add(o); } return g; };
 function pileFor(m, n, f, col) {
-  if (m === 'bricks' && P.bricks) return pallets(P.bricks, n);
+  if (m === 'bricks' && P.bricks) return pallets(P.bricks, n, 2, P.bricks2);
   if (m === 'concrete' && P.concrete) return pallets(P.concrete, n);
   if (m === 'wood' && P.wood) return pallets(P.wood, n, 1);
   if (m === 'furniture' && P.box) { const g = new THREE.Group(), s = P.box.userData.size; for (let i = 0; i < n * 2; i++) { const o = P.box.clone(true); o.position.set((i % 2 - 0.5) * (s.x + 0.05), Math.floor(i / 4) * s.y, (Math.floor(i / 2) % 2 - 0.5) * (s.z + 0.05)); g.add(o); } return g; }
+  if (DK4_ON && (m === 'sand' || m === 'gravel') && P[m]) return pallets(P[m], n);   // nashi_dekor4: биг-беговете растат по брой, като палетите
   if (m === 'sand' || m === 'gravel') { const pr = P[m]; if (!pr) return cubes(n, col); const o = pr.clone(true); o.scale.setScalar(0.5 + 0.5 * f); return o; }   // купчината расте (един мащаб)
   if (m === 'steel') return steelPile(n);
   if (m === 'glass') return glassRack(n);
