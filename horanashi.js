@@ -1,4 +1,4 @@
-// horanashi.js — 🚶 nashi_hora (14.12, ?nashi_hora=1 — НЕ по подразбиране, чака ТОП): НАШИТЕ минувачи вместо свалените Mixamo
+// horanashi.js — 🚶 nashi_hora (14.12, ТОП — по подразбиране; ?nashi_hora=0 — старите): НАШИТЕ минувачи вместо свалените Mixamo
 // (assets/heavy/people/peds/ped-*.glb + peds-anims.glb). Аватарите са от Темида библиотеката (~/3D_biblioteka/nashi/hora/avatari,
 // MPFB CC0 + риг mixamorig, 52 кости; _lod1 (~4,6 хил. върха; тук пресгънат с meshopt, атласът webp) — 1 меш, 1 материал → 1 рисуване на човек;
 // _web (12–14 хил. върха) отблизо не се различава, а 100 души струват ~20 % кадри повече — затова lod1), клиповете — от
@@ -13,7 +13,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const Q = new URLSearchParams(location.search);
-export const HN_ON = Q.get('nashi_hora') === '1';
+export const HN_ON = Q.get('nashi_hora') !== '0';   // ТОП 14.12 (143941_q) — по подразбиране
 const BASE = new URL('./assets/nashi/hora/', import.meta.url).href;
 // [име, жена, ръст с обувките (м) — от .json на аватара]; възрастни 8 + 8 (с двама тийнейджъри), децата — отделно (училищният автобус)
 const ADULTS = [['avatar_m_22_09', 0, 1.838], ['avatar_v2_m_26', 0, 1.857], ['avatar_m_30', 0, 1.806], ['avatar_m_36_17', 0, 1.909], ['avatar_m_40_19', 0, 1.797],
