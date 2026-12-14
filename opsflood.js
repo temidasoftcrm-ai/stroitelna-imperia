@@ -4,6 +4,7 @@
 // Водата: една равнина на височина по нивото (0 → само реката; 100 → 2,3 м над квартала). Дъжд, докато водата расте.
 // Хората чакат по покривите; лодките ги возят до пристана, хеликоптерът ги вдига с въже; спасените стоят на пункта.
 import { openOpsScene, THREE } from './opskit.js';
+import { NH_ON, NH_MED, nhFix, nhTick } from './nashiheli.js';   // 🚁 nashi_heli (?nashi_heli=1): хеликоптерът — медицинският, спасителен — с лебедка
 import { Reflector } from 'three/addons/objects/Reflector.js';
 
 const H2 = ['h2-blue', 'h2-greyporch', 'h2-pink', 'h2-porch', 'h2-swedish', 'h2-townhouse', 'h2-brickcabin', 'h2-lodge'].map(k => `assets/_svaleni/houses2/${k}.glb`);
@@ -130,7 +131,7 @@ function build(K) {
   // ---- лодките и хеликоптерът (своя траектория), хората
   const boats = [], heli = { h: null, rot: [], tgt: null, t: 0, y: 40, x: -90, z: -30 };
   for (let i = 0; i < 2; i++) place(OPS + 'rescue-boat.glb', { len: 4.2 }, v => { scene.add(v); v.visible = false; boats.push({ h: v, x: -90 - i * 12, z: -2 + i * 3, st: 'go', tgt: null, load: 0, crew: [] }); });
-  place(OPS + 'heli.glb', { len: 11 }, v => { scene.add(v); v.visible = false; heli.h = v; v.traverse(q => { if (/rotor_pales|moyeu/.test(q.name)) heli.rot.push([q, 'y']); else if (/rotor_anticouple/.test(q.name)) heli.rot.push([q, 'x']); }); });
+  place(NH_ON ? NH_MED : OPS + 'heli.glb', { len: 11 }, v => { scene.add(v); v.visible = false; heli.h = v; v.traverse(q => { if (/rotor_pales|moyeu/.test(q.name)) heli.rot.push([q, 'y']); else if (/rotor_anticouple/.test(q.name)) heli.rot.push([q, 'x']); }); if (NH_ON) nhFix(v, heli.rot); });
   const rope = new THREE.Line(own(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()])), own(new THREE.LineBasicMaterial({ color: 0xffd54a }))); rope.visible = false; scene.add(rope);
   const waiting = [], saved = [], crews = [];
   boatLb = null; heliLb = null;
@@ -180,7 +181,7 @@ function build(K) {
       // 🚁 хеликоптерът: долита от запад, после виси над покривите (въже до покрива)
       const hOn = m.teams.heli.st === 'onsite', hGo = m.teams.heli.st === 'enroute'; heliLb = null;
       if (heli.h) { heli.h.visible = hOn || hGo; rope.visible = false;
-        if (heli.h.visible) { for (const [q, ax] of heli.rot) q.rotation[ax] += dt * 40;
+        if (heli.h.visible) { for (const [q, ax] of heli.rot) q.rotation[ax] += dt * 40; if (NH_ON) nhTick(heli.h, tt);
           if (hGo) { const p = Math.min(1, (m.t - m.teams.heli.t0) / m.teams.heli.eta); heli.x = -90 + 90 * p; heli.z = -30 + 50 * p; heli.y = 40 - 18 * p; }
           else { heli.t -= dt; if (!heli.tgt || heli.t <= 0) { const w = waiting[(Math.random() * waiting.length) | 0]; heli.tgt = w ? [w.x, w.roof[1] + 9, w.z] : [EVAC[0], NB + 14, EVAC[1]]; heli.t = 6; }
             const [ax, ay, az] = heli.tgt; heli.x += (ax - heli.x) * Math.min(1, dt * 0.8); heli.z += (az - heli.z) * Math.min(1, dt * 0.8); heli.y += (ay - heli.y) * Math.min(1, dt * 0.8);

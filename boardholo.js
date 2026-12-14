@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { LN_ON, PLANE_ZA } from './letishtenashi.js';
 import { t as tr } from './i18n.js';   // 🌐 lang-en: надписите на платното (f9, част C)
 
 const CYAN = 0x5fd0ff, GREEN = 0x5fe39a, AMBER = 0xffb347, RED = 0xff6b6b;
@@ -86,12 +87,14 @@ const VEH_NM = { bullet: ['влак', 'влак „Стрела“'], gear: ['м
 // истински 3D модел (glb) като холограма: полупрозрачна плът + светещи ръбове; кеш по файл; size — най-дългата страна
 // истинските 3D модели (glb) като холограма: полупрозрачна плът + светещи ръбове; композиция — локомотив и вагони в редица по X
 const HV = 'assets/heavy/';
+// ✈️ nashi_letishte: малкият самолет — нашият турбовитлов (LOD1 — без квантизация, ръбовете се смятат върху истинските координати); ?nashi_letishte=0 — старият
+const HOLO_REG = LN_ON && PLANE_ZA.regional ? 'assets/nashi/samoleti_civilni/' + PLANE_ZA.regional + '_lod1.glb' : HV + 'air/regional.glb';
 const HOLO_GLB = {
   gear: { parts: [HV + 'gear/excavator.glb'], size: 0.34 },
   'train-s': { parts: [HV + 'trains/gp38.glb', HV + 'trains/boxcar.glb'], size: 0.4 },
   'train-b': { parts: [HV + 'trains/vl82.glb', HV + 'trains/boxcar.glb', HV + 'trains/hopper2.glb'], size: 0.56 },
   bullet: { parts: [HV + 'trains/hsw.glb'], size: 0.56 },
-  'plane-s': { parts: [HV + 'air/regional.glb'], size: 0.3, axis: 'z' }, 'plane-b': { parts: [HV + 'air/wide.glb'], size: 0.42, axis: 'z' }, plane: { parts: [HV + 'air/regional.glb'], size: 0.38, axis: 'z' },   // самолетите: фюзелажът — по X (a320) или по Z (regional, wide; по опашката) (размахът е почти колкото дължината — по размера се объркваше и се виждаше „в носа“)
+  'plane-s': { parts: [HOLO_REG], size: 0.3, axis: 'z' }, 'plane-b': { parts: [HV + 'air/wide.glb'], size: 0.42, axis: 'z' }, plane: { parts: [HOLO_REG], size: 0.38, axis: 'z' },   // самолетите: фюзелажът — по X (a320) или по Z (regional, wide; по опашката) (размахът е почти колкото дължината — по размера се объркваше и се виждаше „в носа“)
   'ship-s': { parts: [HV + 'ships/tanker.glb'], size: 0.32 }, 'ship-b': { parts: [HV + 'ships/container.glb'], size: 0.46 },
   'truck-s': { parts: [HV + 'trucks/volvo.glb'], size: 0.26 }, 'truck-b': { parts: [HV + 'trucks/scania-r.glb'], size: 0.34 },
 };

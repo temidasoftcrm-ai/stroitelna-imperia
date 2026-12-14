@@ -12,6 +12,7 @@ import { SERVICES, baseFor, districtFor, modelOf, TIER_NM } from './services.js'
 import { emergCar } from './vehmodels.js';
 import { NI_ON, NI_AMB, NI_CAR, NI_SVC, niLoadCar } from './nashiind.js';   // 🚑🚒 nashi_ind (?nashi_ind=1): колите пред болницата и пожарната — нашите
 import { prepNightFloors } from './nightfloors.js';
+import { NH_ON, NH_MED, nhLoad, nhRoofSpot } from './nashiheli.js';   // 🚁 nashi_heli (?nashi_heli=1): на площадката на голямата болница — паркиран наш медицински хеликоптер
 import { feature } from './lab/feature.js';
 const EMV = feature('perf3-load') && feature('sirens-real') ? 'sirens/' : '';   // ⚡ perf3-load: колите пред службите — същите файлове като в трафика (sirens/), не втори път ~6,7 MB
 import { pickPart } from './blkcut.js';
@@ -86,6 +87,10 @@ export function buildService(k, lvl, lot, opt = {}) {
     for (let i = 0; i < 6; i++) flat(0.12, 4.6, white, -w * 0.4 + i * 2.6, front - d * 0.15, 0.04);
     cars('ambulance', lvl === 's' ? 1 : 2, front - d * 0.2);
     if (lvl === 'l') { const hp = cyl(4, 0.2, M(0x58606a), -w * 0.32, 0, back + 5, 24); flat(3, 0.5, white, -w * 0.32, back + 5, 0.22); flat(0.5, 3, white, -w * 0.32 - 1, back + 5, 0.22); flat(0.5, 3, white, -w * 0.32 + 1, back + 5, 0.22); }
+    if (NH_ON && lvl === 'l') { const bT = tasks.slice(); tasks.push(Promise.all([nhLoad(NH_MED), ...bT]).then(([sc]) => {   /* площадката на земята е под сградата → хеликоптерът — на покрива с „H“ (най-високото равно ниво на модела) */
+      const bl = group.children.filter(q => q.userData.sz).sort((p, q) => q.userData.sz[1] - p.userData.sz[1])[0], at = bl && nhRoofSpot(bl, group); if (!at) return null;
+      const o = sc.clone(true); o.traverse(q => { if (q.geometry) SHARED.add(q.geometry); if (q.isMesh) q.castShadow = q.receiveShadow = true; });   /* общият шаблон — dispose() не пипа геометриите */
+      o.scale.setScalar(9 / 12.44); o.position.copy(at); o.rotation.y = 0.6; o.userData.nashiHeli = 1; group.add(o); return o; }).catch(() => null)); }
     const cross = box(1.6, 1.6, 0.1, M(0xd32f2f, { emissive: 0xd32f2f, emissiveIntensity: 0 }), w * 0.42, 5, front - d * 0.42); glows.push(cross.material);
   } else if (k === 'fire') {   // станция и червена площадка пред гаражите — директно към улицата
     glb(modelOf(k, lvl, seed), 0.6, 0.9);

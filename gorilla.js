@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { lnSpin, lnGear } from './letishtenashi.js';   // ✈️ нашият турбовитлов (regional): витлата се въртят, колесникът — прибран
 
 const URL_ = 'assets/heavy/gorilla/gorilla.glb';
 const H = 50, MODEL_H = 1.9, K = H / MODEL_H;   // м — ръстът в играта; моделът е 1,9 м
@@ -169,6 +170,7 @@ export function createGorilla(deps) {
     const { pr } = c, y0 = pr.grip - H * 0.15 + PLANE_UP * 0.4;
     for (const P of c.planes) {
       const p = P.p; if (P.st === 'off') continue; P.t += dt;
+      if (p.userData.podv) { lnGear(p.userData.podv, 1); lnSpin(p.userData.podv, performance.now() / 1000); }
       if (P.st === 'circle' || P.st === 'away') {
         P.a += dt * 0.32; const R = PLANE_R + (P.st === 'away' ? P.t * 40 : 0), y = y0 + 6 * Math.sin(P.a * 2) + (P.st === 'away' ? P.t * 8 : 0);
         p.position.set(pr.c.x + Math.cos(P.a) * R, y, pr.c.z + Math.sin(P.a) * R);

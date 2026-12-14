@@ -15,7 +15,7 @@ const BASE = 'assets/nashi/';
 // вид самолет в играта (airport.js PLANE_KINDS) → наш модел; null — чака наш модел (остава старият)
 export const PLANE_ZA = {
   a320: 'tesen_dvumotoren',   // тесен двумоторен (клас A320/737), TEMIDA AIR, LZ-TMA — 13.12
-  regional: null,             // чака: регионален (турбовитлов / малък реактивен)
+  regional: 'turbovitlov',    // регионален турбовитлов (клас ATR 72), TEMIDA AIR CONNECT, LZ-TMC — ТОП 14.12; витлата и колесникът — подвижни (lnParts)
   wide: 'shirok_dvumotoren',  // широкофюзелажен двумоторен (клас 777/A350/787), TEMIDA AIR, LZ-TMB — ТОП 14.12
   cargo: null,                // чака: товарен четиримоторен
 };
@@ -23,6 +23,9 @@ const TEH = ['pozharna_letishte', 'cisterna_gorivo', 'ketaring_kamion', 'avtobus
 const INFRA = ['vetropokazatel', 'papi_4', 'ils_glisada', 'tabela_pateka_zhalta_a_c'];
 const TPL = {}, NIGHT = new Map();   // NIGHT: емисивен материал → [сила, дневна част]
 const NAV_RE = /^sv_(nav|strob|beacon)/;
+// подвижните части (само при моделите в PODV): витлата, колесникът (с колелата и рулежната лампа) и капаците на нишите — отделни възли с опора
+// на оста (локалната X — оста на въртене; ъглите — от json-а на модела: kolesnik_sastoyania). Всяка част се слива по материал отделно.
+const PODV = new Set(['turbovitlov']), PODV_RE = /^(vitlo_|kolesnik_|vratichka_)/;
 
 // ---- сливането по материал (геометрията → Float32 в пространството на корена; квантизираните атрибути на _web се разгъват)
 function flatGeo(src, M, uv, col) {
@@ -37,11 +40,37 @@ function flatGeo(src, M, uv, col) {
   g.setIndex(new THREE.BufferAttribute(ix, 1)); g.applyMatrix4(M); if (!A.normal) g.computeVertexNormals();
   return g;
 }
-function bake(scene) {
+// piv: Map име → матрица на опората спрямо корена (от LOD1 — там възлите не са квантизирани и началото им е точно на оста; в _web при
+// квантизацията началото на възела е изместено). Без piv — всичко се слива (както досега).
+function bake(scene, piv) {
   scene.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(scene.matrixWorld).invert(), M = new THREE.Matrix4(), groups = new Map();
-  scene.traverse(m => { if (!m.isMesh || Array.isArray(m.material)) return; (groups.get(m.material) || groups.set(m.material, []).get(m.material)).push(m); });
-  const out = new THREE.Group();
+  const inv = new THREE.Matrix4().copy(scene.matrixWorld).invert(), groups = new Map(), parts = new Map();
+  scene.traverse(m => { if (!m.isMesh || Array.isArray(m.material)) return;
+    let p = null; if (piv) for (let q = m; q && q !== scene; q = q.parent) if (PODV_RE.test(q.name)) p = q;   // най-горният подвижен прародител
+    const G = p ? (parts.get(p) || parts.set(p, new Map()).get(p)) : groups;
+    (G.get(m.material) || G.set(m.material, []).get(m.material)).push(m); });
+  const out = new THREE.Group(); mergeInto(out, groups, inv);
+  // части от един вид с ЕДНА И СЪЩА ос (напр. двата основни колесника — обща напречна ос) се сливат в една група (по-малко рисувания)
+  const same = new Map(), d = new THREE.Vector3(), c = new THREE.Vector3(), r = v => v.toArray().map(x => Math.round(x * 50)).join(',');
+  for (const [p, G] of parts) {
+    const W = piv.get(p.name) || new THREE.Matrix4().multiplyMatrices(inv, p.matrixWorld);
+    d.set(1, 0, 0).transformDirection(W); c.setFromMatrixPosition(W); c.addScaledVector(d, -c.dot(d));
+    const key = p.name.replace(/_.*/, '') + '|' + r(d) + '|' + r(c) + '|' + Math.round(new THREE.Vector3().setFromMatrixScale(W).x * 100);
+    const S = same.get(key); if (S) { for (const [m, L] of G) (S.G.get(m) || S.G.set(m, []).get(m)).push(...L); } else same.set(key, { p, W, G });
+  }
+  for (const { p, W, G } of same.values()) {
+    const part = new THREE.Group(); W.decompose(part.position, part.quaternion, part.scale); part.name = p.name; part.userData.podv = p.name; part.userData.q0 = part.quaternion.toArray();
+    mergeInto(part, G, new THREE.Matrix4().copy(W).invert().multiply(inv)); out.add(part);
+  }
+  return out;
+}
+const pivOf = scene => {   // опорите на подвижните части (най-горните) спрямо корена
+  scene.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(scene.matrixWorld).invert(), P = new Map();
+  scene.traverse(q => { if (PODV_RE.test(q.name) && !P.has(q.name)) { let top = true; for (let a = q.parent; a && a !== scene; a = a.parent) if (PODV_RE.test(a.name)) top = false; if (top) P.set(q.name, new THREE.Matrix4().multiplyMatrices(inv, q.matrixWorld)); } });
+  return P;
+};
+function mergeInto(out, groups, inv) {
+  const M = new THREE.Matrix4();
   for (const [mat, L] of groups) {
     const uv = !!(mat.map || mat.normalMap || mat.roughnessMap || mat.emissiveMap) && L.some(m => m.geometry.attributes.uv), col = !!mat.vertexColors;
     const geo = mergeGeometries(L.map(m => flatGeo(m.geometry, M.multiplyMatrices(inv, m.matrixWorld), uv, col)), false); if (!geo) continue;
@@ -53,12 +82,12 @@ function bake(scene) {
     else o.castShadow = true;
     o.receiveShadow = true;
   }
-  return out;
 }
-function tpl(url, url1, d1) {   // шаблон: слят LOD0 (+ LOD1 от d1 м)
+function tpl(url, url1, d1, podv) {   // шаблон: слят LOD0 (+ LOD1 от d1 м); podv — с подвижни части (опорите — от LOD1)
   return Promise.all([LOAD(url), url1 ? LOAD(url1).catch(() => null) : null]).then(([a, b]) => {
-    const l0 = bake(a.scene); if (!b) { l0.userData.nashiLet = 1; return l0; }
-    const lod = new THREE.LOD(); lod.addLevel(l0, 0); lod.addLevel(bake(b.scene), d1); const r = new THREE.Group(); r.add(lod); r.userData.nashiLet = 1; return r;
+    const piv = podv ? pivOf((b || a).scene) : null;
+    const l0 = bake(a.scene, piv); if (!b) { l0.userData.nashiLet = 1; return l0; }
+    const lod = new THREE.LOD(); lod.addLevel(l0, 0); lod.addLevel(bake(b.scene, piv), d1); const r = new THREE.Group(); r.add(lod); r.userData.nashiLet = 1; return r;
   });
 }
 let LOAD = null, P = null;
@@ -67,7 +96,7 @@ export function lnLoad(load) {
   if (P) return P; LOAD = load; if (NP_ON) lnPistaLoad();   // 🛬 nashi_pista: модулите на пистата — без да се чакат (летището се пресъздава, щом дойдат)
   const job = (k, p) => p.then(s => { TPL[k] = s; }).catch(e => console.warn('nashi_letishte', k, e));
   return P = Promise.all([
-    ...Object.entries(PLANE_ZA).filter(([, n]) => n).map(([k, n]) => job('plane:' + k, tpl(BASE + 'samoleti_civilni/' + n + '.glb', BASE + 'samoleti_civilni/' + n + '_lod1.glb', 170))),
+    ...Object.entries(PLANE_ZA).filter(([, n]) => n).map(([k, n]) => job('plane:' + k, tpl(BASE + 'samoleti_civilni/' + n + '.glb', BASE + 'samoleti_civilni/' + n + '_lod1.glb', 170, PODV.has(n)))),
     ...TEH.map(n => job(n, tpl(BASE + 'letishte_tehnika/' + n + '.glb'))),
     ...INFRA.map(n => job(n, tpl(BASE + 'letishte_infra/' + n + '.glb'))),
   ]);
@@ -75,6 +104,24 @@ export function lnLoad(load) {
 export const lnPlaneTpl = kind => TPL['plane:' + kind] || null;   // шаблонът (в метри, нос +z) — airport.js го нормира (normPlane) като стария
 export const lnNav = o => { const L = []; o.traverse(m => { if (m.isMesh && m.userData.nav) L.push(m); }); return L; };
 export const lnObj = n => TPL[n] ? TPL[n].clone(true) : null;
+// ---- подвижните части на копие o (от makePlane): { v — витлата, k — колесниците, d — капаците на нишите } (по всички LOD нива) или null
+export function lnParts(o) {
+  const P = { v: [], k: [], d: [], g: 0 };
+  o.traverse(q => { const n = q.userData.podv; if (n) (n.startsWith('vitlo_') ? P.v : n.startsWith('kolesnik_') ? P.k : P.d).push(q); });
+  return P.v.length || P.k.length ? P : null;
+}
+const _qx = new THREE.Quaternion(), _X = new THREE.Vector3(1, 0, 0);
+const rotX = (q, a) => q.quaternion.fromArray(q.userData.q0).multiply(_qx.setFromAxisAngle(_X, a));   // около локалната X от покоя
+// витлата: на двигатели — въртят се (t — секунди; ~4,5 оборота/s — без строб ефект); off — в покой (лопатка 1 нагоре)
+export function lnSpin(P, t, on = true) { if (P) for (const q of P.v) rotX(q, on ? (t * 28) % (Math.PI * 2) : 0); }
+// колесникът: g — 0 спуснат … 1 прибран. По kolesnik_sastoyania: прибиране — колесникът 0→90° (капаците отворени), после капаците 0→95°;
+// спускане — обратно (капаците се отварят, после колесникът пада). Прибраният колесник се крие (по-малко рисувания).
+export function lnGear(P, g) {
+  if (!P || !P.k.length) return; g = Math.min(1, Math.max(0, g)); if (Math.abs(g - P.g) < 1e-3) return; P.g = g;
+  const ak = Math.min(1, g / 0.6) * Math.PI / 2, ad = Math.max(0, (g - 0.6) / 0.4) * 95 * Math.PI / 180;
+  for (const q of P.k) { rotX(q, ak); q.visible = g < 1; }
+  for (const q of P.d) rotX(q, ad);
+}
 export function lnNight(night) { for (const [m, [k, d]] of NIGHT) m.emissiveIntensity = k * (d + (1 - d) * night); }
 
 const put = (par, n, x, z, ry = 0, s = 1, y = 0) => { const o = lnObj(n); if (!o) return null; o.position.set(x, y, z); o.rotation.y = ry; if (s !== 1) o.scale.setScalar(s); par.add(o); return o; };

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { feature } from './lab/feature.js';
 import { createLotLife, lotOcc } from './citylife3.js';   // 🚗 city-life3: колите на паркингите идват и си отиват по часа
-import { LN_ON, PLANE_ZA, lnLoad, lnPlaneTpl, lnNav, lnObj, lnNight, lnStand, lnField, lnFollow, lnFollowAt, NP_ON, lnPista, lnPistaHide, lnPistaReady } from './letishtenashi.js';   // ✈️ nashi_letishte (14.12, ?nashi_letishte=1): нашите самолети, техника и знаци
+import { LN_ON, PLANE_ZA, lnLoad, lnPlaneTpl, lnNav, lnObj, lnNight, lnStand, lnField, lnFollow, lnFollowAt, NP_ON, lnPista, lnPistaHide, lnPistaReady, lnParts, lnSpin, lnGear } from './letishtenashi.js';   // ✈️ nashi_letishte (14.12, ?nashi_letishte=1): нашите самолети, техника и знаци
 
 const mat = (c, r = 0.8, m = 0, e) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...(e ? { emissive: e, emissiveIntensity: 0 } : {}) });
 const box = (w, h, d, m, x, y, z, g) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
@@ -104,7 +104,7 @@ export function makePlane(kind = 'a320', livery = 0) {
     return o;
   }
   if (AIR[kind] && AIR[kind].userData.nashi) {   // ✈️ nashi_letishte: нашият — светлините (lampa_*) и светещите прозорци са в модела
-    const o = AIR[kind].clone(true); o.userData = { kind, gearY: K.r + K.r * 0.8, nav: lnNav(o), len: K.len, span: AIR[kind].userData.span, nashi: true }; return o;
+    const o = AIR[kind].clone(true); o.userData = { kind, gearY: K.r + K.r * 0.8, nav: lnNav(o), len: K.len, span: AIR[kind].userData.span, nashi: true, podv: lnParts(o) }; return o;   // podv — витлата/колесникът (турбовитловият)
   }
   if (AIR[kind]) {   // истинският модел + навигационните светлини на върховете на крилата
     const o = AIR[kind].clone(true), half = AIR[kind].userData.span / 2;
@@ -530,6 +530,7 @@ export function buildAirport(group, deps, opts = {}) {
       else if (u < 0.65) { const k = (u - 0.3) / 0.35; z = z1 - (z1 - z0 - 30) * k; y = gy; pitch = 0; }
       else { const k = (u - 0.65) / 0.35; z = z0 + 30 - 600 * k; y = gy + 110 * k ** 1.5; pitch = 0.13 * Math.min(1, k * 4); }
       sp.position.set(x, y, z); sp.rotation.set(0, 0, 0); sp.rotateY(Math.PI); sp.rotateX(-pitch); sp.visible = u < 0.98;
+      if (sp.userData.podv) { const h = y - gy; lnSpin(sp.userData.podv, t); lnGear(sp.userData.podv, u < 0.3 ? (h - 35) / 20 : u < 0.65 ? 0 : (h - 5) / 15); }   // ✈️ турбовитловият: витлата се въртят; колесникът — спуска се под 55 м на подхода, прибира се след излитане (5–20 м)
       for (const n of sp.userData.nav) n.material.emissiveIntensity = night * (Math.sin(t * 4) > 0.6 ? 1.5 : 0.5); }
     for (const m of lights) m.emissiveIntensity = 0.2 + 2.2 * night;
     if (R2M && R2M.gl) for (const m of R2M.gl) m.opacity = night * 0.85;

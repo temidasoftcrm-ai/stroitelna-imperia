@@ -9,6 +9,8 @@
 import * as THREE from 'three';
 import { canvasTex } from './texdata.js';   // fac-data (T1): статичните платна → собствени данни (не се губят)
 import { feature } from './lab/feature.js';   // heli-police2
+import { NH_ON, NH_MED, NH_POL, nhFix, nhTick } from './nashiheli.js';
+import { lnSpin, lnGear } from './letishtenashi.js';   // ✈️ нашият турбовитлов (regional): витлата и колесникът   // 🚁 nashi_heli (?nashi_heli=1): полицейският и спасителният — нашите
 
 const T = 70, V = 34, SLOPE = 0.075, D0 = 1300, RT = 700, HAND = { x: 46, z: 110 + 700, y: 90 };   // цикълът и мястото на предаване — като LAND в airport.js
 const HMED = feature('heli-medic'), HELI_MED = 'assets/heavy/ops/heli-med.glb';   // 🚁 heli-medic (потребителят: „хеликоптер за болницата“): при инцидент с линейка — спасителният (оранжев), иначе полицейският
@@ -58,6 +60,7 @@ export function createAirCity(deps) {
         const a = along(ap, d, side), b = along(ap, d - 4, side); p.position.set(...a);
         const yaw = Math.atan2(b[0] - a[0], b[2] - a[2]), bank = d > D0 && d < D0 + Math.PI / 2 * RT ? -side * 0.3 : 0;
         p.rotation.set(0, 0, 0); p.rotateY(yaw); p.rotateZ(bank); p.rotateX(0.05);
+        if (p.userData.podv) { lnSpin(p.userData.podv, t); lnGear(p.userData.podv, (d - 1800) / 700); }   // ✈️ витлата се въртят; колесникът — прибран далеч, спуска се от 2,5 до 1,8 км преди предаването
         lights(p, night, blink, true);
       });
     } else {   // без летище: самолет високо над града, снижава се към далечно летище (по един на 75 s)
@@ -74,9 +77,10 @@ export function createAirCity(deps) {
   // ---- хеликоптерът
   function heliMake(kind = 'pol') {
     if (heliLoading || H) return; heliLoading = true;
-    deps.load(kind === 'med' ? HELI_MED : HELI).then(gl => {
+    deps.load(NH_ON ? (kind === 'med' ? NH_MED : NH_POL) : kind === 'med' ? HELI_MED : HELI).then(gl => {
       const v = fit(gl.scene.clone(true), 11), rot = [];
       v.traverse(q => { if (q.isMesh) { q.castShadow = true; q.material = q.material.clone(); if (!HELI2 && kind !== 'med' && /cabine/.test(q.name)) { q.material.map = null; q.material.color.setHex(0x24489c); } }   /* кабината — полицейско синьо (моделът е червен) */ if (/rotor_pales|moyeu/.test(q.name)) rot.push([q, 'y']); else if (/rotor_anticouple/.test(q.name)) rot.push([q, 'x']); });
+      if (NH_ON) nhFix(v, rot);   // 🚁 nashi_heli: носът −Z, витлата vitlo_1/2 → rot (около локалната X)
       const red = sprite(0xff2a2a, 3.2), blue = sprite(kind === 'med' ? 0xffffff : 0x2a5bff, 3.2);   /* спасителният — червено/бяло */ red.position.set(-1, 0.3, 0); blue.position.set(1, 0.3, 0); v.add(red, blue);
       const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 7, 1, 20, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
       const pool = new THREE.Mesh(new THREE.CircleGeometry(9, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glow(), color: 0xfff1cc, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -113,6 +117,7 @@ export function createAirCity(deps) {
     if (Math.hypot(vx, vz) > 0.002) { let dh = Math.atan2(vx, vz) + Math.PI - H.hdg; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); H.hdg += dh * Math.min(1, dt * 3); }
     const v = H.v; v.position.set(H.x, H.y + Math.sin(t * 1.3) * 0.3, H.z); v.rotation.set(0, 0, 0); v.rotateY(H.hdg); v.rotateX(-0.08); v.rotateZ(H.st === 'orbit' ? -bank : 0);
     for (const [q, ax] of H.rot) q.rotation[ax] += dt * 40;
+    if (NH_ON) nhTick(v, t, night);   // 🚁 nashi_heli: маяците/мигалките на модела
     const bl = Math.sin(t * 6) > 0; H.red.material.opacity = (0.35 + 0.65 * night) * (bl ? 1 : 0.1); H.blue.material.opacity = (0.35 + 0.65 * night) * (bl ? 0.1 : 1);
     // прожекторът: от корема към мястото (леко се люшка), светло петно на земята — само нощем и над мястото
     const lit = night > 0.2 && H.st !== 'out' && H.tx != null, gx = (H.tx ?? H.x) + Math.sin(t * 0.7) * 5, gz = (H.tz ?? H.z) + Math.cos(t * 0.9) * 5;

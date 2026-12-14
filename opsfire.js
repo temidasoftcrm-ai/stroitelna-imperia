@@ -5,6 +5,7 @@
 // Пожарните коли спират пред блока, пожарникарите гасят с водни струи; хеликоптерът хвърля вода отгоре;
 // полицията затваря улицата (коли на двата края, лента) и изтегля зяпачите зад лентата.
 import { openOpsScene, THREE } from './opskit.js';
+import { NH_ON, NH_MED, nhFix, nhTick } from './nashiheli.js';   // 🚁 nashi_heli (?nashi_heli=1): хеликоптерът — медицинският, спасителен
 
 const BLK = ['brick', 'dbrick', 'richmond', 'soviet'].map(k => `assets/heavy/blocks/${k}.glb`), OPP = ['modoffice', 'jade'].map(k => `assets/heavy/blocks/${k}.glb`);
 const CARS = 'assets/heavy/cars/', OPS = 'assets/heavy/ops/';
@@ -57,7 +58,7 @@ function build(K) {
   for (let k = 0; k < 40; k++) rungs.push(box(0.7, 0.05, 0.05, railM, 0, k * 0.5, 0, ladder));
   // ---- хеликоптерът
   const heli = { h: null, rot: [], x: -90, y: 45, z: -20, t: 0, tgt: null };
-  place(OPS + 'heli.glb', { len: 11 }, v => { scene.add(v); v.visible = false; heli.h = v; v.traverse(q => { if (/rotor_pales|moyeu/.test(q.name)) heli.rot.push([q, 'y']); else if (/rotor_anticouple/.test(q.name)) heli.rot.push([q, 'x']); }); });
+  place(NH_ON ? NH_MED : OPS + 'heli.glb', { len: 11 }, v => { scene.add(v); v.visible = false; heli.h = v; v.traverse(q => { if (/rotor_pales|moyeu/.test(q.name)) heli.rot.push([q, 'y']); else if (/rotor_anticouple/.test(q.name)) heli.rot.push([q, 'x']); }); if (NH_ON) nhFix(v, heli.rot); });
   heliLb = null;
   // ---- хора
   const waiting = [[], [], [], []], walking = [], crew = [], cops = [], crowd = [];
@@ -105,7 +106,7 @@ function build(K) {
       // 🚁 хеликоптерът: долита, виси над най-силния огън и хвърля вода
       const hOn = m.teams.heli.st === 'onsite', hGo = m.teams.heli.st === 'enroute'; heliLb = null;
       if (heli.h) { heli.h.visible = hOn || hGo; if (!hOn) fall.update(dt, false);
-        if (heli.h.visible) { for (const [q, ax] of heli.rot) q.rotation[ax] += dt * 40;
+        if (heli.h.visible) { for (const [q, ax] of heli.rot) q.rotation[ax] += dt * 40; if (NH_ON) nhTick(heli.h, tt);
           let ax0, ay0, az0; if (hGo) { const p = Math.min(1, (m.t - m.teams.heli.t0) / m.teams.heli.eta); ax0 = -90 + 80 * p; ay0 = 45 - 10 * p; az0 = -20 + 18 * p; heli.x = ax0; heli.y = ay0; heli.z = az0; }
           else { const hot = [0, 1, 2, 3].filter(i => m.b[i] > 0).sort((a, b) => m.b[b] - m.b[a])[0]; const tx = hot != null ? BX[hot] : -40, ty = hot != null && blds[hot] ? blds[hot].top + 14 : 35;
             heli.x += (tx - heli.x) * Math.min(1, dt * 0.6); heli.z += (FRONT - 3 - heli.z) * Math.min(1, dt * 0.6); heli.y += (ty - heli.y) * Math.min(1, dt * 0.6);

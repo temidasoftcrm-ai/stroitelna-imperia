@@ -5,6 +5,7 @@
 // или ескорт и нищо не спира движението — танкерите минават на запад; ескортът (сиви фрегати) ги придружава; наблюдателите —
 // хеликоптер и патрулен катер; при инцидент — дрон над танкер. Алтернативният маршрут — танкери, които товарят на кея на юг.
 import { openOpsScene, THREE } from './opskit.js';
+import { NH_ON, NH_POL, nhFix, nhTick } from './nashiheli.js';   // 🚁 nashi_heli (?nashi_heli=1): хеликоптерът — полицейският, наблюдение
 import { NK_ON, nkSink, nkPath } from './korabinashi.js';   // 🚢 nashi_korabi: нашите танкери/контейнеровози/миночистачи сядат до водолинията; ескортът — нашата фрегата, патрулът — патрулният катер
 
 const SHIPS = 'assets/heavy/ships/', BOATS = 'assets/heavy/boats/', PORT = 'assets/heavy/port/', CARS = 'assets/heavy/cars/';
@@ -59,7 +60,7 @@ function build(K) {
   const sweepers = []; for (let i = 0; i < 2; i++) place(BOATS + 'sf-fishship.glb', { len: 14 }, v => { nkSink(v); v.traverse(q => { if (q.isMesh && q.material) { q.material = q.material.clone(); own(q.material); q.material.color.lerp(new THREE.Color(0x8a96a0), 0.6); } }); v.visible = false; scene.add(v); sweepers.push({ h: v, x: -40 + i * 40, z: 20 + i * 6 }); });
   let patrol = null; place(NK_ON ? nkPath('patrulen_kater') : BOATS + 'sf-yacht.glb', { len: NK_ON ? 15 : 12 }, v => { nkSink(v); v.visible = false; scene.add(v); patrol = v; });
   // ---- хеликоптерът на наблюдателите и дронът при инцидент
-  const heli = { h: null, rot: [] }; place('assets/heavy/ops/heli.glb', { len: 11 }, v => { v.visible = false; scene.add(v); heli.h = v; v.traverse(q => { if (/rotor_pales|moyeu/.test(q.name)) heli.rot.push([q, 'y']); else if (/rotor_anticouple/.test(q.name)) heli.rot.push([q, 'x']); }); });
+  const heli = { h: null, rot: [] }; place(NH_ON ? NH_POL : 'assets/heavy/ops/heli.glb', { len: 11 }, v => { v.visible = false; scene.add(v); heli.h = v; v.traverse(q => { if (/rotor_pales|moyeu/.test(q.name)) heli.rot.push([q, 'y']); else if (/rotor_anticouple/.test(q.name)) heli.rot.push([q, 'x']); }); if (NH_ON) nhFix(v, heli.rot); });
   const drone = new THREE.Group(); scene.add(drone); drone.visible = false; box(1.6, 0.4, 1.6, mat(0x333333), 0, 0, 0, drone); for (const [x, z] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) box(1, 0.08, 0.15, mat(0x111111), x, 0.3, z, drone);
   const blink = new THREE.Mesh(own(new THREE.SphereGeometry(0.25, 8, 6)), own(new THREE.MeshBasicMaterial({ color: 0xff2020 }))); blink.position.y = -0.3; drone.add(blink);
   // ---- танкерите: на котва (опашката), в движение през протока, на кея (алтернативният маршрут)
@@ -96,7 +97,7 @@ function build(K) {
         const dx = tx - S0.x, dz = tz - S0.z, d = Math.hypot(dx, dz); if (d > 0.5) { S0.x += dx / d * Math.min(d, 9 * dt); S0.z += dz / d * Math.min(d, 9 * dt); S0.h.rotation.y = Math.atan2(dx, dz); } S0.h.position.set(S0.x, Math.sin(tt + i) * 0.1, S0.z); });
       LB.mines = mOn && sweepers[0] ? [sweepers[0].x, 8, sweepers[0].z] : null;
       // наблюдателите: хеликоптер в кръг над коридора + патрулен катер
-      const wOn = on('watch'); if (heli.h) { heli.h.visible = wOn; if (wOn) { for (const [q, ax] of heli.rot) q.rotation[ax] += dt * 40; const a = tt * 0.12; heli.h.position.set(Math.cos(a) * 90, 30, Math.sin(a) * 40); heli.h.rotation.y = -a + Math.PI; } }
+      const wOn = on('watch'); if (heli.h) { heli.h.visible = wOn; if (wOn) { for (const [q, ax] of heli.rot) q.rotation[ax] += dt * 40; if (NH_ON) nhTick(heli.h, tt); const a = tt * 0.12; heli.h.position.set(Math.cos(a) * 90, 30, Math.sin(a) * 40); heli.h.rotation.y = -a + Math.PI; } }
       if (patrol) { patrol.visible = wOn; if (wOn) { const a = tt * 0.08 + 2; patrol.position.set(Math.cos(a) * 120, 0.1, 30 + Math.sin(a) * 8); patrol.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a) * 0.07) ; } }
       LB.watch = wOn && heli.h ? [heli.h.position.x, 36, heli.h.position.z] : null;
       // инцидент: дрон над първия танкер (или над коридора)
