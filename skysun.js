@@ -63,6 +63,8 @@ export function createSkySun(scene) {
         #include <colorspace_fragment>
       }` });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), mat); dome.frustumCulled = false; dome.renderOrder = -10; dome.name = 'skySun'; scene.add(dome);
+  // 15.12 (снимки за сайта, Амстердам: „светлосин купол в небето“): куполът се слага около камерата в update(); ако след това в същия кадър камерата скочи (camAt/кино/проследяване) или рисува друга камера — тя е извън сферата и я вижда отвън като купол. Тук — точно около камерата, която рисува
+  dome.onBeforeRender = (r, sc, cam) => { if (dome.position.distanceToSquared(cam.position) > 1) { dome.position.copy(cam.position); dome.scale.setScalar(cam.far * 0.9); dome.updateMatrixWorld(); dome.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse, dome.matrixWorld); dome.normalMatrix.getNormalMatrix(dome.modelViewMatrix); } };
   // звездите: точки по купола над хоризонта
   const SN = 900, sp = new Float32Array(SN * 3); for (let i = 0; i < SN; i++) { const u = Math.random() * 2 * Math.PI, v = 0.06 + Math.random() * 0.94, r = Math.sqrt(1 - v * v); sp.set([Math.cos(u) * r * 0.985, v * 0.985, Math.sin(u) * r * 0.985], i * 3); }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));

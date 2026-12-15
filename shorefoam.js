@@ -43,8 +43,8 @@ void main() {
   for (int k = 0; k < 3; k++) {
     float fk = float(k), w = uT / ${PERIOD.toFixed(1)} + fk / 3.0 + n1 * 0.7 + n2 * 0.12, ph = fract(w), id = floor(w);   // id — коя поред е вълната (всяка — своя сила и разлив)
     float runup = 1.0 + 1.8 * vn(vec2(s * 0.045 + fk * 5.3, id * 1.7));   // колко навътре по пясъка се разлива
-    float dens = 0.45 + 0.55 * vn(vec2(s * 0.028 + fk * 13.7, id * 0.37));  // по-силни и по-слаби места
-    float dc, amp, back = 2.4, sheet = 0.0;
+    float dens = (0.45 + 0.55 * vn(vec2(s * 0.028 + fk * 13.7, id * 0.37))) * (0.6 + 0.4 * vn(vec2(s * 0.11 + fk * 3.1, id * 0.91)));  // по-силни и по-слаби места
+    float dc, amp, back = 1.5, sheet = 0.0;
     if (ph < 0.72) { float u = ph / 0.72; dc = mix(8.5, 0.0, u * (0.7 + 0.3 * u)); amp = smoothstep(0.05, 0.45, u); }   // идва към брега и се пени все повече
     else if (ph < 0.86) { float u = (ph - 0.72) / 0.14; dc = -runup * sin(u * 1.5708); amp = 1.0; back = 4.0;          // разлива се по пясъка
       sheet = 0.6 * (1.0 - smoothstep(0.6, 3.0, d)); }
@@ -55,9 +55,9 @@ void main() {
     if (sheet > 0.0) band = max(band, sheet * step(dc, d));           // тънък пенест слой там, където водата се е разляла
     foam = max(foam, band * amp * dens);
   }
-  foam = max(foam, 0.42 * exp(-(d - 0.5) * (d - 0.5) / 0.9) * (0.55 + 0.45 * n2));   // постоянната ивица пяна на водната линия
-  float L = fbm(vec2(s * 0.55, d * 0.95) + vec2(uT * 0.05, -uT * 0.11)) * 0.65 + fbm(vec2(s * 1.35 + 17.0, d * 2.2) - vec2(uT * 0.08, uT * 0.04)) * 0.35;
-  float th = 1.05 - foam * 0.78;
+  foam = max(foam, 0.55 * exp(-(d - 0.5) * (d - 0.5) / 1.2) * (0.55 + 0.45 * n2));   // постоянната ивица пяна на водната линия
+  float L = fbm(vec2(s * 0.8, d * 1.1) + vec2(uT * 0.05, -uT * 0.11)) * 0.65 + fbm(vec2(s * 1.35 + 17.0, d * 2.2) - vec2(uT * 0.08, uT * 0.04)) * 0.35;
+  float th = 1.0 - foam * 0.85;
   float a = smoothstep(th - 0.12, th + 0.08, L) * smoothstep(0.0, 0.15, foam);   // накъсано: силната пяна — плътна с дупки, слабата — петна
   a *= smoothstep(8.6, 6.4, d) * smoothstep(-3.0, -2.3, d) * fade;
   gl_FragColor = vec4(uCol * (0.88 + 0.12 * L), a * 0.92);
@@ -70,7 +70,7 @@ const DAY = new THREE.Color(0.97, 0.99, 1.0), NIGHT = new THREE.Color(0.15, 0.18
 
 // o: { coast: x → z (брегът; морето е на −z) | null, z0 (правият бряг, ако няма coast), x0, x1, y (височина), avoid: [[xa, xb], …] (без пяна — кей, пристанище) }
 export function createShoreFoam(o) {
-  const x0 = o.x0, x1 = o.x1, CO = o.coast || (() => o.z0), y = o.y ?? 0.12, avoid = o.avoid || [];
+  const x0 = o.x0, x1 = o.x1, CO = o.coast || (() => o.z0), y = o.y ?? 0.12, avoid = o.avoid || [], sh = o.shift || 0;   // shift — с колко метра видимият воден ръб е навътре в морето от coast (пясъчната ивица на плана застъпва водата)
   // 1) брегът — гъсто по x, после равни отсечки по дължината (при стръмен бряг крачката не се разтяга)
   const P = []; let acc = 0, px = x0, pz = CO(x0);
   for (let x = x0; x <= x1 + 1e-6; x += 0.5) { const z = CO(x); acc += Math.hypot(x - px, z - pz); P.push([x, z, acc]); px = x; pz = z; }
@@ -88,7 +88,7 @@ export function createShoreFoam(o) {
     let tx = B[0] - A[0], tz = B[1] - A[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
     let nx = tz, nz = -tx; if (nz > 0) { nx = -nx; nz = -nz; }   // нормалата — към морето (−z)
     const f = fadeAt(x, s);
-    for (let r = 0; r < R; r++) { const d = ROWS[r], k = (i * R + r) * 3; pos[k] = x + nx * d; pos[k + 1] = y; pos[k + 2] = z + nz * d; sd[k] = s; sd[k + 1] = d; sd[k + 2] = f; }
+    for (let r = 0; r < R; r++) { const d = ROWS[r], k = (i * R + r) * 3; pos[k] = x + nx * (d + sh); pos[k + 1] = y; pos[k + 2] = z + nz * (d + sh); sd[k] = s; sd[k + 1] = d; sd[k + 2] = f; }
   }
   const idx = [];
   for (let i = 0; i + 1 < n; i++) for (let r = 0; r + 1 < R; r++) { const a = i * R + r, b = a + R; idx.push(a, b, a + 1, a + 1, b, b + 1); }

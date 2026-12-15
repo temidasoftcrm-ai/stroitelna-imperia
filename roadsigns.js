@@ -158,7 +158,7 @@ export function plan2Signs(P) {
       for (const a of n.arms) { const rd = P.roads[a.road]; if (rd.noCars) continue; const u = U(a), r = inR(u), hw = rd.w / 2 + 0.9;
         if (n.ctrl === 'yield' && a.prio && !US_CC.has(CC) && hs(n.x, n.z) < 0.6) { const d = (a.t || n.r || 6) + 14; place.prio.push([n.x + u[0] * d + r[0] * hw, n.z + u[1] * d + r[1] * hw, faceOut(u)]); }
         if (n.arms.length >= 3 && rd.cls !== "quay" && hs(n.x + a.angle * 7, n.z) < 0.05) { const d = (a.t || n.r || 6) + ST + 2.2; place.peshehodna.push([n.x + u[0] * d + r[0] * hw, n.z + u[1] * d + r[1] * hw, faceOut(u)]); } } }
-    for (const rd of P.roads) { if (rd.noCars || rd.pts.length < 3 || rd.cls === 'quay') continue; const L0 = rd.L, T = L0[L0.length - 1]; if (T < 90) continue;
+    for (const rd of P.roads) { if (rd.noCars || rd.pts.length < 3 || rd.cls === 'quay' || (rd.osmBridge && rd.nm === 'Мост')) continue;   /* 15.12: връзката през Босфора — без табели по водата */ const L0 = rd.L, T = L0[L0.length - 1]; if (T < 90) continue;
       for (let i = 1; i < rd.pts.length - 1; i++) { if (L0[i] < 45 || T - L0[i] < 45) continue; const a = rd.pts[i - 1], b = rd.pts[i], c = rd.pts[i + 1];
         const a1 = Math.atan2(b[1] - a[1], b[0] - a[0]), a2 = Math.atan2(c[1] - b[1], c[0] - b[0]); let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
         if (Math.abs(d) < 0.6 || hs(b[0], b[1]) > 0.5) continue;

@@ -28,7 +28,7 @@ export function gamePlan2(P, o = {}) {
   const ox = EDGE - x0, oz = EDGE - z0, sh = ([x, z]) => [x + ox, z + oz];
   if (o.prep) P = o.prep(P, ox, oz);   // station-access (f9): пътят до гарата — в графа на плана, преди всичко друго (копие; кешът не се пипа)
   // улиците: [улица] = път от плана (същите индекси); възел 0 — площадът (cityplanroute.js го свързва с центъра)
-  const streets = P.roads.map(r => { const pts = r.pts.map(sh); return { id: r.id, cls: r.cls, w: r.w, pts, L: cumLen(pts), noCars: !!r.noCars, oneway: !!r.oneway, name: r.nm || '' }; });
+  const streets = P.roads.map(r => { const pts = r.pts.map(sh); return { id: r.id, cls: r.cls, w: r.w, pts, L: cumLen(pts), noCars: !!r.noCars, oneway: !!r.oneway, name: r.nm || '', ...(r.osmBridge && r.nm === 'Мост' ? { bigBridge: true } : {}) }; });   // 15.12: bigBridge — връзката през Босфора (osmConnect), над водата: без билбордове
   const K = osm?.k, toXZ = (la, lo) => [(lo - osm.center[1]) * Math.cos(osm.center[0] * Math.PI / 180) * 111320 * K, -(la - osm.center[0]) * 110540 * K];
   const sq0 = osm && SQUARE[P.cityId] ? toXZ(...SQUARE[P.cityId]) : [P.center.x, P.center.z], [sqx, sqz] = sh(sq0);
   const nodes = [{ x: sqx, z: sqz, square: true, deg: 0 }, ...P.nodes.map(n => ({ x: n.x + ox, z: n.z + oz, deg: n.arms.length }))];

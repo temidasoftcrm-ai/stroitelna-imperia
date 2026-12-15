@@ -118,7 +118,7 @@ export function addSeaside(group, deps, opts) {
   if (CO) { const th = -Math.atan((CO(px + 20) - CO(px - 20)) / 40), c = Math.cos(th), sn = Math.sin(th); pg.rotation.y = th; pg.position.set(px - (px * c + pSeaZ * sn), 0, pSeaZ - (-px * sn + pSeaZ * c)); g.add(pg); }
   box(110, 1.4, 70, mat(0xb8b4aa, 0.9), px, 0.5, pSeaZ - 34, pg);
   // 🌊 shore-foam: пяната по целия бряг (кривата на плана или правата линия), без пред кея; при насипа на жп линията — също прекъсната
-  const shore = SF ? createShoreFoam({ coast: CO, z0: seaZ, x0: CO && opts.coastX ? opts.coastX[0] : x0, x1: CO && opts.coastX ? opts.coastX[1] : x1, y: 0.14, avoid: [[px - 75, px + 75], ...(rx2 > rx1 ? [[rx1 - 4, rx2 + 4]] : [])] }) : null;
+  const shore = SF ? createShoreFoam({ coast: CO, z0: seaZ, x0: CO && opts.coastX ? opts.coastX[0] : x0, x1: CO && opts.coastX ? opts.coastX[1] : x1, y: 0.14, shift: CO ? 2 : 0, avoid: [[px - 75, px + 75], ...(rx2 > rx1 ? [[rx1 - 4, rx2 + 4]] : [])] }) : null;
   if (shore) g.add(shore.mesh);
   const cranes = [], PL = createPortLights();
   // нощно осветление на кея: прожектори по брега и по ръба на кея

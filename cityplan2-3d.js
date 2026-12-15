@@ -21,6 +21,7 @@ import { fwFx, fwWaterMat } from './fountainwater.js';   // ⛲ fountain-water: 
 import { placeStatues, parkSpots } from './statues.js';   // statues: фонтаните и статуите в парковете, зелените площи и по булевардите (opts.statues)   // rome-bld: Рим отблизо — италианските сгради на местата на фасадите (opts.romeNear)
 import { t as tr } from './i18n.js';
 import { nyBay, nyBayView } from './nybay.js';   // 🗽 osm-edge: Ню Йорк — истинските брегове, заливът, островите
+import { seaMask } from './cityplan2.js';   // 15.12: Босфорският мост — анкерите на сушата
 import { bridgesView } from './bridges.js';   // 🌉 bridges-real (f6): истинските мостове над реката (Париж, Лондон, Москва, Ню Йорк, Вашингтон)   // 🌐 lang-en: надписите на платното (f9, част C)
 
 const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.92 });
@@ -74,6 +75,15 @@ export function merge(parts, mat, flat = true) { let nv = 0, ni = 0; for (const 
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; return m; }
 // линии: изместена полилиния, прекъсната линия, напречна черта
 export function offLine(pts, off) { return pts.map((p, k) => { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0] - (b[1] - a[1]) / l * off, p[1] + (b[0] - a[0]) / l * off]; }); }
+// 15.12: линия → парчетата ѝ в правоъгълника [x0, x1] × [z0, z1] (Лианг–Барски по отсечки; съседните парчета се сливат)
+function clipRect(pts, x0, z0, x1, z1) {
+  const out = []; let cur = null;
+  for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], dx = bx - ax, dz = bz - az; let t0 = 0, t1 = 1, ok = true;
+    for (const [p, q] of [[-dx, ax - x0], [dx, x1 - ax], [-dz, az - z0], [dz, z1 - az]]) { if (p === 0) { if (q < 0) { ok = false; break; } continue; } const r = q / p; if (p < 0) { if (r > t1) { ok = false; break; } if (r > t0) t0 = r; } else { if (r < t0) { ok = false; break; } if (r < t1) t1 = r; } }
+    if (!ok) { cur = null; continue; } const A = [ax + dx * t0, az + dz * t0], B = [ax + dx * t1, az + dz * t1];
+    if (cur && t0 === 0) cur.push(B); else { cur = [A, B]; out.push(cur); } if (t1 < 1) cur = null; }
+  return out.filter(r => r.length > 1);
+}
 export function dashed(pts, dash, gap, w, y, out) { let acc = 0, on = true, run = [pts[0]]; for (let i = 1; i < pts.length; i++) { let a = pts[i - 1]; const b = pts[i]; let d = Math.hypot(b[0] - a[0], b[1] - a[1]);
   while (acc + d >= (on ? dash : gap)) { const need = (on ? dash : gap) - acc, t = need / d, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; if (on) { run.push(q); out.push(ribbon(run, w, y)); } run = [q]; a = q; d -= need; acc = 0; on = !on; }
   acc += d; if (on) run.push(b); } if (on && run.length > 1) out.push(ribbon(run, w, y)); }
@@ -555,7 +565,7 @@ function seaView(G, D, RR, cut = null, edge = null) {
     if (!OE) for (const f of fr) { const m = new THREE.Mesh(f, MAT.urban); m.receiveShadow = true; G.add(m); }
     if (OE) try { osmEdge(G, D, F, edge); } catch (e) { console.warn('osm-edge', e); } }
   const Pi = []; for (const p of D.piers || []) if (p.length > 1) Pi.push(ribbon(p, 4, -0.2)); if (Pi.length) G.add(merge(Pi, MAT.pier));
-  const Fe = [], seenF = new Set(); for (const f of D.ferries || []) { const key = f.pts.length > 1 ? [f.pts[0], f.pts[f.pts.length - 1]].map(p => Math.round(p[0] / 40) + ',' + Math.round(p[1] / 40)).sort().join('|') : ''; if (seenF.has(key)) continue; seenF.add(key); dashed(f.pts, 5, 22, 0.7, (D.wY ?? -1.2) + 0.1, Fe); }   /* еднаквите линии (двете посоки) — веднъж */ if (Fe.length) G.add(merge(Fe, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 })));   // фериботните линии по водата
+  const Fe = [], seenF = new Set(); if (FERRY_LINES) for (const f of D.ferries || []) {   /* 15.12 (снимки за сайта: „пунктир от бели черти по водата“): по водата не се чертаят маршрути — фериботите си плават по тях (seaTraffic); ?ferry_lines=1 — старите линии */ const key = f.pts.length > 1 ? [f.pts[0], f.pts[f.pts.length - 1]].map(p => Math.round(p[0] / 40) + ',' + Math.round(p[1] / 40)).sort().join('|') : ''; if (seenF.has(key)) continue; seenF.add(key); for (const run of clipRect(f.pts, S2.x0, S2.z0, S2.x0 + S2.nx * S2.cell, S2.z0 + S2.nz * S2.cell)) dashed(run, 5, 22, 0.7, (D.wY ?? -1.2) + 0.1, Fe); }   /* еднаквите линии (двете посоки) — веднъж */   /* 15.12: само в растера на морето — далечните линии (Ялова, Бурса… до 56 км) чертаеха пунктир по откритата вода извън града */ if (Fe.length) G.add(merge(Fe, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 })));   // фериботните линии по водата
   const Mt = []; for (const r of D.metro || []) if (r.kind !== 'rail') for (const pts of cutBand(r.pts, cut)) Mt.push(ribbon(pts, r.kind === 'tram' ? 2.2 : 2.6, 0.085)); if (Mt.length) G.add(merge(Mt, M(0x9a9184)));   // метро/трамвай на повърхността
   romeBridges(G, D);
   // висящите мостове (Босфорския): моделът — дължината по x, центриран; мащабът — от бряг до бряг
@@ -563,9 +573,15 @@ function seaView(G, D, RR, cut = null, edge = null) {
     // bos-visible (потребителят: „1“ — без мъглата и по-тъмна стомана): мостът е на 1,3–1,9 км от обичайната камера, а мъглата свършва на ~420–560 м —
     // ажурната конструкция (тънки пилони, въжета, решетката на платното) оставаше тънка линия; сега мъглата не го пипа и стоманата е по-тъмна (личи на фона на мараята)
     if (feature('bos-visible') && !proto.userData.bosVis) { proto.userData.bosVis = 1; proto.traverse(m => { if (!m.isMesh) return; for (const mt of [].concat(m.material)) if (mt && mt.color) { mt.fog = false; mt.color.multiplyScalar(0.72); mt.needsUpdate = true; } }); }
-    const o = proto.clone(true); o.userData.extShared = 1; const bb = new THREE.Box3().setFromObject(o), len = Math.hypot(B.b[0] - B.a[0], B.b[1] - B.a[1]), k = len / (bb.max.x - bb.min.x);
+    const o = proto.clone(true); o.userData.extShared = 1; const bb = new THREE.Box3().setFromObject(o);
+    // 15.12 (снимки за сайта): краят a е точно на брега, а той е диагонален — анкерният блок (×2,2 напреки) стоеше наполовина във водата („кафявият блок“).
+    // Всеки край се удължава навън (през 5 м, до 100 м), докато основата на анкера (последните ~30 м × цялата ширина) е поне 70 % на суша по растера на морето
+    const wet = seaMask(D.sea), L0 = Math.hypot(B.b[0] - B.a[0], B.b[1] - B.a[1]), u = [(B.b[0] - B.a[0]) / L0, (B.b[1] - B.a[1]) / L0], hw = (bb.max.z - bb.min.z) * (L0 / (bb.max.x - bb.min.x)) / 2;
+    const ext = (p, sg) => { if (!wet) return 0; for (let e = 0; e <= 100; e += 5) { let n = 0, dry = 0; for (let t = 0; t <= 30; t += 5) for (const f of [-1, -0.5, 0, 0.5, 1]) { const d = e - t; n++; if (!wet(p[0] + u[0] * sg * d - u[1] * hw * f, p[1] + u[1] * sg * d + u[0] * hw * f)) dry++; } if (dry >= 0.7 * n) return e; } return 100; };
+    const eA = ext(B.a, -1), eB = ext(B.b, 1), A = [B.a[0] - u[0] * eA, B.a[1] - u[1] * eA], Bb = [B.b[0] + u[0] * eB, B.b[1] + u[1] * eB]; G.userData.bigBridgeExt = [eA, eB];
+    const len = Math.hypot(Bb[0] - A[0], Bb[1] - A[1]), k = len / (bb.max.x - bb.min.x);
     const w = new THREE.Group(); o.scale.setScalar(k); o.position.set(-(bb.min.x + bb.max.x) / 2 * k, -bb.min.y * k - 1.2, -(bb.min.z + bb.max.z) / 2 * k); w.add(o);
-    w.position.set((B.a[0] + B.b[0]) / 2, 0, (B.a[1] + B.b[1]) / 2); w.rotation.y = -Math.atan2(B.b[1] - B.a[1], B.b[0] - B.a[0]); w.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); G.add(w); }
+    w.position.set((A[0] + Bb[0]) / 2, 0, (A[1] + Bb[1]) / 2); w.rotation.y = -Math.atan2(B.b[1] - B.a[1], B.b[0] - B.a[0]); w.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); G.add(w); }
 }
 function romeGround(RR, D) {
   const S2 = RR * 1.2, sh = new THREE.Shape([new THREE.Vector2(-S2, -S2), new THREE.Vector2(S2, -S2), new THREE.Vector2(S2, S2), new THREE.Vector2(-S2, S2)]);
@@ -611,7 +627,7 @@ function romeBridges(G, D) {
 // ---- нощем улиците светят оранжево (като от самолет): адитивна ивица по всяка улица за коли — по-ярко по двата края (фенерите), по-тъмно
 // в средата; черен цвят + emissive, така че денем (emissiveIntensity 0) не се вижда. Видима и отдалеч (за разлика от фенерите).
 function streetGlow(G, P, style) {
-  const parts = []; for (const rd of P.roads) if (!rd.noCars && rd.pts.length > 1) parts.push(ribbon(rd.pts, rd.w + 2 * (rd.walk || 2), 0.16));
+  const parts = []; for (const rd of P.roads) if (!rd.noCars && rd.pts.length > 1 && !bigSpan(rd)) parts.push(ribbon(rd.pts, rd.w + 2 * (rd.walk || 2), 0.16));
   if (!parts.length) return null;
   const c = document.createElement('canvas'); c.width = 64; c.height = 1; const g = c.getContext('2d', FCPU), gr = g.createLinearGradient(0, 0, 64, 0);
   gr.addColorStop(0, '#000'); gr.addColorStop(0.12, '#d8d8d8'); gr.addColorStop(0.3, '#383838'); gr.addColorStop(0.5, '#202020'); gr.addColorStop(0.7, '#383838'); gr.addColorStop(0.88, '#d8d8d8'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 64, 1);
@@ -625,7 +641,7 @@ function streetGlow(G, P, style) {
 const WASH_LM = new Set(['colosseo', 'vittoriano', 'pantheon', 'stpeter', 'eiffel', 'notredame', 'arc', 'bigben', 'londoneye', 'shard', 'empire', 'chrysler', 'stpatrick', 'rockefeller', 'radiocity', 'hagia', 'bluemosque', 'galata', 'topkapi', 'grandbazaar', 'suleymaniye', 'stbasil', 'kotelnicheskaya']);
 function floodWash(G, P) {
   const NYW = feature('ny-night2') ? new Set(['empire', 'chrysler', 'stpatrick', 'rockefeller', 'radiocity']) : null;   // 🌃 ny-night2: в Ню Йорк — без топлите пръстени (прожекторите на самите кули ги заместват)
-  const lms = P.lots.filter(L => L.lm && WASH_LM.has(L.lm) && !(NYW && NYW.has(L.lm))); if (!lms.length) return null;   // само забележителностите с модел (не празните запазени места)
+  const lms = P.lots.filter(L => L.lm && WASH_LM.has(L.lm) && !(NYW && NYW.has(L.lm)) && Math.max(L.w, L.d) * 0.5 <= 40); if (!lms.length) return null;   // 15.12 (снимки за сайта): големите парцели (Уестминстър r≈113 м, Окото ≈51 м) — пръстенът се разливаше върху Темза като светла полуелипса с твърд ръб; те светят сами (нощната карта/прожекторите)   // само забележителностите с модел (не празните запазени места)
   const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d', FCPU), gr = g.createLinearGradient(0, 64, 0, 0); gr.addColorStop(0, '#fff'); gr.addColorStop(0.35, '#555'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 4, 64);
   const CP = feature('city-polish');   /* city-polish (f9): отгоре двустранният висок цилиндър изглеждаше като светещ „купол“ около големите парцели (Истанбул) — само външната страна, по-нисък и по-мек */
   const mat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffc070, emissiveMap: canvasTex(c), emissiveIntensity: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: CP ? THREE.FrontSide : THREE.DoubleSide });
@@ -665,6 +681,10 @@ function realTrees(G, list, models) {
     for (const I of [near[0], far[0]]) I.onBeforeRender = sortBy; });
   return true;
 }
+// 15.12 (снимки за сайта): връзката през Босфора (cityplan2.js osmConnect — ребро „Мост“ между двата бряга по D.bigBridges) е за маршрутите;
+// в изгледа я носи моделът на моста. Досега се чертаеше и като улица на нивото на водата (асфалт, тротоари, лампи, дървета) — „второ платно“ под моста.
+const FERRY_LINES = new URLSearchParams(location.search).get('ferry_lines') === '1';
+const bigSpan = rd => rd.osmBridge && rd.nm === 'Мост' && (rd.bridge || []).some(([a, b]) => b - a > 300);
 const T1 = feature('tlight-one'), shortArm = (P, n, a) => { if (!T1) return false; const rd = P.roads[a.road], m = P.nodes[a.end ? rd.from : rd.to]; return rd.L[rd.L.length - 1] < 28 && !!m && m.arms.length >= 3 && m.kind !== 'round' && n.arms.length >= 3; };   // tlight-one (горе)
 // tree-road (отзив 17.11 — дървета насред пътя): точката върху платното на друг път (не own) → true; мрежа 20 м с точки през 2 м
 function asphaltTest(P) { const G = new Map(), gk = (i, j) => i * 100003 + j;
@@ -679,7 +699,7 @@ function* furniture(G, P, o = {}) {   // генератор: yield след вс
   const TR = feature('tree-road'), onAsph = TR ? asphaltTest(P) : () => false;
   // street-real: улиците и булевардите — модерни LED по 9 м на бордюра (двойните — на разделителната ивица), старият център (по картата — всички улички), кейовете и пешеходните — класически ~5 м
   const SR = o.streetReal && streetReal(), OLD = P.osm ? 1e9 : (P.R || 1200) * 0.45, cx0 = P.center ? P.center.x : 0, cz0 = P.center ? P.center.z : 0;
-  for (const rd of P.roads) { yield 0;
+  for (const rd of P.roads) { yield 0; if (bigSpan(rd)) continue;
     const T = rd.L[rd.L.length - 1], main = rd.cls !== 'street', step = rd.cls === 'quay' ? 24 : main ? 28 : 40, sides = main ? [1, -1] : [1];
     if (SR) { const [mx, mz] = at(rd, T / 2), old = rd.noCars || rd.cls === 'quay' || (rd.cls === 'street' && Math.hypot(mx - cx0, mz - cz0) < OLD), kind = rd.cls === 'quay' ? 'ornate' : old ? CLASSIC[(rd.id | 0) % CLASSIC.length] : rd.median ? 'cobra2' : 'cobra';
       if (kind === 'cobra2') { for (let s = 29; s < T - 10; s += 30) { const [x, z, ux, uz] = at(rd, s); if (!nearNode(x, z)) lamps.push([x, z, Math.atan2(uz, -ux), kind]); } }   /* на ивицата между платната: рамената — към двете платна */
@@ -965,7 +985,7 @@ export function buildPlan2View(P, opts = {}) {
   const ST = { F: null, pools: null, LB: null, BT: null, BL: null, FP: null, night: false, lampsOut: [] };
   const fc = opts.focus || [P.center.x, P.center.z], d2 = (x, z) => (x - fc[0]) ** 2 + (z - fc[1]) ** 2, byD = (arr, xz) => arr.map(a => [a, d2(...xz(a))]).sort((a, b) => a[1] - b[1]).map(a => a[0]);
   function* all() {
-    const R = byD(P.roads, rd => rd.pts[rd.pts.length >> 1]), N = byD(P.nodes, n => [n.x, n.z]), Tu = byD(P.turns || [], t => [t.x, t.z]), Ro = byD(P.rounds, r => [r.x, r.z]);
+    const R = byD(P.roads.filter(rd => !bigSpan(rd)), rd => rd.pts[rd.pts.length >> 1]), N = byD(P.nodes, n => [n.x, n.z]), Tu = byD(P.turns || [], t => [t.x, t.z]), Ro = byD(P.rounds, r => [r.x, r.z]);
     const CUT = [0, 0.15, 0.4, 0.7, 1], part = (arr, k) => arr.slice(Math.floor(arr.length * CUT[k]), Math.floor(arr.length * CUT[k + 1]));
     // фоновите квартали и свободните парцели: osm-fill (opts.blocksEarly) — веднага след най-близките улици (иначе — накрая, след ~25 s при бавен браузър:
     // около централата „пустиня“ от бежови парцели); те ползват само плана (P), не мешовете на улиците

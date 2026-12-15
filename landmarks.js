@@ -655,7 +655,7 @@ function silverize(root, k = 1.25) {
 }
 function loadLm(kind) {
   if (NLM2 && NLM2_LM[kind]) return glbCache[kind] || (glbCache[kind] = nlm2Load(NLM2_LM[kind]).then(sc => { if (sc) sc.userData.nash = true; return sc; }));   // 🏛️ nashi_lm2 (Уестминстър — с Биг Бен)
-  if (lmNash(kind)) return glbCache[kind] || (glbCache[kind] = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`assets/nashi/unikalni/${lmNm(kind)}.glb`).then(gl => { gl.scene.userData.nash = true; return NNY ? nnyPrep(lmNm(kind), gl.scene) : gl.scene; }).catch(e => { console.warn('lm_nashi', kind, e && e.message); return null; }));
+  if (lmNash(kind)) return glbCache[kind] || (glbCache[kind] = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`assets/nashi/unikalni/${lmNm(kind)}.glb`).then(gl => { gl.scene.userData.nash = true; if (kind === 'empire2') empireNight(gl.scene);   /* 15.12: нашият Емпайър носи „nightdata“ (данни, не цвят) — без empirenight.js суровата карта светеше розово-лилаво и empireHol(false) не я спираше */ return NNY ? nnyPrep(lmNm(kind), gl.scene) : gl.scene; }).catch(e => { console.warn('lm_nashi', kind, e && e.message); return null; }));
   const EN3 = kind === 'empire2' && feature('empire-night3');   // 🌃 empire-night3: същият модел + изпечената нощ (empirenight.js)
   const CN3 = kind === 'chrysler2' && feature('chrysler-night3');   // 🌃 chrysler-night3: chrysler.glb + изпечената нощ
   return glbCache[kind] || (glbCache[kind] = new GLTFLoader().loadAsync(`assets/heavy/lm/${EN3 ? 'empire3' : CN3 ? 'chrysler3' : GLB_LM[kind]?.file || kind}.glb`).then(gl => {
@@ -762,7 +762,7 @@ function glbLm(kind) {
       const m = C.grid ? gridOf(src) : src.clone(true), w = new THREE.Group(); w.add(m); const b = new THREE.Box3().setFromObject(w), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());   /* nashi_lm3: манхатън — решетката (gridOf) */
       const k = C.grid ? Math.min(C.h / s.y, C.fit / Math.max(s.x, s.z)) : LM_BYH.has(kind) ? Math.min(C.h / s.y, 2.2 * C.fit / Math.max(s.x, s.z)) : C.fit / Math.max(s.x, s.z), y0 = feature('lm-ground') && !plate.visible ? 0 : 0.3;
       m.position.set(-c.x, -b.min.y, -c.z); w.scale.setScalar(k); w.position.y = y0 + (C.lift || 0) - (C.gnd || 0) * k;   /* gnd (nashi_ny): основата под земята (потопен площад) */
-      w.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; for (const mt of [].concat(o.material)) if (mt && mt.emissiveMap && !flood.includes(mt)) { mt.emissive.set(0xffffff); mt.emissiveIntensity = 0; mt.userData.floodK = C.floodK || 1.4; flood.push(mt); } });
+      w.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; for (const mt of [].concat(o.material)) if (mt && mt.emissiveMap && !mt.userData.lmNight /* empirenight.js — своята нощ */ && !flood.includes(mt)) { mt.emissive.set(0xffffff); mt.emissiveIntensity = 0; mt.userData.floodK = C.floodK || 1.4; flood.push(mt); } });
       g.add(w); if (g.userData.sign) g.userData.sign.position.y = s.y * k + 4 + (C.lift || 0); if (C.nashLoad) C.nashLoad(w, g, kind); return;   /* nashi_lm3: Луксор (лъчът нощем), Либърти (водата / Форт Ууд) */
     }
     const m = C.grid ? gridOf(src) : src.clone(true), w = new THREE.Group(); w.add(m); if (C.rx) m.rotation.x = C.rx; if (C.ry) m.rotation.y = C.ry;

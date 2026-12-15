@@ -4716,7 +4716,7 @@ function seaCoastOpts(P) {
 }
 function billboardRoads() {
   const P = city.plan;
-  if (P && P.streets && P.streets.length) { const main = P.streets.filter(s => s.cls === 'blvd' || s.cls === 'ring' || (s.w || 0) >= 14).map(s => ({ ...s, main: true })), wide = P.streets.filter(s => !main.some(m => m.id === s.id && m.pts === s.pts) && (s.w || 0) >= 9 && s.cls !== 'blvd' && s.cls !== 'ring'); if (main.length + wide.length) return [...main, ...wide]; }   // булевардите първо, после широките улици
+  if (P && P.streets && P.streets.length) { const main = P.streets.filter(s => !s.bigBridge && (s.cls === 'blvd' || s.cls === 'ring' || (s.w || 0) >= 14)).map(s => ({ ...s, main: true })), wide = P.streets.filter(s => !s.bigBridge && !main.some(m => m.id === s.id && m.pts === s.pts) && (s.w || 0) >= 9 && s.cls !== 'blvd' && s.cls !== 'ring'); if (main.length + wide.length) return [...main, ...wide]; }   // булевардите първо, после широките улици
   const ci = 3 * Math.floor(NBI / 2), cj = 3 * Math.floor(NBJ / 2);
   return [{ pts: [[tx(ci), tx(0)], [tx(ci), tx(NJ - 1)]], w: TILE }, { pts: [[tx(0), tx(cj)], [tx(NI - 1), tx(cj)]], w: TILE }];
 }

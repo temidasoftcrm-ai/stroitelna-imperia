@@ -245,6 +245,7 @@ export function createBikes(deps) {
     const { P } = Pl, all = !!Pl.all, lanes = new Map(), byNode = new Map(), sgn = P.drive === 'L' ? -1 : 1;
     for (const rd of P.roads) {
       if (rd.noCars || rd.oneway || rd.pts.length < 2 || !(LANE_CLS.has(rd.cls) || (all && rd.cls === 'street'))) continue;
+      if (rd.osmBridge && rd.nm === 'Мост') continue;   // 15.12: връзката през Босфора (osmConnect) — колоездачите караха по водата под моста
       for (const dir of [1, -1]) {
         const pts = dir > 0 ? rd.pts : rd.pts.slice().reverse(), off = (rd.w / 2 - 0.45) * sgn, line = [];
         for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; line.push([pts[i][0] - (b[1] - a[1]) / l * off, pts[i][1] + (b[0] - a[0]) / l * off]); }
@@ -313,8 +314,14 @@ export function createBikes(deps) {
     const L = N.lanes.filter(ln => { const [x, z] = at(ln, (ln.s0 + ln.s1) / 2); return Math.hypot(x + N.ox - tgt.x, z + N.oz - tgt.z) < (near ? RR * 0.7 : RR); }); if (!L.length) return null;
     const ln = L[(Math.random() * L.length) | 0], scoot = Math.random() < 0.22;   /* 🚲 nashi_kolela: тротинетките — чак с наш човек за тях (стария cyclist.glb вече го няма) */
     const pk = a => a[(Math.random() * a.length) | 0];
-    return { ln, s: ln.s0 + Math.random() * (ln.s1 - ln.s0), v: scoot ? 5 + Math.random() * 1.5 : 3.8 + Math.random() * 2.2, scoot, cr: Math.random() * 6.28, top: TOPS[(Math.random() * TOPS.length) | 0], fr: FRAMES[(Math.random() * FRAMES.length) | 0], skin: SKIN[(Math.random() * SKIN.length) | 0], tr: null, x: 0, z: 0, h: 0,
-      wa: 0, lean: 0, pants: pk(PANTS), hair: pk(HAIR), shoe: pk(SHOE), helmet: Math.random() < 0.45 ? pk(HELMET) : null, beard: Math.random() < 0.35, shorts: Math.random() < 0.3, sleeve: Math.random() < 0.5, tall: 0.94 + Math.random() * 0.12 };   // bikes-real: облекло и ръст
+    // 15.12 (Амстердам, снимки за сайта): двама еднакви колоездачи един до друг — на успоредните алеи (двупосочната улица / дублираните пътища от OSM)
+    // се раждаха на едно място с еднакви цветове. Сега: място без друг колоездач до 9 м и горнище/панталон, различни от най-близкия
+    let s0 = ln.s0 + Math.random() * (ln.s1 - ln.s0); const clr = s1 => { const [x, z] = at(ln, s1); return riders.every(q => Math.hypot(q.x - x - N.ox, q.z - z - N.oz) > 9); };
+    for (let k = 0; k < 6 && !clr(s0); k++) s0 = ln.s0 + Math.random() * (ln.s1 - ln.s0); if (!clr(s0)) return null;
+    let nb = null, nd = 40; { const [x, z] = at(ln, s0); for (const q of riders) { const dq = Math.hypot(q.x - x - N.ox, q.z - z - N.oz); if (dq < nd) { nd = dq; nb = q; } } }
+    const pkx = (a, no) => { for (let k = 0; k < 8; k++) { const c = pk(a); if (c !== no) return c; } return pk(a); };
+    return { ln, s: s0, v: scoot ? 5 + Math.random() * 1.5 : 3.8 + Math.random() * 2.2, scoot, cr: Math.random() * 6.28, top: pkx(TOPS, nb && nb.top), fr: FRAMES[(Math.random() * FRAMES.length) | 0], skin: SKIN[(Math.random() * SKIN.length) | 0], tr: null, x: 0, z: 0, h: 0,
+      wa: 0, lean: 0, pants: pkx(PANTS, nb && nb.pants), hair: pk(HAIR), shoe: pk(SHOE), helmet: Math.random() < 0.45 ? pk(HELMET) : null, beard: Math.random() < 0.35, shorts: Math.random() < 0.3, sleeve: Math.random() < 0.5, tall: 0.94 + Math.random() * 0.12 };   // bikes-real: облекло и ръст
   }
   function next(N, r) {   // на края на алеята: друга алея от същия възел (не обратно, ако има избор) — дъга през кръстовището
     const n = r.ln.to, opts = (N.byNode.get(n) || []).filter(l => l.rd !== r.ln.rd), back = N.lanes.find(l => l.rd === r.ln.rd && l.dir === -r.ln.dir);
@@ -481,6 +488,8 @@ export function createBikes(deps) {
       if (!CR || !CR.length) return false;
       for (const c of CR) { const dx = c.x - r.x, dz = c.z - r.z, fw = dx * fx + dz * fz; if (fw > 0.5 && fw < 4.5 && Math.abs(dx * fz - dz * fx) < 1.3) return true; } return false; };
     for (let i = riders.length - 1; i >= 0; i--) { const r = riders[i]; let dd = d; if (CR || NOCLIP) { if (blocked(r) && (r.wt = (r.wt || 0) + d) < 5) dd = 0; else if (r.wt >= 7) r.wt = 0; else if (r.wt) r.wt += d; }
+      for (let j = 0; j < i && dd; j++) { const q = riders[j], dx = q.x - r.x, dz = q.z - r.z, fx = Math.sin(r.h), fz = Math.cos(r.h), fw = dx * fx + dz * fz;   // 15.12: рамо до рамо в същата посока (успоредните алеи) —
+        if (Math.abs(fw) < 2.5 && Math.abs(dx * fz - dz * fx) < 2.6 && Math.cos((q.h || 0) - r.h) > 0.7) { dd *= 0.7; break; } }   // по-новият изостава, докато се разделят
       if (!step(net, r, dd) || Math.hypot(r.x - tgt.x, r.z - tgt.z) > RR * 1.25 || i >= want) riders.splice(i, 1); }
     if (riders.length < want) { const r = spawn(net, tgt, riders.length > 0); if (r) { step(net, r, 0); r.h = at(r.ln, r.s)[2]; riders.push(r); } }
     if (REAL && riders[0] && riders[0].scoot) { const i = riders.findIndex(r => !r.scoot); if (i > 0) [riders[0], riders[i]] = [riders[i], riders[0]]; }   // демото (bikeLook) гледа първия — нека е колоездач

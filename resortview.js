@@ -6,6 +6,8 @@ import { canvasTex } from './texdata.js';   // fac-data (T1): статичнит
 import { feature } from './lab/feature.js';
 import { EXTRAS, hotelStylesOf, rentOf, SEASON_M, OFF_SEASON } from './resorts.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';   // 🛟 нашата спасителна кула (meshopt)
+const SPASKULA = new URLSearchParams(location.search).get('nashi_spaskula') !== '0';
 import { makeWater } from './water.js';
 import { createShoreFoam } from './shorefoam.js';   // 🌊 shore-foam: прибойната пяна (вместо мигащата права лента)
 import { BOAT_FILES, isRealBoat, realBoat } from './boatsreal.js';
@@ -253,6 +255,10 @@ export function buildResortView(A, r, st, season, deps) {
     for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 4), mat(0xffffff)); p.position.set(x, 2, z); tower.add(p); }
     const hut = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.6, 2.6), mat(0xff3b3b)); hut.position.y = 4.8; tower.add(hut);
     tower.position.set(20, 0, -30); g.add(tower);
+    // 🛟 15.12 (снимки за сайта): грубата червена кутия на крака → нашата spasitelna_kula (библиотеката dekor/plazh, 3,1 × 4,4 × 5,3 м, цвят по върховете;
+    // стълбата и кръстът — към +Z = към морето, тук −z → завъртане π); ×1,2 — колкото старата (~5,3 м). ?nashi_spaskula=0 — старата кутия
+    if (SPASKULA) new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('assets/nashi/plazh/spasitelna_kula.glb').then(gl => { const k = gl.scene; k.scale.setScalar(1.2); k.rotation.y = Math.PI;
+      k.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); tower.clear(); tower.add(k); }).catch(e => console.warn('spasitelna_kula', e && e.message));
     const pier = new THREE.Mesh(new THREE.BoxGeometry(4, 0.4, 40), mat(0x9a7448)); pier.position.set(-70, 0.4, -65); g.add(pier);
     const boat = boatMesh(0x2b6fff, false); boat.position.set(-64, 0, -78); g.add(boat); anim.boat = boat;
   } else {

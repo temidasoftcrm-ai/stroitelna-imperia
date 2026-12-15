@@ -75,6 +75,14 @@ export function createAirCity(deps) {
     const L = p.userData.landL; L.material.opacity = landOn ? 0.15 + 0.85 * night : 0; const s = 9 + 14 * night; L.scale.set(s, s, 1);
   }
   // ---- хеликоптерът
+  // 15.12 (снимки за сайта): прожекторът беше равномерен полупрозрачен конус с твърд ръб — нощем пресичаше целия кадър (и минаваше през камерата).
+  // Сега: по-ярко при хеликоптера и затихва към земята (свършва на ~85 % от пътя — петното на земята остава), меки ръбове (по ъгъла към погледа)
+  // и изчезва до ~40 м от камерата (никога „през“ нея). uOp — бившата opacity.
+  function beamMat() {
+    return new THREE.ShaderMaterial({ uniforms: { uOp: { value: 0 }, uCol: { value: new THREE.Color(0xfff6d8) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+      vertexShader: 'varying float vT; varying vec3 vN; varying vec3 vV; void main() { vT = abs(position.z); vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform float uOp; uniform vec3 uCol; varying float vT; varying vec3 vN; varying vec3 vV; void main() { float d = length(vV), e = abs(dot(normalize(vN), vV / max(d, 1e-3))); float a = uOp * 1.6 * e * e * (1.0 - smoothstep(0.2, 0.85, vT)) * smoothstep(0.0, 0.06, vT) * smoothstep(15.0, 40.0, d); gl_FragColor = vec4(uCol, a); }' });
+  }
   function heliMake(kind = 'pol') {
     if (heliLoading || H) return; heliLoading = true;
     deps.load(NH_ON ? (kind === 'med' ? NH_MED : NH_POL) : kind === 'med' ? HELI_MED : HELI).then(gl => {
@@ -82,7 +90,7 @@ export function createAirCity(deps) {
       v.traverse(q => { if (q.isMesh) { q.castShadow = true; q.material = q.material.clone(); if (!HELI2 && kind !== 'med' && /cabine/.test(q.name)) { q.material.map = null; q.material.color.setHex(0x24489c); } }   /* кабината — полицейско синьо (моделът е червен) */ if (/rotor_pales|moyeu/.test(q.name)) rot.push([q, 'y']); else if (/rotor_anticouple/.test(q.name)) rot.push([q, 'x']); });
       if (NH_ON) nhFix(v, rot);   // 🚁 nashi_heli: носът −Z, витлата vitlo_1/2 → rot (около локалната X)
       const red = sprite(0xff2a2a, 3.2), blue = sprite(kind === 'med' ? 0xffffff : 0x2a5bff, 3.2);   /* спасителният — червено/бяло */ red.position.set(-1, 0.3, 0); blue.position.set(1, 0.3, 0); v.add(red, blue);
-      const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 7, 1, 20, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 4.2, 1, 20, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2), beamMat());   // 15.12: по-тънък (7 → 4,2 м), меко затихване (beamMat)
       const pool = new THREE.Mesh(new THREE.CircleGeometry(9, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glow(), color: 0xfff1cc, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
       cone.frustumCulled = pool.frustumCulled = false;
       H = { kind, v, rot, red, blue, cone, pool, st: 'off', x: 0, y: 0, z: 0, ang: 0, hdg: 0, out: [1, 0], t: 0 }; heliLoading = false;
@@ -124,7 +132,7 @@ export function createAirCity(deps) {
     H.cone.visible = H.pool.visible = lit;
     if (lit) {
       const from = new THREE.Vector3(H.x, H.y - 1, H.z), to = new THREE.Vector3(gx, 0.3, gz), L = from.distanceTo(to);
-      H.cone.position.copy(from); H.cone.lookAt(to); H.cone.scale.set(1, 1, L); H.cone.material.opacity = 0.16 * night;
+      H.cone.position.copy(from); H.cone.lookAt(to); H.cone.scale.set(1, 1, L); H.cone.material.uniforms.uOp.value = 0.16 * night;
       H.pool.position.set(gx, 0.25, gz); H.pool.material.opacity = 0.75 * night;
     }
   }

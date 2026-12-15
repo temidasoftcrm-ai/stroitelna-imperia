@@ -32,6 +32,9 @@ const RIGS = {
   tovarach23: { rig: ['sf-tovarach-rig'], st: ['sf-tovarach'], clips: ['cikal'] },
   avtovoz24: { rig: [], st: ['sf-avtovoz'], clips: [], meters: true },   // в метри (като sf-semi-*, hwtraffic.js)
 };
+// 15.12: в avtovoz24_lod1 (оттам и _l2) на библиотеката задното ляво колело (kolelo_r1L, x 4,68 вместо 0,8) и дясната рампа (rampa_d, x −4,5)
+// са изнесени встрани от ремаркето — в играта колелото „висеше“ отделно до/под ремаркето. Позициите — от LOD0 (avtovoz24_web.glb); библиотеката е заключена.
+const POSE_FIX = { avtovoz24: { kolelo_r1L: [0.8, -0.64, -10.4], rampa_d: [0, -0.2, -11.88] } };
 export const TN_LEN = {};   // истинската дължина (м) по ключ — за SF_LEN / SITE
 
 // ---- сливането
@@ -122,6 +125,7 @@ export function loadTehnika(load, A) {
       for (const k of R.rig) { A[k] = { scene: w, clips, tn: nm }; tnStat[k] = [st.draws, st.bones]; TN_LEN[k] = w.userData.realL; }
     }).catch(e => console.warn('tehnika', nm, e)));
     if (R.st.length) jobs.push(load(DIR + nm + '_l2.glb').then(g => {
+      for (const [n, v] of Object.entries(POSE_FIX[nm] || {})) { const o = g.scene.getObjectByName(n); if (o) o.position.set(...v); }   // 15.12: изместените възли в lod1/lod2 на библиотеката — на мястото им от LOD0 (_web)
       const st = bake(g.scene, [], {}); lampsReal(g.scene); const w = wrap(g.scene, R.meters ? new THREE.Box3().setFromObject(g.scene).getSize(new THREE.Vector3()).z : null);
       for (const k of R.st) { A[k] = { scene: w, tn: nm }; tnStat[k] = [st.draws, 1]; TN_LEN[k] = w.userData.realL;
         if (SITE[k]) SITE[k].m = R.by === 'h' ? w.userData.realH : w.userData.realL; }   // scale.js siteK: истинските метри на нашия модел

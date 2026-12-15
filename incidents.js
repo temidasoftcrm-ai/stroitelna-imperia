@@ -229,8 +229,13 @@ export function createIncidents(ctx) {
     const cars = [];
     const hoses = [...(fx.hoses || []).map(([p, t]) => [p, W(t)]), ...(fx.hosesW || []).map(([p, t]) => [p, new THREE.Vector3(t[0], t[1], t[2])])].filter(([p]) => p).map(([p, t]) => (K2.hose && K2.hose(p), { p, t, s: K2.stream(ctx.scene) }));   /* 🧯 nashi_hora2: нашите — с маркуча */   // пожарникарите с маркучите
     ((T2 && T2.cars) || T.cars).forEach(([k, back], n) => {
-      const [nm, sc] = vehName(k), home = feature('emerg-home') && ctx.station ? ctx.station(k, at) : null, st = home || pickStart(at); if (!nm || !st || !ctx.has(nm) && nm.startsWith('sf-')) return;   // #11: от участъка/болницата/пожарната, ако ги има
-      const path = pathTo(st.x, st.z, at, back + 7); if (!path) return;
+      const [nm, sc] = vehName(k); let home = feature('emerg-home') && ctx.station ? ctx.station(k, at) : null, st = home || pickStart(at); if (!nm || !st || !ctx.has(nm) && nm.startsWith('sf-')) return;   // #11: от участъка/болницата/пожарната, ако ги има
+      let path = pathTo(st.x, st.z, at, back + 7);
+      // 15.12 (снимки за сайта, bfire: „пожарните не стигат“): пътят по лентите често е 1–1,5 км за 300 м по права (еднопосочни, обратите) — ~110 s път,
+      // а огънят дотогава обхваща цялата сграда. По-дълъг от 600 м → до 6 други начала (pickStart), най-краткият път; от участъка — само ако е под 900 м
+      const plen = q => { let l = 0; for (let i = 1; i < q.length; i++) l += Math.hypot(q[i].x - q[i - 1].x, q[i].z - q[i - 1].z); return l; };
+      if (!path || plen(path) > (home ? 900 : 600)) for (let k2 = 0; k2 < 6; k2++) { const s2 = pickStart(at), p2 = s2 && pathTo(s2.x, s2.z, at, back + 7); if (p2 && (!path || plen(p2) < plen(path))) { path = p2; st = s2; home = null; } if (path && plen(path) <= 600) break; }
+      if (!path) return;
       const o = ctx.model(nm, sc); o.userData.beaconsOn = 1; o.userData.noSiren = 1;   // сирените ги пуска update() — според разстоянието до камерата
       o.position.set(st.x, 0, st.z); ctx.scene.add(o);
       cars.push({ home, o, x: st.x, z: st.z, yaw: 0, path, pi: 0, stage: 'go', delay: n * rnd(1.5, 4), kind: sirenKind(o) || { Firetruck: 'fire', Ambulance: 'ambulance' }[k] || (k === 'Truck' ? null : 'police') });
@@ -319,7 +324,7 @@ export function createIncidents(ctx) {
   // етапът: огънят расте, докато пожарната пътува (прозорец → съседните → нагоре → покривът), и намалява при гасенето (fireOn); пожарната със стълбата
   // паркира извън петното, вдига стълбата към най-високия пламък и пуска струя; маркучите на пожарникарите — към горящите прозорци
   function fire2Step(fireOn) {
-    const F = inc.f2, k = inc.leave ? 0 : inc.lost ? Math.max(fireOn, 0.7) : fireOn, grow = Math.min(1, 0.15 + inc.t / 30), night = ctx.night ? ctx.night() : 0, fight = inc.hold !== undefined && !inc.leave;
+    const F = inc.f2, k = inc.leave ? 0 : inc.lost ? Math.max(fireOn, 0.7) : fireOn, grow = Math.min(1, 0.15 + inc.t / 75) /* 15.12: беше /30 — за 30 s огънят беше във всички прозорци (еднакви „капки“), докато пожарната е още на път (~40 s) */, night = ctx.night ? ctx.night() : 0, fight = inc.hold !== undefined && !inc.leave;
     const stage = inc.leave ? 0 : grow * (0.25 + 0.75 * k);
     F.fx.update({ stage, inten: k, night, cam: ctx.cam ? ctx.cam() : null, steam: fight ? (1 - fireOn) * 0.8 : 0 });
     if (F.ch) F.ch.set(Math.min(0.85, inc.t / 70 + (1 - fireOn) * 0.25), k * stage * (0.15 + 0.5 * night));
