@@ -34,7 +34,7 @@ export function createSkySun(scene) {
       void main() {
         vec3 d = normalize(vD); float el = d.y;
         vec2 hs = normalize(sunDir.xz + 1e-4), hd = normalize(d.xz + 1e-4); float toward = dot(hs, hd) * 0.5 + 0.5;   // 1 — към слънцето по хоризонта
-        vec3 hor = mix(hFar, hNear, pow(toward, 1.6));
+        vec3 hor = mix(hFar, hNear, pow(max(toward, 0.0), 1.6));   /* 15.12: точно срещу слънцето toward става −0.0000x → pow(<0) = NaN → черна пунктирна вертикала в небето (Амстердам) */
         vec3 c = mix(hor, zen, pow(smoothstep(0.0, 0.42, el), 0.8));   // нагоре — към зенита
         float cs = dot(d, normalize(sunDir));
         c += halo * glow * (0.55 * pow(max(cs, 0.0), 12.0) + 0.25 * pow(max(cs, 0.0), 3.0)) * (1.0 - smoothstep(0.1, 0.7, el));   // мекият ореол — силен ниско
@@ -87,7 +87,7 @@ export function createSkySun(scene) {
     if (hv || fl) { SL.setHex(0x3c4452).multiplyScalar(0.35 + 0.65 * (1 - nightK)); for (const u of [U.zen, U.hNear, U.hFar, U.halo]) { u.value.lerp(SL, hv * 0.85); u.value.lerp(FL, fl * 0.55); } }   // буря — тъмен шисто-сив купол; мълнията го осветява за миг
     // мъглата (тя е „небето“ при наклонена камера): по залез/изгрев — топла, когато гледаш към слънцето, синьо-лилава срещу него
     if (scene.fog) { const cd = camera.getWorldDirection(fv), l1 = Math.hypot(cd.x, cd.z) || 1, l2 = Math.hypot(dir.x, dir.z) || 1, tw = ((cd.x * dir.x + cd.z * dir.z) / (l1 * l2)) * 0.5 + 0.5;
-      fc.copy(U.hFar.value).lerp(U.hNear.value, Math.pow(tw, 1.6)); scene.fog.color.lerp(fc, Math.min(1, k2 * 0.9 + nightK * 0.2)); if (hv || fl) scene.fog.color.lerp(SL, hv * 0.7).lerp(FL, fl * 0.4); U.fogC.value.copy(scene.fog.color); }
+      fc.copy(U.hFar.value).lerp(U.hNear.value, Math.pow(Math.max(0, tw), 1.6)); scene.fog.color.lerp(fc, Math.min(1, k2 * 0.9 + nightK * 0.2)); if (hv || fl) scene.fog.color.lerp(SL, hv * 0.7).lerp(FL, fl * 0.4); U.fogC.value.copy(scene.fog.color); }
     else U.fogC.value.copy(U.hFar.value);
     const vis = (1 - smooth(0.25, 0.5, cloud)) * smooth(-3, 0.5, e);   // дискът — само над хоризонта; облачно/дъжд — скрит
     U.disc.value = vis; U.glow.value = (0.5 + 0.9 * (1 - smooth(8, 35, e))) * (1 - smooth(0.2, 0.6, cloud) * 0.9) * smooth(-7, 0, e);

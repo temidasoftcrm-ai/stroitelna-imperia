@@ -27,6 +27,14 @@ export function canalsView(P, night = () => 0) {
   const win = new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xffc878, emissiveIntensity: 0 });
   win.onBeforeRender = () => { win.emissiveIntensity = 1.4 * night(); };
   const boats = [];
+  // 🛶 ams-strip (15.12): пътищата пресичат каналите на нивото на асфалта (мостовете са пътищата), а кейовата стена и каменният ръб са на 0.42 м —
+  // там, където път или кръстовище покрива ръба, стената и ръбът се прекъсват (иначе тънка светла „бетонна“ ивица по диагонал през улиците)
+  const SG = new Map(), CS = 16, key = (i, j) => i * 100003 + j;
+  for (const rd of P.roads || []) { const hw = (rd.w || 8) / 2 + (rd.walk || 2) + 0.8; for (let k = 1; k < (rd.pts || []).length; k++) { const a = rd.pts[k - 1], b = rd.pts[k], sg = [a[0], a[1], b[0], b[1], hw];
+    for (let i = Math.floor((Math.min(a[0], b[0]) - hw) / CS); i <= Math.floor((Math.max(a[0], b[0]) + hw) / CS); i++) for (let j = Math.floor((Math.min(a[1], b[1]) - hw) / CS); j <= Math.floor((Math.max(a[1], b[1]) + hw) / CS); j++) (SG.get(key(i, j)) || SG.set(key(i, j), []).get(key(i, j))).push(sg); } }
+  const covered = (x, z) => { for (const [ax, az, bx, bz, hw] of SG.get(key(Math.floor(x / CS), Math.floor(z / CS))) || []) { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); if (Math.hypot(x - ax - dx * t, z - az - dz * t) < hw) return true; } return false; };
+  const openRuns = (edge, lip) => { const ok = edge.map((p, i) => !covered(p[0], p[1]) && !covered(lip[i][0], lip[i][1])), out = []; let s = -1;
+    ok.forEach((v, i) => { if (v && s < 0) s = i; if ((!v || i === ok.length - 1) && s >= 0) { const e = v ? i : i - 1; if (e > s) out.push([s, e]); s = -1; } }); return out; };
   CN.rings.forEach((rc, ri) => {
     // частите на полукръга над сушата (откъм залива дъгата излиза в морето — там свършва)
     const full = arc(CN.c, rc, 0, Math.PI, 3), runs = []; let cur = [];
@@ -36,8 +44,11 @@ export function canalsView(P, night = () => 0) {
       const N = Math.max(2, Math.ceil((a1 - a0) * rc / 4)), inn = arc(CN.c, rc - CN.hw, a0, a1, 4, N), out = arc(CN.c, rc + CN.hw, a0, a1, 4, N);   // еднакъв брой точки — лентите свързват точка с точка
       const w = new THREE.Mesh(ribbon(inn, out, WY), WATER); w.receiveShadow = true; G.add(w);
       for (const [edge, sgn] of [[inn, 1], [out, -1]]) {   // кейовите стени (лицето — към водата) и каменен ръб отгоре
-        const m = new THREE.Mesh(wall(sgn > 0 ? edge : edge.slice().reverse(), WY - 0.05, TOP), BRICK); m.castShadow = m.receiveShadow = true; G.add(m);
-        const lip = arc(CN.c, rc + (sgn > 0 ? -CN.hw - 0.6 : CN.hw + 0.6), a0, a1, 4, N); G.add(new THREE.Mesh(ribbon(edge, lip, TOP), STONE));
+        const lip = arc(CN.c, rc + (sgn > 0 ? -CN.hw - 0.6 : CN.hw + 0.6), a0, a1, 4, N);
+        for (const [i0, i1] of openRuns(edge, lip)) {   // ams-strip: без стената и ръба под пътищата (иначе прорязват асфалта като светла ивица)
+          const e = edge.slice(i0, i1 + 1), l = lip.slice(i0, i1 + 1);
+          const m = new THREE.Mesh(wall(sgn > 0 ? e : e.slice().reverse(), WY - 0.05, TOP), BRICK); m.castShadow = m.receiveShadow = true; G.add(m);
+          G.add(new THREE.Mesh(ribbon(e, l, TOP), STONE)); }
       }
       // дървени колове за привързване по външния кей
       const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.12, 0.9, 6), new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 1 }), Math.ceil((a1 - a0) * rc / 9) + 1), M = new THREE.Matrix4();
