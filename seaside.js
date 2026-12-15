@@ -14,6 +14,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';   // crane-swan
 import { MN_ON, MN_CRANE, mnCranePrep, mnCraneRig, mnCraneTick } from './morenashi.js';   // 🌊 nashi_more: кранът „лебед“ v2
 
 import { EXTRA_COASTAL } from './countries.js';
+import { createShoreFoam } from './shorefoam.js';   // 🌊 shore-foam: прибойната пяна по брега (и по кривата на плана v2)
+const SF = feature('shore-foam');
 export const SEASIDE = ['varna', 'burgas', 'constanta', 'istanbul', 'thessaloniki', 'athens', 'barcelona', 'amsterdam', 'rotterdam', 'newyork', 'losangeles', 'rio', 'buenosaires', 'capetown', 'dubai', 'mumbai', 'singapore', 'hongkong', 'shanghai', 'tokyo', 'sydney'];
 SEASIDE.push(...EXTRA_COASTAL);
 // sea2: следата зад лодките — V от пяна, избледнява назад (една текстура за всички)
@@ -82,7 +84,7 @@ export function addSeaside(group, deps, opts) {
   }
   if (CO) sand.visible = walk.visible = false;   // sea-coast: пясъкът и алеята — тези на плана, по брега
   const foam = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 1.6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })); foam.rotation.x = -Math.PI / 2; foam.position.set((x0 + x1) / 2, 0.08, seaZ); g.add(foam);
-  if (CO) foam.visible = false;
+  if (CO || SF) foam.visible = false;   // shore-foam: старата права лента — вместо нея пяната по брега (по-долу, след пристанището)
   // жп насип през морето
   if (rx2 > rx1) { const e = box(rx2 - rx1, 1.2, seaD, mat(0x8f8a80, 1), (rx1 + rx2) / 2, -0.5, seaZ - seaD / 2, g); e.castShadow = false; }
   // палми по алеята
@@ -115,6 +117,9 @@ export function addSeaside(group, deps, opts) {
   const pg = CO ? new THREE.Group() : g;
   if (CO) { const th = -Math.atan((CO(px + 20) - CO(px - 20)) / 40), c = Math.cos(th), sn = Math.sin(th); pg.rotation.y = th; pg.position.set(px - (px * c + pSeaZ * sn), 0, pSeaZ - (-px * sn + pSeaZ * c)); g.add(pg); }
   box(110, 1.4, 70, mat(0xb8b4aa, 0.9), px, 0.5, pSeaZ - 34, pg);
+  // 🌊 shore-foam: пяната по целия бряг (кривата на плана или правата линия), без пред кея; при насипа на жп линията — също прекъсната
+  const shore = SF ? createShoreFoam({ coast: CO, z0: seaZ, x0: CO && opts.coastX ? opts.coastX[0] : x0, x1: CO && opts.coastX ? opts.coastX[1] : x1, y: 0.14, avoid: [[px - 75, px + 75], ...(rx2 > rx1 ? [[rx1 - 4, rx2 + 4]] : [])] }) : null;
+  if (shore) g.add(shore.mesh);
   const cranes = [], PL = createPortLights();
   // нощно осветление на кея: прожектори по брега и по ръба на кея
   for (const [mx, mz] of [[-50, -2], [0, -2], [50, -2], [-50, -64], [0, -64], [50, -64]]) PL.mast(pg, px + mx, pSeaZ + mz, { h: 20, r: 26 });
@@ -291,7 +296,7 @@ export function addSeaside(group, deps, opts) {
       for (let i = 0; i < a.count; i++) a.array[i * 3 + 1] = (Math.sin(b[i * 3] * 0.04 + t * 1.2) * 0.04 + Math.cos(b[i * 3 + 2] * 0.05 + t) * 0.03 + lift) * kk;
       a.needsUpdate = true;
     }
-    foam.material.opacity = 0.35 + Math.sin(t * 1.5) * 0.2;
+    foam.material.opacity = 0.35 + Math.sin(t * 1.5) * 0.2; if (shore) shore.update(t, night);
     for (const s of ships) { s.o.position.y = Math.sin(t * 0.8 + s.ph) * 0.25; s.o.rotation.z = Math.sin(t * 0.6 + s.ph) * 0.02; }
     for (const q of boats) { q.o.position.x = q.x0 + Math.sin(t * 0.04 * q.sp + q.ph) * 80; q.o.rotation.y = Math.cos(t * 0.04 * q.sp + q.ph) > 0 ? Math.PI / 2 : -Math.PI / 2; q.o.position.y = Math.sin(t * 1.3 + q.ph) * 0.2; }
     if (SEA2) {   // sea2: люлеене по вълните (и надлъжно) + пенлива следа зад движещите се лодки

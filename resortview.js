@@ -7,6 +7,7 @@ import { feature } from './lab/feature.js';
 import { EXTRAS, hotelStylesOf, rentOf, SEASON_M, OFF_SEASON } from './resorts.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeWater } from './water.js';
+import { createShoreFoam } from './shorefoam.js';   // 🌊 shore-foam: прибойната пяна (вместо мигащата права лента)
 import { BOAT_FILES, isRealBoat, realBoat } from './boatsreal.js';
 import { nkInfo } from './korabinashi.js';   // 🌊 nashi_more: газенето на нашите яхти v2 (водолинията y = 0)
 import { loadLift, liftPart } from './liftmodel.js';
@@ -17,7 +18,7 @@ import { createBeachPeople } from './beachpeople.js';
 import { k2Ours } from './kam2nashi.js';   // ⛵ nashi_kam2 (ТОП 14.12, по подразбиране; ?nashi_kam2=0 — старата): гребната лодка lodka_grebna26 — в истински метри (мащаб 1,0, не 1,4)
 import { P3B_KURORT } from './p3bnashi.js';   // 🏖️ nashi_p3b (ТОП 14.12, по подразбиране; ?nashi_p3b=0): Дубровник и фарът на Гребени — нашите (kurort_star_grad, kurort_far)   // 🏖️ resort-beach2: курортният плаж (хората, шезлонгите, чадърите, плувците — beachpeople.js)
 
-const RB2 = feature('resort-beach2');
+const RB2 = feature('resort-beach2'), SF = feature('shore-foam');
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...o });
 const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647);
 
@@ -201,6 +202,7 @@ export function buildResortView(A, r, st, season, deps) {
     anim.waves = { geo: seaGeo, base: Float32Array.from(seaGeo.attributes.position.array) };
     const foam = new THREE.Mesh(new THREE.PlaneGeometry(3400, 3), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }));
     foam.rotation.x = -Math.PI / 2; foam.position.set(0, 0.02, -49); g.add(foam); anim.foam = foam;
+    if (SF) { foam.visible = false; anim.shore = createShoreFoam({ coast: null, z0: -48, x0: -700, x1: 700, y: 0.09 }); g.add(anim.shore.mesh); }   // shore-foam: брегът е z −48 (ръбът на морето), мокрият пясък −50…−42
     const wet = new THREE.Mesh(new THREE.PlaneGeometry(3400, 8), mat(0xc9b27a));
     wet.rotation.x = -Math.PI / 2; wet.position.set(0, 0.01, -46); g.add(wet);
     // дървена пътека през плажа и плажен бар
@@ -524,6 +526,7 @@ export function buildResortView(A, r, st, season, deps) {
     for (let k = 0; k < n; k++) {
       const kind0 = summer ? (k % 4 === 0 ? 'swim' : 'walk') : spa ? 'walk' : (k % 3 ? 'ski' : 'walk');
       if (realPeople && kind0 === 'walk') continue;
+      if (kind0 === 'swim' && anim.beach) continue;   // 🏊 плувците — нашите (beachpeople: plazh_pluva_m_30); старите цилиндри с топка не (потребителят 15.12: „какви човечета има във водата“)
       const p = kind0 === 'ski' ? skierMesh(shirt[k % shirt.length], shirt[(k + 3) % shirt.length], k) : new THREE.Group();
       if (kind0 === 'ski') { p.scale.setScalar(1.3); g.add(p); const t = { p, k, kind: 'ski', sp: 0.4 + rand() * 0.8, ph: rand() * 6.28, u: rand(), lane: (rand() - 0.5) * 18 }; anim.tourists = anim.tourists || []; anim.tourists.push(t); continue; }
       const body = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.3, 1.1, 8), mat(shirt[k % shirt.length])); body.position.y = 0.9; p.add(body);
@@ -549,6 +552,7 @@ export function buildResortView(A, r, st, season, deps) {
   function update(t, prog = 1, night = 0) {
     for (const mt of lmN) mt.emissiveIntensity = night;   // 🏖️ nashi_p3b: изгледът на курорта засега е винаги ден (game.js не подава night) — готово за нощ
     if (anim.water) anim.water.update(t);
+    if (anim.shore) anim.shore.update(t, night);
     if (anim.beach) { anim.beach.update(anim.bt == null ? 0 : Math.min(0.1, Math.max(0, t - anim.bt))); anim.bt = t; }   // resort-beach2: dt от абсолютното t
     if (anim.waves) {
       const a = anim.waves.geo.attributes.position, b = anim.waves.base;

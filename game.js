@@ -4712,7 +4712,7 @@ function bbPlaceOpts() {
 function seaCoastOpts(P) {
   const p2 = P && P.p2, off = (P && P.offset) || [0, 0]; if (!feature('sea-coast') || !p2 || typeof p2.coastZ !== 'function') return {};
   const pl = (p2.lots || []).find(L => L.big === 'port'), lot = pl ? { x: pl.x + off[0], z: pl.z + off[1], w: pl.w, d: pl.d, rot: pl.rot || 0 } : null;
-  return { coast: x => p2.coastZ(x - off[0]) + off[1], port: lot ? { x: lot.x, lot } : null };
+  return { coast: x => p2.coastZ(x - off[0]) + off[1], port: lot ? { x: lot.x, lot } : null, ...(p2.R ? { coastX: [off[0] - p2.R * 1.92, off[0] + p2.R * 1.92] } : {}) };   // coastX — докъдето планът рисува водата по брега (±1,2·1,6·R; shore-foam)
 }
 function billboardRoads() {
   const P = city.plan;
