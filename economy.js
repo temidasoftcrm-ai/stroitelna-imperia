@@ -3,6 +3,7 @@
 // Всички суми са в евро.
 import { feature } from './lab/feature.js';
 const MFAIR = feature('market-fair');
+import { payoutOf } from './ledger.js';
 import { t as tr } from './i18n.js';   // 🌐 lang-en (f9): текстовете, които се сменят от кода (бутоните и реда под плъзгачите на депозита)   // fix-econ (f9)
 
 // Видове техника/хора, които фирмата може да купи
@@ -34,11 +35,12 @@ export const SELL_FACTOR = 0.5;            // техниката се прода
 export const BANKRUPT_AT = -30000;
 
 // ориентировъчни цени на поръчките (game.js може да ги ползва чрез quoteReward)
+// SI-24: само цената — срокът, нужната репутация и наградата за звезди са в BTYPES (game.js); тук имаше втори, неизползван срок (къща 6 срещу действащите 11 дни)
 export const PROJECT_PRICES = {
-  house:  { base: 28000,  days: 6,  rep: 0.3 },
-  shop:   { base: 75000,  days: 10, rep: 0.5 },
-  office: { base: 150000, days: 16, rep: 0.8 },
-  tower:  { base: 320000, days: 26, rep: 1.2 },
+  house:  { base: 28000 },
+  shop:   { base: 75000 },
+  office: { base: 150000 },
+  tower:  { base: 320000 },
 };
 // цена на поръчка: ±15% случайно, +4% за всяка звезда репутация, закръглено до 500 €
 export function quoteReward(kind, rep = 0, rnd = Math.random) {
@@ -446,13 +448,9 @@ export class Economy {
 
   // плащане при завършен обект: бонус за предсрочно, глоба за закъснение
   completionPayout(project, day) {
-    const late = day - project.deadlineDay;
-    let amount = project.reward, repDelta, note;
-    if (late > 0) { amount = Math.round(project.reward * Math.max(0.6, 1 - 0.05 * late)); repDelta = late <= 1 ? 0 : -Math.round(Math.min(0.15, 0.02 * (late - 1) + (project.reward >= 150000 ? 0.03 : 0.01)) * 100) / 100; note = `закъснение ${late} ${late === 1 ? 'ден' : 'дни'}`; }   // по-меко (потребителят 22.10): 1 ден гратис за звездите, −5% на ден (до −40%), звездите −0,03…−0,15
-    else if (late <= -2) { amount = Math.round(project.reward * 1.1); repDelta = project.repGain * 1.5; note = 'предсрочно (+10%)'; }
-    else { repDelta = project.repGain; note = 'навреме'; }
-    this.earn(amount, 'обект', `${project.title} — ${note}`);
-    return { amount, repDelta, note };
+    const r = payoutOf(project, day);   // SI-25: сметката е в ledger.js
+    this.earn(r.amount, 'обект', `${project.title} — ${r.note}`);
+    return r;
   }
 
   // последните n дни; днешният (още незавършен) е последен и е с partial: true
@@ -996,8 +994,10 @@ export function renderFinance(el, econ, rep = 0, rerender = () => {}, unitTypes 
     ${econ.hooks.bustHtml ? econ.hooks.bustHtml() : s.money < 0 ? `<div class="meta late">На минус: 1% лихва на ден.</div>` : ''}`;
   if (unitTypes) {
     const upkeep = unitTypes.reduce((a, t) => a + (UNIT_TYPES[t] ? UNIT_TYPES[t].upkeep : 0), 0);
-    html += `<div class="fin-kv">Заплати и поддръжка на ден <b>${fmt(upkeep)}</b></div>
-    <div class="fin-kv">Нетна стойност на фирмата <b>${fmt(econ.netWorth(unitTypes))}</b></div>`;
+    let dc = null; try { dc = econ.hooks.dayCosts ? econ.hooks.dayCosts() : null; } catch (e) { }   // SI-13: разбивка от същите начисления като края на деня
+    html += dc ? `<details class="fin-det"><summary class="fin-kv" style="cursor:pointer">Разходи на ден ▾ <b>${fmt(dc.net)}</b></summary>${dc.L.map(([n, v]) => `<div class="fin-kv" style="opacity:.85;padding-left:10px">${n} <b>${fmt(v)}</b></div>`).join('')}${dc.support ? `<div class="fin-kv" style="opacity:.85;padding-left:10px">🌱 Стартова подкрепа (до ден 30) <b style="color:var(--ok)">${fmt(dc.support)}</b></div>` : ''}<div class="fin-kv" style="opacity:.7;padding-left:10px">⛽ Гориво вчера (по пробега, отделно) <b>${fmt(dc.fuel)}</b></div></details>`
+      : `<div class="fin-kv">Заплати и поддръжка на ден <b>${fmt(upkeep)}</b></div>`;
+    html += `<div class="fin-kv">Нетна стойност на фирмата <b>${fmt(econ.netWorth(unitTypes))}</b></div>`;
   }
   html += `</div>`;
 

@@ -104,6 +104,7 @@ const CHAPTERS = [
 // главите за късната игра (questsx.js); Европа се отваря с ниво 8, без да чака Балканите
 CHAPTERS.push(...EXTRA_CHAPTERS, AFRICA_CHAPTER, NA_CHAPTER, SA_CHAPTER, AS_CHAPTER, OC_CHAPTER);
 { const eu = CHAPTERS.find(c => c.id === 'c8'); if (eu && !eu.openIf) { eu.openIf = c => c.devBest() >= 8; eu.lockTxt = eu.lockTxt || 'Отключва се на ниво 8 на развитие.'; } }
+{ const ids = CHAPTERS.map(c => c.id), dup = ids.filter((x, i) => ids.indexOf(x) !== i); if (dup.length) console.warn('quests: повтарящи се id на глави', dup); }   // SI-21
 export const QUEST_COUNT = CHAPTERS.reduce((a, c) => a + c.quests.length, 0);
 const UNLOCK_SHARE = 0.7;   // следващата глава се отваря, когато вземеш наградите за 70% от текущата
 

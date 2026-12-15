@@ -23,7 +23,7 @@ const subsN = c => BOARD_SUBS.filter(k => (c.S().group || {})[k]).length;
 const dirN = c => BOARD_SUBS.filter(k => (hold(c).dir || {})[k]).length;
 const lvN = (c, lv) => Object.values(hold(c).lv || {}).filter(n => n >= lv).length;
 const doneN = (c, onTime = false) => (hold(c).commits || []).filter(x => x.st === 'done' && (!onTime || !x.late)).length;
-export const BOARD_CHAPTER = { id: 'c13', nm: 'Бордът на директорите', ico: '🏛️', openIf: c => c.devBest() >= 15, lockTxt: 'Отключва се на ниво 15 — ерата на холдинга.', quests: [
+export const BOARD_CHAPTER = { id: 'c_board',   /* SI-21: беше 'c13' като Африка; записите пазят главите по индекс (open_N), не по id */ nm: 'Бордът на директорите', ico: '🏛️', openIf: c => c.devBest() >= 15, lockTxt: 'Отключва се на ниво 15 — ерата на холдинга.', quests: [
   { id: 'b_board', ico: '🏛️', nm: 'Бордът на директорите', ds: 'Основи всички 8 дъщерни дружества: Констръкшън, Толроуд, Рейл, Оушън Експрес, Флайеър, Хотелс, Петролиум и Банк.', goal: c => [subsN(c), 8], money: M(50000000) },
   { id: 'b_dir1', ico: '👔', nm: 'Първият директор', ds: 'Назначи директор на дъщерно дружество.', goal: c => [dirN(c), 1], money: M(20000000) },
   { id: 'b_vote', ico: '🗳️', nm: 'Бордът гласува', ds: 'Проведи гласуване на борда за предложение, срещу което банката възразява.', goal: c => [(hold(c).votes || []).length, 1], money: M(20000000) },

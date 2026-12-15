@@ -12,8 +12,9 @@ export function winChance(o, m, rep = 0) {
   return Math.max(0.03, Math.min(0.98, p));
 }
 // решава офертата: { win, price, rivalNm }
-export const bidPrice = (o, m) => Math.round(o.reward * m / 500) * 500;   // SI-11: една сума за офертата, аванса и договора
-export const bidAdvance = (o, m) => Math.round(bidPrice(o, m) * 0.3 / 100) * 100;
+import { offerPrice, advanceOf } from './ledger.js';
+export const bidPrice = (o, m) => offerPrice(o.reward, m);   // SI-11: една сума за офертата, аванса и договора (ledger.js)
+export const bidAdvance = (o, m) => advanceOf(bidPrice(o, m));
 export function resolveBid(o, m, rep = 0) {
   const price = bidPrice(o, m);
   return { win: Math.random() < winChance(o, m, rep), price, rivalNm: o.rival ? o.rival.nm : 'конкурентна фирма' };
@@ -26,6 +27,6 @@ export function bidHtml(o, selected, rep, fmt, sure = false) {   // sure — �
       · шанс <b style="color:${ch > 0.6 ? 'var(--ok)' : ch > 0.35 ? 'var(--acc)' : 'var(--bad)'}">${Math.round(ch * 100)}%</b>${sure ? ' — първата поръчка е сигурна' : ''}
       ${o.rival ? ` · ${o.rival.nm} предлага ~${fmt(o.rival.bid)} €` : ''}</div>
     ${globalThis.__adv30 ? `<div class="meta" style="margin:0 0 4px">💶 Аванс 30% при приемане: <b style="color:var(--ok)">${fmt(bidAdvance(o, m))} €</b> · остават 70% при завършване</div>` : ''}
-    <div style="display:flex;gap:4px;flex-wrap:wrap">${BID_STEPS.map(s => `<button class="btn2" data-bid="${o.id}:${s}" style="padding:4px 7px;font-size:12px;${s === m ? 'background:var(--acc);color:#1a1200;border-color:var(--acc)' : ''}">${s < 1 ? '−' : s > 1 ? '+' : ''}${Math.round(Math.abs(s - 1) * 100)}%</button>`).join('')}</div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap">${BID_STEPS.map(s => `<button class="btn2" data-bid="${o.id}:${s}" style="padding:6px 9px;font-size:13px;${s === m ? 'background:var(--acc);color:#1a1200;border-color:var(--acc)' : ''}">${s < 1 ? '−' : s > 1 ? '+' : ''}${Math.round(Math.abs(s - 1) * 100)}%</button>`).join('')}</div>
   </div>`;
 }

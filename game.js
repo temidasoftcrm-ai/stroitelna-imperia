@@ -90,6 +90,7 @@ import { createEvents } from './events.js';
 import { createWeather, rollWeather, wx2Kind, wx2SnowFrac } from './weather.js';
 import { createStorm } from './storm.js';   // ⚡ storm-bolts (f6): мълниите и гръмотевиците при буря
 import { bidHtml, resolveBid, bidPrice } from './bidding.js';
+import { payoutOf, advanceOf, landSellBlock, landBuildOk } from './ledger.js';   // SI-25: чистите сметки
 import { addSiteLights, setSiteLightsNight } from './sitelights.js';
 import { createHwTraffic } from './hwtraffic.js';
 import { createTraffic, gridNetwork, planNetwork } from './traffic.js';
@@ -4728,7 +4729,7 @@ function setupWorld() {
   city.ready = true;
   S.hqCity = S.hqCity || S.cityId; S.cities = S.cities || {};
   if (!S.tut && (S.done || 0) > 3) S.tut = { step: 99, off: true };   // опитен играч — без урок
-  econ = new ECON.Economy(S.econ, { toast, bustHtml: () => bust.statusHtml(), cityName: id => cityById(id)?.nm, isCapital: id => id === 'sofia' || CAPITALS.has(id), changed: () => { save(); renderPanel(); }, takeover: id => takeoverChoice(id), stockVisible: c => !c.cc || ownedCities().some(id => cityById(id)?.cc === c.cc), liquidated: (c, total, pr) => { showEventPop('sold', `💰 Разпродажба: ${c.nm}`, `+${fmt(total)} € · ${pr >= 0 ? 'печалба' : 'загуба'} ${fmt(Math.abs(pr))} € спрямо цената`); quests.emit('liquidate'); }, incomeMul: id => wonIncomeMul(id, x => moneyDone(x)), stocksOpen: () => dev.stocksOpen() });
+  econ = new ECON.Economy(S.econ, { toast, bustHtml: () => bust.statusHtml(), cityName: id => cityById(id)?.nm, isCapital: id => id === 'sofia' || CAPITALS.has(id), changed: () => { save(); renderPanel(); }, takeover: id => takeoverChoice(id), stockVisible: c => !c.cc || ownedCities().some(id => cityById(id)?.cc === c.cc), liquidated: (c, total, pr) => { showEventPop('sold', `💰 Разпродажба: ${c.nm}`, `+${fmt(total)} € · ${pr >= 0 ? 'печалба' : 'загуба'} ${fmt(Math.abs(pr))} € спрямо цената`); quests.emit('liquidate'); }, incomeMul: id => wonIncomeMul(id, x => moneyDone(x)), stocksOpen: () => dev.stocksOpen(), dayCosts: () => dayCosts() });
   if (econ.setCity) econ.setCity(S.cityId);   // оборотът от обекти се води по градове
   buildCity(S.cityId);
   thamesRelocate();   // 🌊 нищо не остава на парцелите в реката
@@ -4892,7 +4893,7 @@ function acceptOffer(id) {
   }
   city.lots[o.lot].busy = 'project';
   projects.push(p);
-  if (advOn() && p.reward > 0) { p.adv = Math.round(p.reward * ADV / 100) * 100; econ.earn(p.adv, 'обект', `Аванс 30% — ${p.title}`); }   // 💶 аванс
+  if (advOn() && p.reward > 0) { p.adv = advanceOf(p.reward); econ.earn(p.adv, 'обект', `Аванс 30% — ${p.title}`); }   // 💶 аванс
   { const m = Math.floor(S.day / 30); S.accM = S.accM && S.accM.m === m ? { m, n: S.accM.n + 1, sum: S.accM.sum + (p.reward || 0) } : { m, n: 1, sum: p.reward || 0 }; }   // за обобщението на директора в страничния панел
   makeSite(p);
   dispatch();
@@ -5173,7 +5174,7 @@ function completeProject(p) {
     return;
   }
   // сумата се изчислява по правилата на economy.js, но се плаща едва при клик върху пачките на покрива
-  const res = new ECON.Economy(ECON.newEconState(), { detached: true }).completionPayout(p, S.day);   // SI-06: detached — не нулира ценовите събития
+  const res = payoutOf(p, S.day);   // SI-06/25: чистата сметка от ledger.js — без временен Economy (той нулираше ценовите събития)
   if (res.repDelta < 0 && S.rep < 4) { res.repDelta = 0; res.note += ' (под 4 ★ — без загуба на звезди)'; }   // потребителят 22.10: закъсненията вадят звезди чак от 4 ★ нагоре, иначе няма как да се стигне до големите поръчки
   S.rep = Math.max(0, Math.min(5, S.rep + res.repDelta * (res.repDelta > 0 && hasStaff('architect') ? 1.25 : 1)));
   finishSite(p);
@@ -5415,7 +5416,7 @@ function endOfDay() {
   contTick();
   garArrive();
   dayWeatherAndEvents();
-  econ.spend(officeLv().upkeep + garageLv().upkeep + whLv().upkeep + [S.staff, ...Object.values(S.cities || {}).map(c => c.staff)].reduce((a, st) => a + Object.keys(st || {}).reduce((b, k) => b + STAFF[k].upkeep, 0), 0), 'заплати', `Ден ${S.day}: офис, гараж и склад`);
+  econ.spend(officeLv().upkeep + garageLv().upkeep + whLv().upkeep + staffUpkeep(), 'заплати', `Ден ${S.day}: офис, гараж и склад`);
   const owned = ownedCities(), awayCities = owned.filter(c => c !== S.cityId);
   const nb = (S.branches || []).length, away = awayCities.length;
   if (away) {   // градовете, в които не си в момента, работят сами и носят печалба според репутацията
@@ -9325,6 +9326,15 @@ function refreshTender3D() {
 }
 // летище без нито една авиолиния плаща 25% от поддръжката (празните летища не източват парите)
 const airUsed = id => (S.airRoutes || []).some(r => r.a === id || r.b === id);
+const staffUpkeep = () => [S.staff, ...Object.values(S.cities || {}).map(c => c.staff)].reduce((a, st) => a + Object.keys(st || {}).reduce((b, k) => b + (STAFF[k]?.upkeep || 0), 0), 0);
+// SI-13: дневните разходи по пера — същите начисления като в края на деня (dayTick); горивото зависи от пробега и се показва за вчера
+function dayCosts() {
+  const fleet = units.reduce((a, u) => a + (ECON.UNIT_TYPES[u.type]?.upkeep || 0), 0), br = (S.branches || []).length * ECON.BRANCH_UPKEEP;
+  const trains = (S.trains || []).reduce((a, t) => a + trainType(t).upkeep, 0), sup = S.startEasy && S.day <= 30 && fleet + br > 0 ? -Math.round((fleet + br) / 2) : 0;
+  const L = [['🚜 Техника (заплати и поддръжка)', fleet], ['🏢 Офис, гараж и склад', officeLv().upkeep + garageLv().upkeep + whLv().upkeep], ['👔 Персонал', staffUpkeep()], ['🏙️ Филиали', br], ['🚆 Влакове', trains], ['✈️ Летища и самолети', airUpkeep()], ['⚓ Пристанища и кораби', seaUpkeep()]].filter(x => x[1]);
+  const gross = L.reduce((a, x) => a + x[1], 0), h = econ.s.history, fuel = h.length ? Math.round(h[h.length - 1].fuel || 0) : 0;
+  return { L, gross, support: sup, net: gross + sup, fuel };
+}
 const airUpkeep = () => (S.planes || []).reduce((a, p) => a + PLANES[p.kind].upkeep, 0) + Object.entries(S.airports || {}).reduce((a, [id, p]) => a + (p.muni ? 0 : (p.lv || 0) * 2500 * (airUsed(id) ? 1 : 0.25)), 0);
 // ---- на картата: летищата, линиите (дъги) и самолетите
 function arcOf(a, b) {
@@ -12061,7 +12071,7 @@ function processBuildQ() {
 }
 function buildOnLand(id, type, fromQ = false) {
   const bt = BTYPES[type], lot = city.lots[id];
-  if (!bt || !lot || !est().land.includes(id)) { if (S.buildQ) S.buildQ = S.buildQ.filter(q => q.lot !== id); return; }   // SI-01: парцелът вече не е твой (продаден/застроен) — без нов обект
+  if (!bt || !lot || !landBuildOk(est(), id)) { if (S.buildQ) S.buildQ = S.buildQ.filter(q => q.lot !== id); return; }   // SI-01: парцелът вече не е твой (продаден/застроен) — без нов обект
   const active = busyCount(), noRep = S.rep < bt.rep;
   if (active >= officeLv().proj || noRep) {   // маркирано на заден план — тръгва само, когато има място и репутация
     S.buildQ = (S.buildQ || []).filter(q => q.lot !== id); S.buildQ.push({ lot: id, type });
@@ -12608,7 +12618,7 @@ function listForSale(lotId) { const o = ownedAt(lotId); if (!o || o.sale) return
 // печалба — само от поскъпването с времето: +12% на година държане (до +40%) — иначе купи/продай веднага даваше пари без край
 function landSalePrice(id) { const paid = (S.landPrice || {})[id] || lotPrice(city.lots[id]), base = Math.min(paid, lotPrice(city.lots[id])), held = Math.max(0, S.day - ((S.landDay || {})[id] ?? S.day));
   return Math.round(base * (rand(0.85, 0.98) + Math.min(0.4, held / 365 * 0.12)) / 500) * 500; }
-function sellLand(id) { if (estRolling.has(id)) { toast('🎲 Барабанът още се върти — изчакай резултата.', 'bad'); Sound.play('error'); return; } if (!est().land.includes(id)) return; if (S.buildQ) S.buildQ = S.buildQ.filter(q => q.lot !== id); const price = feature('fix-econ') ? landSalePrice(id) : Math.round(((S.landPrice || {})[id] || lotPrice(city.lots[id])) * rand(1.0, 1.2) / 500) * 500; if (feature('fix-econ') && S.landPrice) { delete S.landPrice[id]; if (S.landDay) delete S.landDay[id]; } econ.earn(price, 'продажба', 'Продаден парцел'); est().land = est().land.filter(x => x !== id); city.lots[id].busy = null; Sound.play('cash'); toast(`Продаде парцела за ${fmt(price)} €.`, 'good'); refreshEstateSigns(); save(); renderPanel(); }
+function sellLand(id) { const blk = landSellBlock(est(), id, estRolling.has(id)); if (blk === 'rolling') { toast('🎲 Барабанът още се върти — изчакай резултата.', 'bad'); Sound.play('error'); return; } if (blk) return; if (S.buildQ) S.buildQ = S.buildQ.filter(q => q.lot !== id); const price = feature('fix-econ') ? landSalePrice(id) : Math.round(((S.landPrice || {})[id] || lotPrice(city.lots[id])) * rand(1.0, 1.2) / 500) * 500; if (feature('fix-econ') && S.landPrice) { delete S.landPrice[id]; if (S.landDay) delete S.landDay[id]; } econ.earn(price, 'продажба', 'Продаден парцел'); est().land = est().land.filter(x => x !== id); city.lots[id].busy = null; Sound.play('cash'); toast(`Продаде парцела за ${fmt(price)} €.`, 'good'); refreshEstateSigns(); save(); renderPanel(); }
 function acceptSale(lotId) {
   const o = ownedAt(lotId); if (!o?.sale?.price) return;
   econ.earn(o.sale.price, 'продажба', `Продаден имот: ${BTYPES[o.kind].nm}`);

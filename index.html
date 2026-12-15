@@ -35,6 +35,12 @@
   .btn2:hover, .speed button:hover { background:rgba(255,255,255,.14); }
   .btn { border:0; border-radius:10px; padding:9px 16px; font-weight:800; color:#1a1200; background:linear-gradient(180deg,#ffd54a,#ffb300); }
   .btn:disabled { background:#ffffff1c; color:#ffffff60; cursor:default; }
+  /* SI-23: основните контроли — цел поне 32×32 и видим фокус от клавиатурата */
+  #top .btn2, #top .speed button, .speed button { min-height:32px; min-width:32px; }
+  .bidrow button[data-bid] { min-height:32px; min-width:40px; }
+  .n2bar button { min-height:32px; }
+  @media (max-width:1100px) { #top { gap:3px !important; } }   /* иначе 🔔 минава на втори ред при 1024 */
+  button:focus-visible, [role="button"]:focus-visible { outline:2px solid #ffd54a; outline-offset:2px; }
   .stars { color:var(--acc); letter-spacing:1px; }
 
   /* десен панел */
@@ -326,7 +332,7 @@
   "./bankrupt.js": "./bankrupt.js?v=0b4869fe",
   "./beachpeople.js": "./beachpeople.js?v=d79ae07e",
   "./bgblocks.js": "./bgblocks.js?v=1c6438a6",
-  "./bidding.js": "./bidding.js?v=c451ad89",
+  "./bidding.js": "./bidding.js?v=a965e995",
   "./bikes.js": "./bikes.js?v=c585e7fc",
   "./billboards3d.js": "./billboards3d.js?v=8af3e045",
   "./birds.js": "./birds.js?v=5bea0648",
@@ -389,7 +395,7 @@
   "./dirshow.js": "./dirshow.js?v=3a6d442b",
   "./districts.js": "./districts.js?v=6f70cbb0",
   "./dracula.js": "./dracula.js?v=ec1eb57f",
-  "./economy.js": "./economy.js?v=733fb746",
+  "./economy.js": "./economy.js?v=4dbd5851",
   "./edition.js": "./edition.js?v=7f7fd23c",
   "./empirenight.js": "./empirenight.js?v=7b4b49f2",
   "./errtelem.js": "./errtelem.js?v=d3e1a1c3",
@@ -403,7 +409,7 @@
   "./football.js": "./football.js?v=d74143d7",
   "./fountainsnd.js": "./fountainsnd.js?v=265568af",
   "./fountainwater.js": "./fountainwater.js?v=4021bc6b",
-  "./game.js": "./game.js?v=a1094e34",
+  "./game.js": "./game.js?v=b553dc79",
   "./garbage.js": "./garbage.js?v=ff827868",
   "./geomap.js": "./geomap.js?v=19fe8405",
   "./gfxauto.js": "./gfxauto.js?v=284d548a",
@@ -453,6 +459,7 @@
   "./lab/lab.js": "./lab/lab.js?v=c092f91e",
   "./lab/viewer.js": "./lab/viewer.js?v=6f5878d9",
   "./landmarks.js": "./landmarks.js?v=3322ae38",
+  "./ledger.js": "./ledger.js?v=3c89f77d",
   "./letishtenashi.js": "./letishtenashi.js?v=65ac4edc",
   "./liftmodel.js": "./liftmodel.js?v=1b15299a",
   "./linkoffers.js": "./linkoffers.js?v=e62de024",
@@ -540,8 +547,8 @@
   "./presrooms.js": "./presrooms.js?v=e0e57287",
   "./prevozninashi.js": "./prevozninashi.js?v=7ce3dd7c",
   "./quake.js": "./quake.js?v=2107e5ec",
-  "./quests.js": "./quests.js?v=cb0be5ea",
-  "./questsx.js": "./questsx.js?v=5eec51d0",
+  "./quests.js": "./quests.js?v=913c4585",
+  "./questsx.js": "./questsx.js?v=0a6047ba",
   "./railbuild.js": "./railbuild.js?v=64747727",
   "./railx.js": "./railx.js?v=2ebf79bf",
   "./resorts.js": "./resorts.js?v=01de33e8",
@@ -770,7 +777,7 @@
 <script src="mobile.js?v=7d605a2f"></script>
 <script type="module" src="config.js?v=5e9b5513"></script>
 <script type="module" src="memfix.js?v=39cbd110"></script>
-<script type="module" src="game.js?v=a1094e34"></script>
+<script type="module" src="game.js?v=b553dc79"></script>
 <script type="module" src="tips.js?v=19ff2564"></script>
 <script type="module" src="panelintro.js?v=3d45b17c"></script>
 <script type="module" src="cloud.js?v=3997848b"></script>
