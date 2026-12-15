@@ -6,7 +6,7 @@
 // const T = createTrams({ THREE, parent, segs: [[[x, z], …]], off: [ox, oz], cut: [x0, x1] | null, proto: { A, B }, cars: () => [{ x, z, yaw }], seed });
 //   T.update(dt, night); T.movers() → [{ x, z, l, w }]; T.info(); T.dispose()
 import { feature } from './lab/feature.js';
-const TGAP = feature('tram-gap'), NOCLIP = feature('no-clip'), TSNAP = feature('tram-snap'), TJUN = feature('tram-junction');   // T: отзив 17.11 — два трамвая минаха един през друг
+const TGAP = feature('tram-gap'), NOCLIP = feature('no-clip'), TSNAP = feature('tram-snap'), TJUN = feature('tram-junction'), TKICK = feature('tram-kick');   // T: отзив 17.11 — два трамвая минаха един през друг
 const SEC = 14.0, GAP = 0.35, STOP = 400, VMAX = 12, ACC = 1.0, DEC = 1.3, ALAT = 0.9;
 
 const d2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -142,10 +142,10 @@ export function createTrams(o) {
         const ahead = Ln.list[i - 1]; if (ahead) goal = Math.min(goal, ahead.s - LEN - 18);
         // кола отпред в същата посока (≤ 30 м, ≤ 2 м встрани): спира, но най-много 6 с
         let carGap = 1e9; { const p = at(ln, t.s), q = at(ln, t.s + 6), hx = q[0] - p[0], hz = q[1] - p[1], hl = Math.hypot(hx, hz) || 1, ux = hx / hl, uz = hz / hl;
-          t.blkMut = false; for (const c of CR) { const dx = c.x - p[0], dz = c.z - p[1], fw = dx * ux + dz * uz;
+          t.blkMut = false; t.blkRef = null; for (const c of CR) { const dx = c.x - p[0], dz = c.z - p[1], fw = dx * ux + dz * uz;
             if (NOCLIP) { const hl2 = (c.l || 4.5) / 2, sx = Math.sin(c.yaw || 0) * hl2, sz = Math.cos(c.yaw || 0) * hl2; let best = 1e9;   // 🧱 no-clip: центърът, предницата и задницата на колата (напречно спряла кола — центърът е встрани, а муцуната е на релсите)
               for (const [qx, qz] of [[dx, dz], [dx + sx, dz + sz], [dx - sx, dz - sz]]) { const f = qx * ux + qz * uz; if (f < -1 || f > 25) continue; if (Math.abs(qx * uz - qz * ux) > 1.45 + (c.w || 1.9) / 2 * 0.6) continue; best = Math.min(best, Math.max(0, f - 2)); }
-              if (best < carGap) { carGap = best; t.blkMut = c.why === 'машина отпред'; } continue; }   // 🧱 no-clip: всяка кола/колело/човек в коридора — и напречно (пресича релсите), и съвсем отпред
+              if (best < carGap) { carGap = best; t.blkMut = c.why === 'машина отпред'; t.blkRef = c.ref || null; } continue; }   // 🧱 no-clip: всяка кола/колело/човек в коридора — и напречно (пресича релсите), и съвсем отпред
             if (fw < 1 || fw > 30) continue; if (Math.abs(dx * uz - dz * ux) > 2.0) continue; if (Math.sin(c.yaw) * ux + Math.cos(c.yaw) * uz < 0.5 && fw > 8) continue; carGap = Math.min(carGap, fw - 4); } }
         if (TGAP && t.tgOff > 0) t.tgOff -= dt;   // tram-gap: след 25 s чакане на друг трамвай — 12 s без проверката (иначе заклещване на общ коловоз/пресичане)
         if (TGAP && !(t.tgOff > 0)) { const g0 = goal, p = at(ln, t.s), q = at(ln, t.s + 6), hl = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / hl, uz = (q[1] - p[1]) / hl, me = trams.indexOf(t);   // tram-gap: трамваите от другите линии (общ участък, пресичане) — не минават един през друг
@@ -165,7 +165,12 @@ export function createTrams(o) {
             if (C.owner && C.owner !== t && C.owner.lane !== C.ol) C.owner = null;   // обърнал в края на линията — вече не е тук
             if (C.owner && C.owner !== t) { const w = C.owner, wz = C.oz; if (w.v < 0.2 && wz && w.s < wz.s0 - 1 && (C.ot += dt) > 15) { C.owner = null; } else { if (t.s < z.s0) goal = Math.min(goal, Math.max(t.s, z.s0 - 3)); continue; } }
             if (C.owner !== t) { C.owner = t; C.oz = z; C.ol = Ln; C.ot = 0; } } }
-        if (carGap < 1e9) { if (!NOCLIP || t.v < 0.3) t.carT += dt; if (t.carT < (NOCLIP ? (t.blkMut ? 8 : 30) : 6)) goal = Math.min(goal, t.s + carGap); } else t.carT = 0;   // no-clip: чака до 20 s (иначе — 6 s и минаваше през колата); времето тече само докато стои — в гъстия трафик не изтичаше, докато пълзи зад колите
+        if (carGap < 1e9) { if (!NOCLIP || t.v < 0.3) t.carT += dt; const lim = NOCLIP ? (t.blkMut ? 8 : 30) : 6;
+          // 🚋 tram-kick (15.12, „колите и превозните средства да не минават едни през други“): след чакането трамваят вече не минава през
+          // обикновената кола — тя изчезва от трафика (както заседналите 40 s), а трамваят продължава да чака, докато коридорът се освободи;
+          // агентите (наша техника, автобуси) не се махат — за тях остава старото (минава след чакането)
+          const kick = TKICK && t.carT >= lim && t.blkRef && !t.blkRef.agent; if (kick) t.blkRef.kick = true;
+          if (t.carT < lim || kick) goal = Math.min(goal, t.s + carGap); } else t.carT = 0;   // no-clip: чака до 20 s (иначе — 6 s и минаваше през колата); времето тече само докато стои — в гъстия трафик не изтичаше, докато пълзи зад колите
         const d = goal - t.s; let want = Math.min(vAt(ln, t.s + 4), vAt(ln, t.s + 20) + 2, Math.sqrt(2 * DEC * Math.max(0, d)));
         t.v = want > t.v ? Math.min(want, t.v + ACC * dt) : Math.max(want, t.v - DEC * 1.6 * dt); t.s = Math.max(t.s, Math.min(goal, t.s + t.v * dt));   // никога назад
         if (st != null && st - t.s < 0.4 && t.v < 0.2) { t.ev = o.life ? o.life.arriveAt('tram', ...doorMid(t)) : null; t.evT = 0; t.wait = t.ev ? Math.max(6, t.ev.need) : 10 + rnd() * 10; t.nextStop++; if (t.nextStop >= Ln.stops.length) t.nextStop = -1; }

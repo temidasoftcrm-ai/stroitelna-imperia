@@ -391,7 +391,7 @@ export function createTraffic(opts) {
     }
     for (let k = cars.length - 1; k >= 0; k--) { const c = cars[k]; if (c.gone) { unlist(c); if (!c.agent) drop({ obj: c.obj, remove: c.rm, trailer: c.trV }); cars.splice(k, 1); left++; } }
     // блокирана дълго (вечно задръстване на затворен кръг) — изчезва и се появява на свободно място (трафикът е само за гледане); агентите — не
-    for (let k = cars.length - 1; k >= 0; k--) { const c = cars[k]; if (c.v < 0.05) c.stuck = (c.stuck || 0) + H; else c.stuck = 0; if (c.stuck > 40 && !c.agent) { unlist(c); drop({ obj: c.obj, remove: c.rm, trailer: c.trV }); cars.splice(k, 1); } }
+    for (let k = cars.length - 1; k >= 0; k--) { const c = cars[k]; if (c.v < 0.05) c.stuck = (c.stuck || 0) + H; else c.stuck = 0; if ((c.stuck > 40 || c.kick) && !c.agent) { unlist(c); drop({ obj: c.obj, remove: c.rm, trailer: c.trV }); cars.splice(k, 1); } }
     steps++;
   }
   // стопове, мигачи и истинските прожектори

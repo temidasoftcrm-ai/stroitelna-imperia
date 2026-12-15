@@ -3422,7 +3422,10 @@ function updateUnits(dt) {
     u.moveD = u.path || u.agent || u.jpWaitT > 0 ? (u.moveD || 0) + dt / DAY_SEC : 0;   // #12: колко игрови дни е на път
     if (UETA && u.dest && u.moveD > (u.etaD || 1)) { unitArrive(u); continue; }   // unit-eta: срокът на курса изтече — направо на мястото
     if (u.jpWaitT > 0) { u.jpWaitT -= dt; if (u.jpWaitT <= 0) jpUnitGo(u); continue; }
-    if (u.path && u.path[u.pi]?.road && carBlocks(u.x, u.z, u.yaw, u.jpSize?.[0] || 6)) { u.wb = (u.wb || 0) + dt; if (u.wb < 8) continue; } else u.wb = 0;   // кола отпред — чака (до 8 s, после минава)
+    { const cb = u.path && u.path[u.pi]?.road && carBlocks(u.x, u.z, u.yaw, u.jpSize?.[0] || 6);
+      // 🚚 unit-kick (15.12, „да не минават едни през други“): след 8 s чакане техниката не минава през колата — обикновената кола изчезва от
+      // трафика (като заседналите), техниката чака още миг, докато я няма; агентите — по старому
+      if (cb) { u.wb = (u.wb || 0) + dt; if (u.wb < 8) continue; if (feature('unit-kick') && cb !== true && !cb.agent) { cb.kick = true; if (u.wb < 12) continue; } } else u.wb = 0; }   // кола отпред — чака (до 8 s, после минава)
     if (!u.path) {
       if (u.state === 'working') { if (feature('site-anim')) { u.wt = (u.wt || 0) + dt; if (u.obj.position.distanceToSquared(camera.position) < 260 * 260) machineWork(u.obj, u.type, u.wt, u.id, dt); } else u.obj.position.y = Math.abs(Math.sin(performance.now() / 180 + u.id)) * 0.06; }
       continue;
@@ -3832,7 +3835,7 @@ function moversNow() {
 function carBlocks(x, z, yaw, len = 6) {
   const fx = Math.sin(yaw), fz = Math.cos(yaw), reach = len / 2 + 4;
   const hit = (cx, cz) => { const dx = cx - x, dz = cz - z, fw = dx * fx + dz * fz; return fw > 0 && fw < reach && Math.abs(dx * fz - dz * fx) < 2.4; };
-  if (tr2 && tr2On()) { const o = tr2G ? tr2G.position : { x: 0, z: 0 }; for (const c of tr2.cars) if (hit(c.x + o.x, c.z + o.z)) return true; return false; }
+  if (tr2 && tr2On()) { const o = tr2G ? tr2G.position : { x: 0, z: 0 }; for (const c of tr2.cars) if (hit(c.x + o.x, c.z + o.z)) return c; return false; }
   for (const t of traffic) if (hit(t.obj.position.x, t.obj.position.z)) return true;
   return false;
 }
@@ -9889,7 +9892,7 @@ function tramsBuild() {
   else if (!segs || !segs.length) return;
   const sc = A['tram-silver'].scene, node = n => sc.getObjectByName(n); if (!node('tramA') || !node('tramB')) return;
   try { city.trams = createTrams({ THREE, parent: city.group, segs: segs || [], lines, off: lines ? [0, 0] : P.offset || [0, 0], cut: lines ? null : city.tramCut || null, trackOff: lines ? 3.15 : 1.6, island: !!lines, maxLines: lines ? 2 : 20, minLen: lines ? 300 : 220, drive: P.p2.drive, proto: { A: node('tramB'), B: node('tramA') }, seed: hashStr('tram:' + S.cityId), life: cl3Life, walkOff: lines ? 9.6 : undefined,   /* 🚏 city-life3: хората на спирките; walkOff — тротоарът на булеварда */   /* износът: Blender Y → −Z, кабината на tramB гледа напред (+Z) */
-    cars: () => { if (!tr2) return []; const o = tr2G ? tr2G.position : { x: 0, z: 0 }, L = tr2.cars.map(c => ({ x: c.x + o.x, z: c.z + o.z, yaw: c.yaw, l: c.L, w: c.w, why: c.why }));   /* why — no-clip: чака ли самият трамвай (взаимно чакане → 8 s) */
+    cars: () => { if (!tr2) return []; const o = tr2G ? tr2G.position : { x: 0, z: 0 }, L = tr2.cars.map(c => ({ x: c.x + o.x, z: c.z + o.z, yaw: c.yaw, l: c.L, w: c.w, why: c.why, ref: c }));   /* why — no-clip: чака ли самият трамвай (взаимно чакане → 8 s) */
       if (feature('no-clip')) { if (bikes) for (const r of bikes.riders()) L.push({ x: r.x, z: r.z, yaw: r.h || 0, l: 1.8, w: 0.7 }); for (const p of peds) if (p.xOk && p.m && p.m.parent) L.push({ x: p.x, z: p.z, yaw: p.yaw || 0, l: 0.6, w: 0.6 }); }   // 🧱 no-clip: трамваят спира и пред колелата и хората на зебрата
       return L; } }); } catch (e) { console.warn('trams', e); city.trams = false; }
 }
