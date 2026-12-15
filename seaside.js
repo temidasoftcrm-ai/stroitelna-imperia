@@ -312,7 +312,7 @@ export function addSeaside(group, deps, opts) {
     if (msc) mscTick(msc, t, false); for (const mv of movers) if (mv.msc) mscTick(mv.o, t, true);   // ship-msc: радарът, пяната зад кърмата
     PL.setNight(night, t); water.update(t); setShipNight(night);
     if (portUp) portUp(t, night);
-    beam.rotation.y = t * 0.8; beam.material.opacity = 0.04 + 0.16 * night; lamp.material.emissiveIntensity = 0.5 + 2 * night;
+    beam.rotation.y = t * 0.8; beam.material.opacity = 0.2 * night; beam.visible = night > 0.05;   /* денем — без лъча (беше 0.04 и се виждаше като светла ивица) */ lamp.material.emissiveIntensity = 0.5 + 2 * night;
   }
   const api = { group: g, update, setFleet, setPortLevel, port: { x: px, z: pSeaZ, xMax: opts.xMax } };
   g.name = 'seaside'; g.userData.sea = api;   // за тестовете
