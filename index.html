@@ -124,6 +124,8 @@
   .card.tender-card { border:2px solid #ffc83d; animation:tenderGlow 1.8s ease-in-out infinite; }
   @keyframes tenderGlow { 0%,100% { box-shadow:0 0 6px rgba(255,200,61,.35), inset 0 0 4px rgba(255,200,61,.15); } 50% { box-shadow:0 0 22px rgba(255,200,61,.9), inset 0 0 10px rgba(255,200,61,.3); border-color:#ffe28a; } }
   #toasts { position:fixed; top:64px; left:14px; display:flex; flex-direction:column; gap:8px; z-index:11; pointer-events:none; max-width:380px; }
+  /* SI-14: при отворен диалог/голям панел (банка и др.) известията не закриват контролите — събират се в брояча на 🔔 (червената точка е спешният сигнал) */
+  body:has(#modal:not(.hidden)) #toasts, body:has(#bigWin:not(.hidden)) #toasts { visibility:hidden; }
   .toast { background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--acc); border-radius:10px; padding:10px 12px; font-size:14px; animation:tin .25s ease-out; }
   .toast.good { border-left-color:var(--ok); } .toast.bad { border-left-color:var(--bad); }
   @keyframes tin { from { opacity:0; transform:translateX(-10px); } }
@@ -318,13 +320,13 @@
   "./airways.js": "./airways.js?v=476639c7",
   "./asia.js": "./asia.js?v=cb19211a",
   "./autobahn.js": "./autobahn.js?v=f5807ac1",
-  "./awards3d.js": "./awards3d.js?v=a3340207",
+  "./awards3d.js": "./awards3d.js?v=f0c8eec0",
   "./awaysum.js": "./awaysum.js?v=fc5883ab",
   "./bank.js": "./bank.js?v=e01db14f",
   "./bankrupt.js": "./bankrupt.js?v=0b4869fe",
   "./beachpeople.js": "./beachpeople.js?v=d79ae07e",
   "./bgblocks.js": "./bgblocks.js?v=1c6438a6",
-  "./bidding.js": "./bidding.js?v=a1157013",
+  "./bidding.js": "./bidding.js?v=c451ad89",
   "./bikes.js": "./bikes.js?v=c585e7fc",
   "./billboards3d.js": "./billboards3d.js?v=8af3e045",
   "./birds.js": "./birds.js?v=5bea0648",
@@ -387,7 +389,7 @@
   "./dirshow.js": "./dirshow.js?v=3a6d442b",
   "./districts.js": "./districts.js?v=6f70cbb0",
   "./dracula.js": "./dracula.js?v=ec1eb57f",
-  "./economy.js": "./economy.js?v=f6b03239",
+  "./economy.js": "./economy.js?v=a32bce90",
   "./edition.js": "./edition.js?v=7f7fd23c",
   "./empirenight.js": "./empirenight.js?v=7b4b49f2",
   "./errtelem.js": "./errtelem.js?v=d3e1a1c3",
@@ -401,7 +403,7 @@
   "./football.js": "./football.js?v=d74143d7",
   "./fountainsnd.js": "./fountainsnd.js?v=265568af",
   "./fountainwater.js": "./fountainwater.js?v=4021bc6b",
-  "./game.js": "./game.js?v=96b25140",
+  "./game.js": "./game.js?v=06082b94",
   "./garbage.js": "./garbage.js?v=ff827868",
   "./geomap.js": "./geomap.js?v=19fe8405",
   "./gfxauto.js": "./gfxauto.js?v=284d548a",
@@ -559,7 +561,7 @@
   "./route66.js": "./route66.js?v=413c9ca8",
   "./russia.js": "./russia.js?v=da14fe00",
   "./samerica.js": "./samerica.js?v=9bf115c2",
-  "./saves.js": "./saves.js?v=072efcc3",
+  "./saves.js": "./saves.js?v=085059cb",
   "./scale.js": "./scale.js?v=ca2bc8e4",
   "./scenery.js": "./scenery.js?v=861f99cd",
   "./schoolbus.js": "./schoolbus.js?v=6d531e9c",
@@ -768,7 +770,7 @@
 <script src="mobile.js?v=7d605a2f"></script>
 <script type="module" src="config.js?v=5e9b5513"></script>
 <script type="module" src="memfix.js?v=39cbd110"></script>
-<script type="module" src="game.js?v=96b25140"></script>
+<script type="module" src="game.js?v=06082b94"></script>
 <script type="module" src="tips.js?v=19ff2564"></script>
 <script type="module" src="panelintro.js?v=3d45b17c"></script>
 <script type="module" src="cloud.js?v=3997848b"></script>

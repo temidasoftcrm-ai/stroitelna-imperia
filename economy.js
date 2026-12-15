@@ -283,7 +283,7 @@ export class Economy {
     if (!s.priceMods) s.priceMods = {};
     if (!s.cityEarn) s.cityEarn = {};   // { cityId: { ден: сума } } — оборот от обекти по градове (последните 60 дни)
     if (!s.finished) s.finished = {};   // { cityId: { share, daily, day, stats } } — завършени градове на автоматичен приход
-    PRICE_MODS = s.priceMods;
+    if (!hooks.detached) PRICE_MODS = s.priceMods;   // SI-06: временен (detached) обект не сменя ценовите събития на активната фирма
     for (const c of COMPANIES) if (!s.market.c[c.id]) s.market.c[c.id] = { price: c.price, hist: [c.price] };
     this.s = s; this.hooks = hooks;
     if (typeof document !== 'undefined') setTimeout(() => depositButton(this), 0);   // готова лихва от записа
@@ -350,8 +350,8 @@ export class Economy {
     if (br) this.spend(br, 'филиали', `Филиали (${opts.branches} бр.)`);
     upkeep += br;
     const fuel = Math.round(this.s.fuelAcc);
-    if (fuel) { this.s.money += this.s.fuelAcc; this.spend(fuel, 'гориво', 'Гориво за деня'); }   // вече е платено — само го записваме
-    this.s.fuelAcc = 0;
+    if (fuel) { this.s.money += fuel; this.spend(fuel, 'гориво', 'Гориво за деня'); }   // вече е платено — само го записваме
+    this.s.fuelAcc -= fuel;   // SI-19: остатъкът под 1 € се пренася в следващия ден (касата и книгата се разминават с < 1 €)
     const interest = Math.round(this.s.loan * LOAN_DAILY_RATE);
     if (interest) this.spend(interest, 'лихва', 'Лихва по кредита');
     this.invTick(); this.liqTick();
@@ -392,12 +392,12 @@ export class Economy {
   // кредитна линия: расте с репутацията (rep = звезди 0–5)
   // ---- инвестиционни кредити: s.inv = [{ note, amount, left (главница), daily (вноска), interest (за вноска) }]
   invDebt() { return Math.round((this.s.inv || []).reduce((a, l) => a + l.left, 0)); }
-  invMax(unitTypes = []) { return Math.max(0, Math.round((this.netWorth(unitTypes) * INV_TIERS[INV_TIERS.length - 1][0] - this.invDebt()) / 10000) * 10000); }
+  invMax(unitTypes = []) { return Math.max(0, Math.floor((this.netWorth(unitTypes) * INV_TIERS[INV_TIERS.length - 1][0] - this.invDebt()) / 10000) * 10000); }   // SI-09: надолу — показаният максимум винаги има тарифа
   // условията за нов кредит от amount: според общия дълг след него спрямо нетната стойност
   invTerms(amount, unitTypes = []) { const nw = Math.max(1, this.netWorth(unitTypes)), r = (this.invDebt() + amount) / nw; const t = INV_TIERS.find(x => r <= x[0]); return t ? { rate: t[1], days: t[2], ratio: r } : null; }
   invTake(amount, note = 'покупка', rate = INV_RATE, days = INV_DAYS) {
     amount = Math.ceil(amount / 10000) * 10000;
-    const l = { note, amount, left: amount, daily: Math.ceil(amount / days), interest: Math.ceil(amount * rate / days), rate, day: this.s.day };
+    const l = { note, amount, left: amount, daily: Math.ceil(amount / days), interest: Math.floor(amount * rate / days), intLeft: Math.round(amount * rate), rate, day: this.s.day };   // SI-10: общата лихва = точно договорената
     (this.s.inv = this.s.inv || []).push(l);
     this.earn(amount, 'кредит', `Инвестиционен кредит: ${note}`);
     return amount;
@@ -405,7 +405,9 @@ export class Economy {
   invTick() {
     for (const l of [...(this.s.inv || [])]) {
       const p = Math.min(l.left, l.daily);
-      this.spend(p, 'кредит', `Вноска по кредит: ${l.note}`); this.spend(l.interest, 'лихва', `Лихва по кредит: ${l.note}`);
+      const i = l.intLeft == null ? l.interest : l.left - p <= 0 ? l.intLeft : Math.min(l.intLeft, l.interest);   // стари кредити — по стария график; новите доплащат остатъка с последната вноска
+      if (l.intLeft != null) l.intLeft -= i;
+      this.spend(p, 'кредит', `Вноска по кредит: ${l.note}`); if (i) this.spend(i, 'лихва', `Лихва по кредит: ${l.note}`);
       l.left -= p;
       if (l.left <= 0) { this.s.inv.splice(this.s.inv.indexOf(l), 1); if (this.hooks.toast) this.hooks.toast(`🏦 Изплати кредита за „${l.note}“!`, 'good'); }
     }
@@ -426,8 +428,9 @@ export class Economy {
     this.s.loan += amt; this.earn(amt, 'кредит', 'Банков кредит');
     return amt;
   }
-  canRepay(amt) { amt = Math.min(amt ?? LOAN_STEP, this.s.loan); return this.s.loan > 0 && this.canAfford(amt); }
+  canRepay(amt) { if (amt != null && !(amt > 0)) return false; amt = Math.min(amt ?? LOAN_STEP, this.s.loan); return this.s.loan > 0 && this.canAfford(amt); }   // SI-15
   repayLoan(amt) {
+    if (amt != null && !(amt > 0)) return 0;   // SI-15: отрицателно/нечислово — отказ
     const n = Math.min(amt ?? LOAN_STEP, this.s.loan);
     if (!this.canRepay(n)) return 0;
     this.s.loan -= n; this.spend(n, 'кредит', 'Погасяване на кредит');
@@ -447,7 +450,7 @@ export class Economy {
 
   // последните n дни; днешният (още незавършен) е последен и е с partial: true
   lastDays(n = 7) {
-    const h = this.s.history.slice(-(n - 1));
+    const h = n > 1 ? this.s.history.slice(-(n - 1)) : [];   // SI-18: slice(-0) връщаше цялата история
     const t = this.s.today;
     h.push({ day: this.s.day, in: t.in, out: t.out, net: t.in - t.out, cats: t.cats, partial: true });
     return h;
@@ -520,7 +523,7 @@ export class Economy {
   inTransit(matId) { return this.s.transit.reduce((a, o) => a + (o.matId === matId ? o.qty : 0), 0); }
   // всичко или нищо
   consume(matId, qty) {
-    if (this.stock(matId) < qty) return false;
+    if (!(qty >= 0) || this.stock(matId) < qty) return false;   // SI-15
     this.s.stock[matId] -= qty;
     return true;
   }
@@ -674,13 +677,14 @@ export class Economy {
     const co = COMPANIES.find(c => c.id === id), mine = (this.s.shares[id] || {}).qty || 0;
     if (co && co.shares) qty = Math.min(qty, co.shares - mine);   // не можеш да купиш повече акции, отколкото има фирмата
     const cost = Math.round(this.price(id) * qty);
-    if (qty <= 0 || !this.canAfford(cost)) return 0;
+    if (!(qty > 0) || !this.canAfford(cost)) return 0;
     this.s.money -= cost; this._log(-cost, 'акции', `Купи ${qty} акции ${COMPANIES.find(c => c.id === id).nm}`);
     const h = this.s.shares[id] || (this.s.shares[id] = { qty: 0, cost: 0 });
     h.qty += qty; h.cost += cost;
     return cost;
   }
   sellShares(id, qty = Infinity) {
+    if (!(qty > 0)) return 0;   // SI-15
     const h = this.s.shares[id]; if (!h || !h.qty) return 0;
     qty = Math.min(qty, h.qty);
     const got = Math.round(this.price(id) * qty), basis = h.cost * qty / h.qty;
@@ -766,6 +770,7 @@ export class Economy {
 
   // ---------------------------------------------------------- депозит
   depositIn(n) {
+    if (!(n > 0)) return 0;   // SI-16: NaN/отрицателно не пипа касата
     n = Math.floor(Math.min(n, this.s.money));
     if (n <= 0) return 0;
     this.s.money -= n; this.s.deposit += n;
@@ -773,6 +778,7 @@ export class Economy {
     return n;
   }
   depositOut(n = Infinity) {
+    if (!(n > 0)) return 0;
     n = Math.floor(Math.min(n, this.s.deposit));
     if (n <= 0) return 0;
     this.s.deposit -= n; this.s.money += n;
@@ -851,8 +857,8 @@ function depSlider(kind, max, cur) {
 function crTerms(v, t) {
   if (!v) return '';
   if (!t) return '<span style="color:var(--bad)">Толкова голям кредит не може — дългът ще е над 250% от стойността на фирмата.</span>';
-  const daily = Math.ceil(v / t.days), int = Math.ceil(v * t.rate / t.days);
-  return `Лихва <b style="color:var(--txt)">${Math.round(t.rate * 100)}%</b> · срок <b style="color:var(--txt)">${Math.round(t.days / 30)} месеца</b> (${t.days} дни) · вноска <b style="color:var(--txt)">${fmt(daily + int)}/ден</b> · общо връщаш ${fmt(v + int * t.days)}`;
+  const daily = Math.ceil(v / t.days), int = Math.floor(v * t.rate / t.days);
+  return `Лихва <b style="color:var(--txt)">${Math.round(t.rate * 100)}%</b> · срок <b style="color:var(--txt)">${Math.round(t.days / 30)} месеца</b> (${t.days} дни) · вноска <b style="color:var(--txt)">${fmt(daily + int)}/ден</b> · общо връщаш ${fmt(v + Math.round(v * t.rate))}`;
 }
 // bank-simple: картите с data-bt → табове Пари · Кредити · Борса · Компания (статистиката — свита в „Пари“); заключените — с 🔒 и нивото
 function bsTabs(el, opts, LVL) {

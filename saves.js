@@ -8,14 +8,30 @@ export const SAVE_FORMAT = 1;
 export const fmtOf = s => { if (typeof s === 'string') try { s = JSON.parse(s); } catch { return 1; } return s && typeof s === 'object' && +s.fmt > 0 ? +s.fmt : 1; };
 export const tooNew = s => feature('ver-notice') && fmtOf(s) > SAVE_FORMAT;
 const keyOf = n => n === 1 ? 'stroi-save-v1' : `stroi-save-v1-s${n}`;
-export function currentSlot() { try { return Math.min(SLOTS, Math.max(1, +localStorage.getItem('stroi-slot') || 1)); } catch { return 1; } }
+export function currentSlot() { try { const n = Math.floor(+localStorage.getItem('stroi-slot')); return n >= 1 && n <= SLOTS ? n : 1; } catch { return 1; } }   // SI-20: само цял номер 1…SLOTS
+// SI-03: пълна проверка на запис преди да замени нещо — структурата, която конструкторът на Economy и играта очакват
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+export function saveProblem(s) {
+  if (!isObj(s)) return 'не е обект';
+  if (typeof s.cityId !== 'string' || !/^[\w-]{1,40}$/.test(s.cityId)) return 'няма град';
+  if (!isObj(s.econ)) return 'няма икономика';
+  if (!Number.isFinite(s.econ.money)) return 'няма валидна каса';
+  if (s.econ.today !== undefined && !isObj(s.econ.today)) return 'повреден ден в икономиката';
+  for (const k of ['stock', 'shares', 'market', 'priceMods']) if (s.econ[k] != null && !isObj(s.econ[k])) return `повредено поле ${k}`;
+  if (s.day !== undefined && !(Number.isFinite(s.day) && s.day >= 0)) return 'невалиден ден';
+  for (const k of ['projects', 'built', 'units']) if (s[k] != null && !Array.isArray(s[k])) return `повредено поле ${k}`;
+  if (s.cities != null && !isObj(s.cities)) return 'повредени градове';
+  if (s.estate != null && !(isObj(s.estate) && Array.isArray(s.estate.land || []) && Array.isArray(s.estate.owned || []))) return 'повредени имоти';
+  return null;
+}
+export const validSave = s => !saveProblem(s);
 export const saveKey = () => keyOf(currentSlot());
 
 // ── 🕒 резервни копия (IndexedDB — не заема мястото на записите в localStorage) ──
 // Правят се на всеки 5 мин игра, при старт, преди „Нова игра“ и преди облакът да замени записа. Пазят се последните 12
 // на слот (≈ 1 час) + най-напредналото копие (най-много дни) — за да може да се върне игра, която е започнала отначало.
 const BAK_KEEP = 12;
-const sigOf = s => { let h = 2166136261; for (let i = 0; i < s.length; i += 7) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + s.length; };
+const sigOf = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + s.length; };   // SI-12: всички знаци (+ сравнение на целия текст по-долу)
 let dbP = null;
 const db = () => dbP = dbP || new Promise((res, rej) => { const r = indexedDB.open('stroi-backups', 1);
   r.onupgradeneeded = () => r.result.createObjectStore('bak', { keyPath: 'id', autoIncrement: true }).createIndex('slot', 'slot');
@@ -24,10 +40,11 @@ const db = () => dbP = dbP || new Promise((res, rej) => { const r = indexedDB.op
 const within = (p, ms = 3000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('idb timeout')), ms))]);
 const tx = async (mode, f) => { const d = await within(db()); return within(new Promise((res, rej) => { const t = d.transaction('bak', mode), st = t.objectStore('bak'); let out; Promise.resolve(f(st)).then(v => out = v); t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('abort')); })); };
 const all = st => new Promise(res => { const r = st.getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); });
-function metaRaw(raw) { try { const s = JSON.parse(raw); return { city: s.hqCity || s.cityId, day: s.day | 0, money: Math.round(s.econ?.money ?? 0), done: s.done | 0 }; } catch { return null; } }
+function metaRaw(raw) { try { const s = JSON.parse(raw); if (!validSave(s)) return null; return { city: s.hqCity || s.cityId, day: s.day | 0, money: Math.round(s.econ?.money ?? 0), done: s.done | 0 }; } catch { return null; } }
 export async function listBackups(slot = currentSlot()) {
   try { return (await tx('readonly', all)).filter(b => b.slot === slot).sort((a, b) => b.t - a.t).map(({ raw, ...m }) => m); } catch { return []; }
 }
+// връща true (ново копие), 'same' (същото като последното — вече е пазено) или false (не стана: няма IndexedDB, квота, невалиден запис)
 export async function backupRaw(slot, raw, reason = 'авто') {
   try {
     if (!raw || typeof indexedDB === 'undefined') return false;
@@ -35,7 +52,7 @@ export async function backupRaw(slot, raw, reason = 'авто') {
     const sig = sigOf(raw);
     return await tx('readwrite', async st => {
       const list = (await all(st)).filter(b => b.slot === slot).sort((a, b) => b.t - a.t);
-      if (list[0] && list[0].sig === sig) return false;   // същото като последното копие
+      if (list[0] && list[0].sig === sig && list[0].raw === raw) return 'same';   // същото като последното копие (SI-12: и целият текст)
       st.add({ slot, t: Date.now(), reason, sig, ...m, raw });
       const best = [...list].sort((a, b) => b.day - a.day || b.t - a.t)[0];
       for (const b of list.slice(BAK_KEEP - 1)) if (!best || b.id !== best.id || best.day <= m.day) st.delete(b.id);
@@ -106,7 +123,9 @@ export function openSaves(deps) {
     deps.toast('⬇️ Записът е свален като файл.', 'good');
   });
   box.querySelectorAll('[data-slot-del]').forEach(b => b.onclick = async () => {
-    const n = +b.dataset.slotDel; await backupRaw(n, localStorage.getItem(keyOf(n)), 'преди изтриване');
+    const n = +b.dataset.slotDel, raw = localStorage.getItem(keyOf(n));
+    const ok = !raw || !validSave((() => { try { return JSON.parse(raw); } catch { return null; } })()) || await backupRaw(n, raw, 'преди изтриване');   // SI-04: повреден запис няма какво да пазим
+    if (!ok) { deps.toast(`⚠️ Не успях да направя копие на слот ${n} — не го трия. Свали го първо като файл (⬇️ Файл).`, 'bad'); return; }
     localStorage.removeItem(keyOf(n)); close(); openSaves(deps);
   });
   // 🕒 автозаписи на текущия слот — връщане с едно натискане
@@ -127,9 +146,14 @@ export function openSaves(deps) {
     const f = file.files[0]; if (!f) return;
     try {
       const txt = await f.text(), s = JSON.parse(txt);
-      if (!s || !s.econ || !s.cityId) throw new Error('не е запис от играта');
+      const bad = saveProblem(s); if (bad) throw new Error(`не е запис от играта: ${bad}`);   // SI-03: пълна проверка преди замяна
       if (tooNew(s)) throw new Error('записът е от по-нова версия на играта — презареди страницата и опитай пак');   // ver-notice
       if (target === cur && feature('fix-saves')) deps.lock?.();   // fix-saves: иначе pagehide → save(true) записва старата игра в паметта върху внесената
+      const old = localStorage.getItem(keyOf(target));   // SI-03/04: валидният стар запис в слота — първо копие, иначе не го заменяме
+      if (old && old !== txt && validSave((() => { try { return JSON.parse(old); } catch { return null; } })())) {
+        if (target === cur) deps.save();
+        if (!(await backupRaw(target, localStorage.getItem(keyOf(target)), 'преди внасяне'))) { if (target === cur) deps.unlock?.(); throw new Error(`не успях да пазя копие на сегашния слот ${target} — свали го първо като файл`); }
+      }
       try { localStorage.setItem(keyOf(target), txt); } catch (e) { if (target === cur) deps.unlock?.(); throw e; }
       deps.toast(`⬆️ Записът е зареден в слот ${target}.`, 'good');
       if (target === cur) location.reload(); else { close(); openSaves(deps); }

@@ -20,7 +20,7 @@ import { towsLive } from './incidents2.js';
 import { createPassingTrains } from './passtrains.js';
 import { createQuests } from './quests.js';
 import { createSupply } from './supply.js';
-import { saveKey, openSaves, currentSlot, backupNow, backupRaw, logError, SAVE_FORMAT, tooNew } from './saves.js';
+import { saveKey, openSaves, currentSlot, backupNow, backupRaw, logError, SAVE_FORMAT, tooNew, saveProblem } from './saves.js';
 import { createMusic, SUNNY as MUSIC_SUNNY, loadMix } from './music.js';   // 🎵 флаг music: фонова музика + плъзгачите Музика / Ефекти / Град
 import { createVerNotice } from './vernotice.js';   // 🆕 ver-notice: „Излезе нова версия“ и записи от по-нова версия
 import { createTutorial } from './tutorial.js';
@@ -89,7 +89,7 @@ import { siteK, realScaleK, REAL_BLD, TOO_LONG, kidK, SECTIONS, sectName, pickSe
 import { createEvents } from './events.js';
 import { createWeather, rollWeather, wx2Kind, wx2SnowFrac } from './weather.js';
 import { createStorm } from './storm.js';   // ⚡ storm-bolts (f6): мълниите и гръмотевиците при буря
-import { bidHtml, resolveBid } from './bidding.js';
+import { bidHtml, resolveBid, bidPrice } from './bidding.js';
 import { addSiteLights, setSiteLightsNight } from './sitelights.js';
 import { createHwTraffic } from './hwtraffic.js';
 import { createTraffic, gridNetwork, planNetwork } from './traffic.js';
@@ -4851,6 +4851,8 @@ function offerAll() {
 }
 // 💶 (advance30) аванс 30% при приемане на поръчката (за материалите), останалите 70% — при завършване; при отказ авансът се връща
 const ADV = 0.3, advOn = () => feature('advance30');
+// SI-05: материалите за целия обект при празен склад — по пазара/жп/магистрала и с таксата за доставка (както ги купува buyMissing)
+function offerMatCost(type) { let t = 0; const C = connected(), O = supplyOpts(); for (let k = 0; k < 4; k++) for (const [m, q] of Object.entries(econ.stageNeeds(type, k))) t += econ.quoteMaterial(m, q, C, O).total; return t; }
 globalThis.__adv30 = feature('advance30');
 // колко струват липсващите материали за текущия етап (0 — има ги/взети са)
 function matShortCost(p) {
@@ -5169,7 +5171,7 @@ function completeProject(p) {
     return;
   }
   // сумата се изчислява по правилата на economy.js, но се плаща едва при клик върху пачките на покрива
-  const res = new ECON.Economy(ECON.newEconState()).completionPayout(p, S.day);
+  const res = new ECON.Economy(ECON.newEconState(), { detached: true }).completionPayout(p, S.day);   // SI-06: detached — не нулира ценовите събития
   if (res.repDelta < 0 && S.rep < 4) { res.repDelta = 0; res.note += ' (под 4 ★ — без загуба на звезди)'; }   // потребителят 22.10: закъсненията вадят звезди чак от 4 ★ нагоре, иначе няма как да се стигне до големите поръчки
   S.rep = Math.max(0, Math.min(5, S.rep + res.repDelta * (res.repDelta > 0 && hasStaff('architect') ? 1.25 : 1)));
   finishSite(p);
@@ -5583,9 +5585,10 @@ function renderPanel() {
         ${SC ? `<div class="meta">Срок: <b style="color:var(--txt)">${o.days} дни</b></div>` : `<div class="meta">Клиент: ${o.client}<br>Срок: ${o.days} дни · Офертата важи до ден ${o.expires}</div>${rivals.offerLine(o)}`}
         ${SC ? (lacking.length ? `<div class="meta late">Нямаш: ${lacking.map(r => ECON.UNIT_TYPES[r].nm).join(', ')}. Купи от „Техника“.</div>` : '') : feature('offer-gear') ? offerGearHtml(o) : `<div class="need">${roles.map(r => `<span class="${units.some(u => u.type === r) ? 'ok' : 'miss'}">${ECON.UNIT_TYPES[r].ico} ${ECON.UNIT_TYPES[r].nm}</span>`).join('')}</div>
         ${lacking.length ? `<div class="meta late">Нямаш: ${lacking.map(r => ECON.UNIT_TYPES[r].nm).join(', ')}. Купи от „Техника“.</div>` : ''}`}
-        ${!SC && econ.materialCost ? `<div class="meta">📦 Материали ~${fmt([0, 1, 2, 3].reduce((a, k) => a + econ.materialCost(o.type, k, connected(), supplyOpts()), 0))} € · печалба ~<b style="color:var(--ok)">${fmt(o.reward - [0, 1, 2, 3].reduce((a, k) => a + econ.materialCost(o.type, k, connected(), supplyOpts()), 0))} €</b></div>` : ''}
+        ${!SC && econ.materialCost ? (() => { const mc = offerMatCost(o.type), pr = bidPrice(o, bidSel[o.id] || 1);   /* SI-05: по избраната оферта и с доставката; заплатите/издръжката са отделно */
+          return `<div class="meta">📦 Материали с доставка ~${fmt(mc)} € · марж ~<b style="color:${pr - mc > 0 ? 'var(--ok)' : 'var(--bad)'}">${fmt(pr - mc)} €</b> <span style="opacity:.7">(преди заплати и гориво)</span></div>`; })() : ''}
         ${SC ? '' : bidHtml(o, bidSel[o.id], S.rep, fmt, feature('first-sure') && feature('first-steps') && !(S.done > 0) && !projects.length)}
-        <div class="row"><span class="money">+${fmt(Math.round(o.reward * (bidSel[o.id] || 1) / 500) * 500)} €</span><span><button class="btn2" data-dec="${o.id}">Откажи</button> <button class="btn" data-acc="${o.id}">${SC ? 'Приеми' : 'Предложи'}</button></span></div></div>`;
+        <div class="row"><span class="money">+${fmt(bidPrice(o, bidSel[o.id] || 1))} €</span><span><button class="btn2" data-dec="${o.id}">Откажи</button> <button class="btn" data-acc="${o.id}">${SC ? 'Приеми' : 'Предложи'}</button></span></div></div>`;
     }
     const lockedNext = offerTypes().map(e => e[1]).find(t => S.rep < t.rep);
     if (lockedNext) h += `<div class="meta" style="text-align:center">🔒 ${lockedNext.ico} ${lockedNext.nm} — нужна репутация ${lockedNext.rep} ★</div>`;
@@ -5925,7 +5928,7 @@ function withLoan(cost, note, doBuy) {
   }
   const ut = units.map(u => u.type), need = Math.ceil((cost - econ.s.money + cost * 0.1) / 10000) * 10000, max = econ.invMax(ut), T = econ.invTerms(need, ut);
   if (!T || need > max) { toast(`🏦 Банката дава общо до ${fmt(max)} € инвестиционни кредити (250% от нетната стойност) — нужни са ${fmt(need)} €.`, 'bad'); return; }
-  const daily = Math.ceil(need / T.days) + Math.ceil(need * T.rate / T.days), risky = T.rate > ECON.INV_RATE;
+  const daily = Math.ceil(need / T.days) + Math.floor(need * T.rate / T.days), risky = T.rate > ECON.INV_RATE;
   if (feature('bank-simple')) {   // bank-simple (f9): „Кредит за N месеца — X €/ден“; „Друг срок“ → банката, таб „Кредити“ (сумата там решава срока)
     const mo = Math.round(T.days / 30);
     modal(`🏦 Кредит за ${mo} месеца`, `За „${note}“ ти трябват още <b>${fmt(cost - econ.s.money)} €</b>.<br>Банката предлага <b>${fmt(need)} €</b> (с 10% резерв) за <b>${mo} месеца</b> — вноска <b>${fmt(daily)} €/ден</b>, изплаща се сама. Лихва <b style="color:${risky ? 'var(--bad)' : 'var(--ok)'}">${Math.round(T.rate * 100)}%</b> за целия срок.${risky ? `<br>⚠️ Дългът ще е ${Math.round(T.ratio * 100)}% от стойността на фирмата — затова лихвата е по-висока.` : ''}`,
@@ -6442,7 +6445,7 @@ const playtime = createPlaytime({ S: () => S, level: () => dev.best(), speed: ()
 // 💥 фалит: дълъг минус → несъстоятелност (15 дни) → синдикът продава активите; ако не стигнат — край на играта
 const bust = createBankrupt({ S: () => S, econ: () => econ, toast, modal, fmt, save, sound: n => Sound.play(n),
   sellHere: t => sellUnit(t, true), unitsHere: () => units.filter(u => !u.proj).map(u => u.type), cityName: id => cityById(id)?.nm || id,
-  newGame: () => wipeSlot(), openSaves: () => openSaves({ modal, toast, fmt, save, cityName: id => cityById(id)?.nm || id, lock: () => { saveLock = true; }, unlock: () => { saveLock = false; } }),
+  newGame: () => wipeSlot(), openSaves: () => savesUI(),
   playDays: () => playtime.hrs(playtime.state()?.sec) + ' игра', loan: (why, need, force) => offerLoan(why, need, force) });
 setTimeout(() => { try { if (S) bust.banner(); } catch {} }, 3000);
 window.__stroiMe = () => { if (!S || !S.hqCity) return null; const b = brandOf(S); return { name: b ? `${b.ico} ${b.nm}` : 'Фирма', city: cityById(S.cityId)?.nm || S.cityId, day: S.day | 0 }; };   // за „👥 Онлайн сега“ в ⚙️ Настройки (cloud.js)
@@ -12056,6 +12059,7 @@ function processBuildQ() {
 }
 function buildOnLand(id, type, fromQ = false) {
   const bt = BTYPES[type], lot = city.lots[id];
+  if (!bt || !lot || !est().land.includes(id)) { if (S.buildQ) S.buildQ = S.buildQ.filter(q => q.lot !== id); return; }   // SI-01: парцелът вече не е твой (продаден/застроен) — без нов обект
   const active = busyCount(), noRep = S.rep < bt.rep;
   if (active >= officeLv().proj || noRep) {   // маркирано на заден план — тръгва само, когато има място и репутация
     S.buildQ = (S.buildQ || []).filter(q => q.lot !== id); S.buildQ.push({ lot: id, type });
@@ -12208,6 +12212,8 @@ function finishReno(p) {
 // ремонтът го връща на 100%; след 5 години сградата подлежи на преустройство или събаряне
 const YEAR = 360, LIFE = 5 * YEAR, WEAR = 40 / 180;      // 100% → 60% за ~половин година
 const NEXT_KIND = { house: 'shop', shop: 'office', office: 'tower', tower: 'tower' };
+// SI-02: допустимата сграда след събаряне — null, ако видът няма наследник (напр. вила) → остават ремонт и преустройство
+const rebuildKind = o => { const n = NEXT_KIND[o && o.kind]; if (!n || !BTYPES[n]) return null; return S.rep >= BTYPES[n].rep ? n : o.kind; };
 const condOf = o => o.cond ?? 100;
 const ageOf = o => Math.max(0, S.day - (o.since ?? S.day));
 const ageTxt = d => { const y = Math.floor(d / YEAR), m = Math.floor((d % YEAR) / 30); return y ? `${y} г.${m ? ` ${m} мес.` : ''}` : `${m} мес.`; };
@@ -12483,7 +12489,7 @@ function finishOwnedWork(p) {
 // събаряне на стара собствена сграда и строеж на по-голяма (с анимацията на събарянето)
 function rebuildBigger(lotId) {
   const o = ownedAt(lotId); if (!o || projects.some(p => p.lot === lotId)) return;
-  let kind = NEXT_KIND[o.kind]; if (S.rep < BTYPES[kind].rep) kind = o.kind;
+  const kind = rebuildKind(o); if (!kind) return;   // SI-02
   if (busyCount() >= officeLv().proj) { toast('Нямаш свободен капацитет за още обект. Надгради офиса.', 'bad'); return; }
   const bt = BTYPES[kind], lot = city.lots[lotId];
   est().owned.splice(est().owned.indexOf(o), 1);
@@ -12521,9 +12527,10 @@ const parkMul = lot => 1 + Math.min(2, parksNear(lot)) * 0.15;
 const EST_ROLL = [['house', 30], ['shop', 20], ['office', 30], ['tower', 20], ['park', 10]];
 if (VILLA) EST_ROLL.push(['villa', 8]);   // 🏡 luxury-villa: и в „Какво ще излезе?“
 const estRolling = new Map();   // парцел → резултат, докато се върти барабанът
+const estPool = () => EST_ROLL.filter(([k]) => k !== 'park' || econ.canAfford(PARK_COST));   // SI-22: един и същ пул за шанса и жребия
 const estIco = k => k === 'park' ? '🌳' : BTYPES[k].ico, estNm = k => k === 'park' ? 'Парк' : BTYPES[k].nm;
 function estRollHtml(id) {
-  const tot = EST_ROLL.reduce((a, [, w]) => a + w, 0), odds = EST_ROLL.map(([k, w]) => `${estIco(k)} ${Math.round(w / tot * 100)}%`).join(' · ');
+  const pool = estPool(), tot = pool.reduce((a, [, w]) => a + w, 0), odds = pool.map(([k, w]) => `${estIco(k)} ${Math.round(w / tot * 100)}%`).join(' · ');
   const r = estRolling.get(id), q = (S.buildQ || []).find(x => x.lot === id);   // изтеглено и на опашка — не се върти повторно
   if (q) return `<div class="row" style="gap:8px;align-items:center"><button class="btn2" disabled style="flex:1;font-size:16px">🎲 Изтеглено: ${estIco(q.type)} ${estNm(q.type)}</button></div>`;
   return `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><button class="btn" data-roll="${id}" style="flex:1;font-size:16px" ${r ? 'disabled' : ''}>🎲 Строй — изненада!</button>
@@ -12531,8 +12538,9 @@ function estRollHtml(id) {
     <div class="meta" style="margin:4px 0 0">Шанс: ${odds}. Наем: 🏠 ${fmt(RENT.house)} · 🏪 ${fmt(RENT.shop)} · 🏢 ${fmt(RENT.office)} · 🌆 ${fmt(RENT.tower)}${RENT.villa ? ` · 🏡 ${fmt(RENT.villa)}` : ''} €/ден · 🌳 парк — +15% наем наоколо.</div>`;
 }
 function estRoll(id) {
-  if (estRolling.has(id)) return;
-  const pool = EST_ROLL.filter(([k]) => k !== 'park' || econ.canAfford(PARK_COST)), tot = pool.reduce((a, [, w]) => a + w, 0);
+  if (estRolling.has(id) || !est().land.includes(id)) return;
+  const city0 = S.cityId;   // SI-01: тегленето е за този град и този парцел
+  const pool = estPool(), tot = pool.reduce((a, [, w]) => a + w, 0);
   let x = Math.random() * tot, res = pool[0][0]; for (const [k, w] of pool) { if ((x -= w) < 0) { res = k; break; } }
   estRolling.set(id, res); Sound.play('click');
   const icons = EST_ROLL.map(([k]) => estIco(k)), t0 = performance.now(), D = 2000;
@@ -12542,6 +12550,7 @@ function estRoll(id) {
     if (t < 1) { const gap = 50 + 450 * t * t; if (now - last > gap) { last = now; if (el) { el.textContent = icons[(Math.random() * icons.length) | 0]; el.style.transform = 'scale(1.15)'; setTimeout(() => el.style.transform = '', 60); } } requestAnimationFrame(spin); return; }
     if (el) { el.textContent = estIco(res); el.style.transform = 'scale(1.35)'; el.style.transition = 'transform .3s'; }
     estRolling.delete(id);
+    if (S.cityId !== city0 || !est().land.includes(id)) { renderPanel(); return; }   // SI-01: парцелът е продаден или градът е сменен — тегленето се отменя
     toast(`🎲 ${estIco(res)} ${estNm(res)}!${res === 'park' ? ' Паркът вдига наема на имотите наоколо.' : ` Ще носи ~${fmt(RENT[res])} €/ден.`}`, res === 'tower' ? 'good' : '');
     if (res === 'park') buildPark(id); else buildOnLand(id, res);
     save(); setTimeout(renderPanel, 900);
@@ -12550,6 +12559,7 @@ function estRoll(id) {
 }
 function buildPark(id) {
   const lot = city.lots[id];
+  if (!lot || !est().land.includes(id)) return;   // SI-01
   if (!econ.canAfford(PARK_COST)) { toast('Нямаш достатъчно пари за парка.', 'bad'); return; }
   econ.spend(PARK_COST, 'материали', 'Парк: дървета, алеи, фонтан'); xpMore(50);
   est().land = est().land.filter(x => x !== id);
@@ -12596,7 +12606,7 @@ function listForSale(lotId) { const o = ownedAt(lotId); if (!o || o.sale) return
 // печалба — само от поскъпването с времето: +12% на година държане (до +40%) — иначе купи/продай веднага даваше пари без край
 function landSalePrice(id) { const paid = (S.landPrice || {})[id] || lotPrice(city.lots[id]), base = Math.min(paid, lotPrice(city.lots[id])), held = Math.max(0, S.day - ((S.landDay || {})[id] ?? S.day));
   return Math.round(base * (rand(0.85, 0.98) + Math.min(0.4, held / 365 * 0.12)) / 500) * 500; }
-function sellLand(id) { const price = feature('fix-econ') ? landSalePrice(id) : Math.round(((S.landPrice || {})[id] || lotPrice(city.lots[id])) * rand(1.0, 1.2) / 500) * 500; if (feature('fix-econ') && S.landPrice) { delete S.landPrice[id]; if (S.landDay) delete S.landDay[id]; } econ.earn(price, 'продажба', 'Продаден парцел'); est().land = est().land.filter(x => x !== id); city.lots[id].busy = null; Sound.play('cash'); toast(`Продаде парцела за ${fmt(price)} €.`, 'good'); refreshEstateSigns(); save(); renderPanel(); }
+function sellLand(id) { if (estRolling.has(id)) { toast('🎲 Барабанът още се върти — изчакай резултата.', 'bad'); Sound.play('error'); return; } if (!est().land.includes(id)) return; if (S.buildQ) S.buildQ = S.buildQ.filter(q => q.lot !== id); const price = feature('fix-econ') ? landSalePrice(id) : Math.round(((S.landPrice || {})[id] || lotPrice(city.lots[id])) * rand(1.0, 1.2) / 500) * 500; if (feature('fix-econ') && S.landPrice) { delete S.landPrice[id]; if (S.landDay) delete S.landDay[id]; } econ.earn(price, 'продажба', 'Продаден парцел'); est().land = est().land.filter(x => x !== id); city.lots[id].busy = null; Sound.play('cash'); toast(`Продаде парцела за ${fmt(price)} €.`, 'good'); refreshEstateSigns(); save(); renderPanel(); }
 function acceptSale(lotId) {
   const o = ownedAt(lotId); if (!o?.sale?.price) return;
   econ.earn(o.sale.price, 'продажба', `Продаден имот: ${BTYPES[o.kind].nm}`);
@@ -12650,7 +12660,7 @@ function estateHtml() {
         <div class="bar"><i style="width:${c}%;background:${c >= 60 ? 'linear-gradient(90deg,#3fa96a,#4cd07d)' : c >= 30 ? '' : 'linear-gradient(90deg,#c0392b,#ff6b6b)'}"></i></div>
         ${busy ? '' : `<div class="row" style="justify-content:flex-end;gap:6px;flex-wrap:wrap">
           ${c < 95 ? `<button class="btn${c < 60 ? '' : '2'}" data-maint="${o.lot}">🔧 Ремонт (${fmt(maintCost(o))} €)</button>` : ''}
-          ${old5 ? `<button class="btn" data-remodel="${o.lot}">🏗️ Преустрой (${fmt(remodelCost(o))} €)</button><button class="btn2" data-rebuild="${o.lot}" title="Събаряне и строеж на ${BTYPES[S.rep >= BTYPES[NEXT_KIND[o.kind]].rep ? NEXT_KIND[o.kind] : o.kind].nm.toLowerCase()} (плащаш материалите)">🏚️ Събори → ${BTYPES[S.rep >= BTYPES[NEXT_KIND[o.kind]].rep ? NEXT_KIND[o.kind] : o.kind].ico}</button>` : ''}</div>`}`; })()}
+          ${old5 ? `<button class="btn" data-remodel="${o.lot}">🏗️ Преустрой (${fmt(remodelCost(o))} €)</button>${rebuildKind(o) ? `<button class="btn2" data-rebuild="${o.lot}" title="Събаряне и строеж на ${BTYPES[rebuildKind(o)].nm.toLowerCase()} (плащаш материалите)">🏚️ Събори → ${BTYPES[rebuildKind(o)].ico}</button>` : ''}` : ''}</div>`}`; })()}
       <div class="row" style="justify-content:flex-end;gap:6px">
         ${o.old && !busy ? `<button class="btn" data-reno="${o.lot}">🔨 Ремонт (${fmt(RENO_COST)} €)</button>` : ''}
         ${o.sale?.price ? `<button class="btn2" data-decl="${o.lot}">Откажи</button><button class="btn" data-sale="${o.lot}">Продай за ${fmt(o.sale.price)} €</button>`
@@ -14125,9 +14135,15 @@ let saveAt = 0, saveTimer = null;
 function save(now) { if (batchN > 0) { batchDirty = true; return; } if (!now && !AUTOTEST) { const t = Date.now(); if (t - saveAt < 2000) { if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; save(true); }, 2000 - (t - saveAt)); return; } } if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; } saveAt = Date.now(); syncFinishedFleet(); if (AUTOTEST || !S || saveLock) return; try { S.projects = projects; if (city.ready) syncUnits(); S.fmt = SAVE_FORMAT; awaySum?.stamp(S); localStorage.setItem(SAVE_KEY, JSON.stringify(S, (k, v) => k === 'vis' ? undefined : v)); saveWarned = false; }
   catch (e) { logError('запис: ' + (e?.message || e), { day: S?.day }); if (!saveWarned) { saveWarned = true; toast('⚠️ Играта не успя да се запише в браузъра (няма място?). Автозаписите в „💾 Записи“ са запазени.', 'bad'); } } }
 // „Нова игра“: първо пази копие (може да се върне от „💾 Записи“ → „🕒 Автозаписи“), после трие слота
-function wipeSlot() { if (newerSave) return; save(true); saveLock = true; backupNow('преди нова игра').finally(() => { localStorage.removeItem(SAVE_KEY); if (feature('fix-saves')) try { localStorage.setItem(`stroi-cloud-empty-s${currentSlot()}`, '1'); } catch { } location.reload(); }); }   // fix-saves: „нарочно празен“ — cloud.js не сваля стария запис (фалиралата фирма) обратно
+function wipeSlot(force) { if (newerSave) return; save(true); saveLock = true; (force ? Promise.resolve(true) : backupNow('преди нова игра').catch(() => false)).then(ok => {
+    // SI-04: копието не стана (квота/частен режим) — не трием, без изричен избор
+    if (!ok && localStorage.getItem(SAVE_KEY)) { saveLock = false; modal('⚠️ Няма резервно копие', 'Не успях да направя копие на сегашната игра (паметта на браузъра е пълна или недостъпна). Ако започнеш нова игра, старата ще се изгуби. Свали я първо като файл от „💾 Записи“.', [['Отказ', null], ['💾 Записи', () => setTimeout(savesUI, 0)], ['Изтрий без копие', () => wipeSlot(true)]]); return; }
+    localStorage.removeItem(SAVE_KEY); if (feature('fix-saves')) try { localStorage.setItem(`stroi-cloud-empty-s${currentSlot()}`, '1'); } catch { } location.reload(); }); }   // fix-saves: „нарочно празен“ — cloud.js не сваля стария запис (фалиралата фирма) обратно
+function savesUI() { openSaves({ modal, toast, fmt, save, cityName: id => cityById(id)?.nm || id, lock: () => { saveLock = true; }, unlock: () => { saveLock = false; } }); }
 var newerSave = false;   // ver-notice: записът на слота е от по-нова версия — не се зарежда и не се пипа
-function loadSave() { if (AUTOTEST) return null; try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && tooNew(s)) { newerSave = true; saveLock = true; return null; } return s; } catch { return null; } }
+function loadSave() { if (AUTOTEST) return null; try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && tooNew(s)) { newerSave = true; saveLock = true; return null; }
+  const bad = s && saveProblem(s); if (bad) { logError('повреден запис: ' + bad); saveLock = true; setTimeout(() => toast(`⚠️ Записът в слот ${currentSlot()} е повреден (${bad}) — пазя го непокътнат и тази игра не се записва. Върни автозапис или смени слота от „💾 Записи“.`, 'bad'), 4000); return null; }   // SI-03: не се презаписва върху него
+  return s; } catch { return null; } }
 
 // клик върху парцел в 3D → избира обекта или офертата
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
@@ -15129,6 +15145,19 @@ if (AUTOTEST) {
       for (let d = 0; d < 14; d++) endOfDay();
       openBig('mines'); const html = document.getElementById('bwBody').innerText.slice(0, 900);
       return { r, sites: mines.state().sites.map(s => [s.kind, Math.round(s.store), s.starved]), canQ: mines.canBuild('riyadh', 'quarry'), html }; },
+    // SI-01: „🎲 Строй“ и веднага „Продай парцела“ → след 2,8 s не бива да има проект на продадения парцел
+    async si01Test() { econ.earn(1e6, 'друго', 'тест'); S.rep = 5; S.officeLevel = 10; const l = city.lots.find(q => !q.built && !q.busy && q !== city.hq); buyLand(l.id); tab = 'estate'; renderPanel();
+      const m0 = econ.s.money; estRoll(l.id); sellLand(l.id); const blocked = est().land.includes(l.id); const after = econ.s.money;
+      if (!blocked) return { err: 'sell not blocked?' };
+      await new Promise(r => setTimeout(r, 2800)); const built = projects.some(p => p.lot === l.id);
+      // и обратният ред: продажба след края на барабана → само продажбата
+      if (built) { const p = projects.find(q => q.lot === l.id); return { blockedWhileRolling: blocked, moneyUnchanged: after === m0, projectAfterRoll: true, type: p.type }; }
+      sellLand(l.id); return { blockedWhileRolling: blocked, moneyUnchanged: after === m0, projectAfterRoll: built, landAfterSell: est().land.includes(l.id) }; },
+    // SI-02: вила на 5+ години → панелът „Имоти“ се отваря без грешка и без бутон за събаряне
+    si02Test(kinds = ['house', 'shop', 'office', 'tower', 'villa']) { const out = {}; for (const k of kinds) { if (!BTYPES[k]) { out[k] = 'няма тип'; continue; } for (const age of [1799, 1800, 1801]) {
+      const l = city.lots.find(q => !q.built && !q.busy && q !== city.hq); l.busy = 'owned'; const o = { cond: 70, lot: l.id, kind: k, rent: 500, value: 100000, since: S.day - age }; est().owned.push(o);
+      let ok = true, rb = false; try { tab = 'estate'; renderPanel(); rb = !!document.querySelector(`[data-rebuild="${l.id}"]`); } catch (e) { ok = String(e); }
+      est().owned.splice(est().owned.indexOf(o), 1); l.busy = null; out[`${k}@${age}`] = ok === true ? (rb ? 'събори' : 'без събори') : ok; } } renderPanel(); return out; },
     landCheck() { return { land: est().land, owned: est().owned.length, inv: projects.filter(p => p.invest).map(p => [p.type, p.lot, p.stage, +p.prog.toFixed(2), city.lots[p.lot].busy]), n: projects.length, q: S.buildQ }; },
     landTest(type = 'tower') { econ.earn(5e7, 'друго', 'тест'); S.rep = 5; S.officeLevel = 10; const fr = q => !q.built && !q.busy && !q.fresh, l = city.lots.find(q => q.zone === 'center' && fr(q)) || city.lots.find(fr); buyLand(l.id); buildOnLand(l.id, type); const p = projects.find(q => q.lot === l.id); tab = 'estate'; renderPanel(); return { lot: l.id, land: est().land.length, proj: p ? [p.type, p.invest, p.stage, l.busy] : null, q: S.buildQ, n: projects.length }; },
     cpGearTest() { __dbg.cpTest(3); for (const id of ['plovdiv', 'varna']) S.cities[id].units = ['crew']; endOfDay(); openBig('cities'); return ['plovdiv', 'varna'].map(id => [...(S.cities[id].projects || []), ...(S.cities[id].autoJobs || [])].map(p => p.waitNeed).join(';')); },
