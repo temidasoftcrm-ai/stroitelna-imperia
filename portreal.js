@@ -70,6 +70,12 @@ export function portReal(P) {
       for (const m of P.tower.children) if (isCyl(m) && m !== P.lamp) m.visible = false;
       const H = 26, o = fit(lh, { h: H }); P.tower.add(o);
       const y = H * 0.8; if (P.lamp) { P.lamp.position.y = y; P.lamp.scale.setScalar(0.8); } if (P.beam) P.beam.position.y = y;
+      // 💡 far-os (15.12, „светлината да не е отстрани“): моделът не е центриран (до кулата е къщичката) — лъчът тръгва от светлината на
+      // модела (far_svetlina), а белият цилиндър се скрива; самата светлина на модела грее с нощта (материалът ѝ — клониран, лампата го ползва)
+      let sv = null; o.traverse(m => { if (!sv && m.isMesh && /svetlina/i.test(m.name)) sv = m; });
+      if (sv && P.lamp) { P.tower.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(sv).applyMatrix4(new THREE.Matrix4().copy(P.tower.matrixWorld).invert()), c = bb.getCenter(new THREE.Vector3());
+        if (P.beam) P.beam.position.copy(c);
+        const mt = sv.material.clone(); mt.emissive = new THREE.Color(0xffd060); mt.emissiveMap = mt.map || null; sv.material = mt; P.lamp.material = mt; P.lamp.visible = false; }
     }
     // складовете (ниво 2): тухлената сграда вместо двете кутии
     if (wh) for (const m of [...lvG[2].children]) if (isBox(m) && m.geometry.parameters.width === 26) {
