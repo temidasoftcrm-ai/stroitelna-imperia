@@ -209,6 +209,13 @@ export const STAGE_MATERIALS = {
   office: finish(scaleStages(5, { steel: 4 }, 30), { furniture: 4, marble: 10 }),        // ~53 750 € от 150 000 €  (≈36%)
   tower:  finish(scaleStages(10, { steel: 12 }, 100), { furniture: 12, marble: 25 }),    // ~114 900 € от 320 000 € (≈36%)
 };
+// SI-07: луксозната вила (само „Имоти“, стойност парцел + 240 000 €) — ~78 300 € (≈33%, колкото къщата); само за строежи с рецепта v2
+STAGE_MATERIALS.villa = finish(scaleStages(6, { steel: 6 }, 60), { furniture: 20, marble: 60, wood: 20 });
+// SI-07/08: версия на рецептите. Проектите без p.rv (започнати преди нея) пазят старата: вилата без материали, кулата еднаква за всички етажи.
+export const RECIPE_V = 2;
+// SI-08: кулата — постоянна основа (20%) + етажите (80%) по множителя на височината (както наградата: 10 ет. 0.6 … 40 ет. 2)
+export const TOWER_K = { 10: 0.6, 15: 0.8, 20: 1, 25: 1.25, 30: 1.5, 40: 2 };
+export const towerMatMul = floors => 0.2 + 0.8 * (TOWER_K[floors] || 1);
 
 // Филиал в друг град: 150 000 € за първия, ×1.5 за всеки следващ; големите градове са по-скъпи
 export const BRANCH_UPKEEP = 600;   // € на ден за всеки филиал
@@ -528,7 +535,15 @@ export class Economy {
     return true;
   }
   // нуждите на етап: { материал: количество }
-  stageNeeds(kind, stage) { return (STAGE_MATERIALS[kind] && STAGE_MATERIALS[kind][stage]) || {}; }
+  // kind — видът ('tower') или проектът/офертата { type, floors, rv } (SI-07/08: рецептата по височина и версия)
+  stageNeeds(kind, stage) {
+    const K = kind && typeof kind === 'object' ? kind : { type: kind }, t = K.type, v = K.rv || RECIPE_V;   // без rv = текущата (старите проекти получават rv: 1 при зареждане)
+    if (t === 'villa' && v < 2) return {};   // стари строежи на вила — без материали, както са започнали
+    const st = (STAGE_MATERIALS[t] && STAGE_MATERIALS[t][stage]) || {};
+    if (t !== 'tower' || v < 2 || !K.floors) return st;
+    const k = towerMatMul(K.floors); if (k === 1) return st;
+    const o = {}; for (const [m, q] of Object.entries(st)) o[m] = Math.max(1, Math.round(q * k)); return o;
+  }
   // стойност на нуждите на етапа без доставка: по пазарна цена или, с connectedCityIds, по най-добрата достъпна
   materialCost(kind, stage, connectedCityIds = [], opts = {}) {
     let v = 0;

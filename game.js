@@ -1085,6 +1085,8 @@ function setCityExt(ext, base = megaBase) {
   NI = 3 * NBI + 1; NJ = 3 * NBJ + 1;
 }
 // стари записи на мегаполис с купени квартали: id-тата на купените парцели се изместват след мегаполисните
+// SI-07/08: започнатите строежи пазят рецептата, с която са тръгнали (rv: 1 — вила без материали, кула еднаква за всички етажи); новите са с текущата
+function recipeMigrate(st) { if (!st || st.rcpV >= ECON.RECIPE_V) return; for (const L of [st.projects, ...Object.values(st.cities || {}).map(c => c && c.projects)]) for (const p of L || []) if (p && p.rv == null) p.rv = 1; st.rcpV = ECON.RECIPE_V; }
 function migrateMegaLots(cityId) {
   if (!MEGAPOLIS.has(cityId) || S.megaV) return;
   S.megaV = 1;
@@ -4852,12 +4854,12 @@ function offerAll() {
 // 💶 (advance30) аванс 30% при приемане на поръчката (за материалите), останалите 70% — при завършване; при отказ авансът се връща
 const ADV = 0.3, advOn = () => feature('advance30');
 // SI-05: материалите за целия обект при празен склад — по пазара/жп/магистрала и с таксата за доставка (както ги купува buyMissing)
-function offerMatCost(type) { let t = 0; const C = connected(), O = supplyOpts(); for (let k = 0; k < 4; k++) for (const [m, q] of Object.entries(econ.stageNeeds(type, k))) t += econ.quoteMaterial(m, q, C, O).total; return t; }
+function offerMatCost(type) { let t = 0;   /* type — офертата { type, floors } или видът */ const C = connected(), O = supplyOpts(); for (let k = 0; k < 4; k++) for (const [m, q] of Object.entries(econ.stageNeeds(type, k))) t += econ.quoteMaterial(m, q, C, O).total; return t; }
 globalThis.__adv30 = feature('advance30');
 // колко струват липсващите материали за текущия етап (0 — има ги/взети са)
 function matShortCost(p) {
   if (!econ.stageNeeds || (p.mat && p.mat[p.stage])) return 0;
-  const miss = econ.missing(p.type, p.stage); let c = 0;
+  const miss = econ.missing(p, p.stage); let c = 0;
   for (const [m, q] of Object.entries(miss)) if (q > 0) c += econ.quoteMaterial(m, q, connected()).total;
   return Math.round(c);
 }
@@ -5040,7 +5042,7 @@ function orderAhead(p, k) {
   if (S.autoBuy === false || !BTYPES[p.type]?.stages[k] || !econ.missing || !econ.orderMaterial) return;
   p.pre = p.pre || {}; if (p.pre[k] || (p.mat || {})[k]) return; p.pre[k] = true;
   let n = 0, rail = false;
-  for (const [m, q] of Object.entries(econ.missing(p.type, k))) {
+  for (const [m, q] of Object.entries(econ.missing(p, k))) {
     const coming = econ.s.transit.reduce((a, o) => a + (o.lot === p.lot && o.city === S.cityId && o.matId === m ? o.qty : 0), 0);
     if (q - coming <= 0) continue;
     const r = econ.orderMaterial(m, q - coming, connected(), supplyOpts());
@@ -5053,11 +5055,11 @@ function ensureMaterials(p, opts = {}) {
   p.mat = p.mat || {};
   if (p.mat[p.stage]) return true;
   if (!econ.consumeStage) { p.mat[p.stage] = true; return true; }
-  if (econ.consumeStage(p.type, p.stage)) { p.mat[p.stage] = true; addPallets(p); refreshWarehouse(); return true; }
+  if (econ.consumeStage(p, p.stage)) { p.mat[p.stage] = true; addPallets(p); refreshWarehouse(); return true; }
   if (S.autoBuy !== false && !opts.instant) {
     // поръчва само каквото не е вече на път към този обект
     let cost = 0, n = 0, rail = false, broke = false;
-    for (const [m, q] of Object.entries(econ.missing(p.type, p.stage))) {
+    for (const [m, q] of Object.entries(econ.missing(p, p.stage))) {
       const coming = econ.s.transit.reduce((a, o) => a + (o.lot === p.lot && o.city === S.cityId && o.matId === m ? o.qty : 0), 0);
       if (q - coming <= 0) continue;
       const r = econ.orderMaterial(m, q - coming, connected(), supplyOpts());
@@ -5068,19 +5070,19 @@ function ensureMaterials(p, opts = {}) {
     }
     if (rail) sendCityTrain(`🚆 Материалите за „${p.title}“ пристигнаха с влак.`);
     if (cost) toast(`🚚 Материали за „${p.title}“ (${fmt(cost)} €) пътуват към строежа.`);
-    if (econ.consumeStage(p.type, p.stage)) { p.mat[p.stage] = true; addPallets(p); return true; }
+    if (econ.consumeStage(p, p.stage)) { p.mat[p.stage] = true; addPallets(p); return true; }
     if (!broke) return false;   // чака ТИР-а
   } else if (S.autoBuy !== false) {
-    const r = econ.buyMissing(p.type, p.stage, connected(), supplyOpts());
+    const r = econ.buyMissing(p, p.stage, connected(), supplyOpts());
     if (r.ok && r.rail && r.cost) sendCityTrain(`🚆 Материалите за „${p.title}“ пристигнаха с влак.`);
-    if (r.ok && econ.consumeStage(p.type, p.stage)) {
+    if (r.ok && econ.consumeStage(p, p.stage)) {
       p.mat[p.stage] = true; addPallets(p);
       return true;
     }
   }
   if (!p.matWarned && S.autoBuy === false) { p.matWarned = true; toast(`⚠️ „${p.title}“ чака материали. Купи ги от таб „Склад“ (или вземи кредит, ако нямаш пари).`, 'bad'); }
   if (S.autoBuy !== false) {   // няма пари за материалите → строежът стои, а заплатите текат: предлагаме кредит с един бутон
-    const cost = Object.entries(econ.missing(p.type, p.stage)).reduce((a, [m, q]) => a + econ.quoteMaterial(m, q, connected(), supplyOpts()).total, 0);
+    const cost = Object.entries(econ.missing(p, p.stage)).reduce((a, [m, q]) => a + econ.quoteMaterial(m, q, connected(), supplyOpts()).total, 0);
     if (cost > econ.money) offerLoan(`🏗️ „${p.title}“ спря: материалите за етапа струват <b>${fmt(cost)} €</b>, а имаш <b>${fmt(econ.money)} €</b>. Докато обектът стои, заплатите и поддръжката текат — без приход сметката ще потъне.`, cost - econ.money);
   }
   return false;
@@ -5101,7 +5103,7 @@ const PALLET_COL = { sand: 0xd9c08a, gravel: 0x9a9a9a, concrete: 0xb8b8b0, brick
 // палети с материали в ъгъла на обекта
 function addPallets(p) {
   const v = p.vis; if (!v) return;
-  const need = econ.stageNeeds ? econ.stageNeeds(p.type, p.stage) : {};
+  const need = econ.stageNeeds ? econ.stageNeeds(p, p.stage) : {};
   if (v.pallets) v.g.remove(v.pallets);
   const g = v.pallets = new THREE.Group();
   let k = 0;
@@ -5514,10 +5516,10 @@ function renderTop() {
 }
 function matHtml(p) {
   if (!econ.stageNeeds) return '';
-  const need = econ.stageNeeds(p.type, p.stage);
+  const need = econ.stageNeeds(p, p.stage);
   if (!Object.keys(need).length) return '';
   if (p.mat && p.mat[p.stage]) return `<span class="ok">📦 Материали ✓</span>`;
-  const miss = econ.missing(p.type, p.stage);
+  const miss = econ.missing(p, p.stage);
   const txt = Object.entries(miss).filter(([, q]) => q > 0).map(([m, q]) => `${ECON.MATERIALS[m].ico} ${q} ${tr(ECON.MATERIALS[m].unit)}`).join(', ');
   if (!txt) return `<span class="ok" title="Материалите са в склада — взимат се, щом етапът започне">📦 Материали в склада ✓</span>`;   // нищо не липсва — само още не са взети за етапа
   return `<span class="miss" title="${txt}">📦 Липсват: ${txt} → „Склад“</span>`;
@@ -5585,7 +5587,7 @@ function renderPanel() {
         ${SC ? `<div class="meta">Срок: <b style="color:var(--txt)">${o.days} дни</b></div>` : `<div class="meta">Клиент: ${o.client}<br>Срок: ${o.days} дни · Офертата важи до ден ${o.expires}</div>${rivals.offerLine(o)}`}
         ${SC ? (lacking.length ? `<div class="meta late">Нямаш: ${lacking.map(r => ECON.UNIT_TYPES[r].nm).join(', ')}. Купи от „Техника“.</div>` : '') : feature('offer-gear') ? offerGearHtml(o) : `<div class="need">${roles.map(r => `<span class="${units.some(u => u.type === r) ? 'ok' : 'miss'}">${ECON.UNIT_TYPES[r].ico} ${ECON.UNIT_TYPES[r].nm}</span>`).join('')}</div>
         ${lacking.length ? `<div class="meta late">Нямаш: ${lacking.map(r => ECON.UNIT_TYPES[r].nm).join(', ')}. Купи от „Техника“.</div>` : ''}`}
-        ${!SC && econ.materialCost ? (() => { const mc = offerMatCost(o.type), pr = bidPrice(o, bidSel[o.id] || 1);   /* SI-05: по избраната оферта и с доставката; заплатите/издръжката са отделно */
+        ${!SC && econ.materialCost ? (() => { const mc = offerMatCost(o), pr = bidPrice(o, bidSel[o.id] || 1);   /* SI-05: по избраната оферта и с доставката; заплатите/издръжката са отделно */
           return `<div class="meta">📦 Материали с доставка ~${fmt(mc)} € · марж ~<b style="color:${pr - mc > 0 ? 'var(--ok)' : 'var(--bad)'}">${fmt(pr - mc)} €</b> <span style="opacity:.7">(преди заплати и гориво)</span></div>`; })() : ''}
         ${SC ? '' : bidHtml(o, bidSel[o.id], S.rep, fmt, feature('first-sure') && feature('first-steps') && !(S.done > 0) && !projects.length)}
         <div class="row"><span class="money">+${fmt(bidPrice(o, bidSel[o.id] || 1))} €</span><span><button class="btn2" data-dec="${o.id}">Откажи</button> <button class="btn" data-acc="${o.id}">${SC ? 'Приеми' : 'Предложи'}</button></span></div></div>`;
@@ -5806,7 +5808,7 @@ function autoFillTick(full = false) {
   if (!af.on) return;
   if (af.day !== S.day) { af.day = S.day; af.spent = 0; }
   const need = {};
-  for (const p of projects) if (!p.own && !(p.mat && p.mat[p.stage])) for (const [m, q] of Object.entries(econ.stageNeeds(p.type, p.stage))) need[m] = (need[m] || 0) + q;
+  for (const p of projects) if (!p.own && !(p.mat && p.mat[p.stage])) for (const [m, q] of Object.entries(econ.stageNeeds(p, p.stage))) need[m] = (need[m] || 0) + q;
   const list = Object.keys(ECON.MATERIALS).map(m => {
     const have = econ.stock(m) + econ.inTransit(m), cap = matCap(m);
     const urgent = (need[m] || 0) > have, low = have < cap * (full ? 0.8 : 0.5);
@@ -5833,7 +5835,7 @@ function autoFillTick(full = false) {
 // какво трябва на обектите сега (текущите етапи), което го няма в склада и не е на път
 function projShortage() {
   const need = {};
-  for (const p of projects) if (!p.own && !(p.mat && p.mat[p.stage])) for (const [m, q] of Object.entries(econ.stageNeeds(p.type, p.stage))) need[m] = (need[m] || 0) + q;
+  for (const p of projects) if (!p.own && !(p.mat && p.mat[p.stage])) for (const [m, q] of Object.entries(econ.stageNeeds(p, p.stage))) need[m] = (need[m] || 0) + q;
   const short = Object.entries(need).filter(([m, q]) => econ.stock(m) + econ.inTransit(m) < q && Math.max(0, matCap(m) - econ.stock(m) - econ.inTransit(m)) > 0);
   let cost = 0;
   for (const [m, q] of short) cost += econ.quoteMaterial(m, Math.min(q - econ.stock(m) - econ.inTransit(m), Math.max(0, matCap(m) - econ.stock(m) - econ.inTransit(m))) || 0, connected(), supplyOpts()).total;
@@ -5854,7 +5856,7 @@ function updateQuickBuy() {
 }
 function buyForProjects() {
   const need = {};
-  for (const p of projects) if (!p.own && !(p.mat && p.mat[p.stage])) for (const [m, q] of Object.entries(econ.stageNeeds(p.type, p.stage))) need[m] = (need[m] || 0) + q;
+  for (const p of projects) if (!p.own && !(p.mat && p.mat[p.stage])) for (const [m, q] of Object.entries(econ.stageNeeds(p, p.stage))) need[m] = (need[m] || 0) + q;
   let n = 0;
   for (const [m, q] of Object.entries(need)) if (econ.stock(m) + econ.inTransit(m) < q && buyForStock(m, q - econ.stock(m) - econ.inTransit(m)) > 0) n++;
   if (n) toast('🚚 Материалите пътуват към склада. Обектите продължават, щом ТИР-овете разтоварят.', 'good');
@@ -15999,7 +16001,7 @@ if (AUTOTEST) {
     cash: () => (S.cash || []).map(c => c.lot),
   };
 }
-else if (saved) { S = saved; awaySum?.arm(saved); pruneCities(S); setTimeout(() => { if (S && !S.brand) brandPick(); }, 2500); if (sessionStorage.getItem('stroiEnter')) { sessionStorage.removeItem('stroiEnter'); enterCity(); const tb = sessionStorage.getItem('stroiTab'); if (tb) { sessionStorage.removeItem('stroiTab'); setTimeout(() => { tab = tb; renderPanel(); }, 600); }  } else { setupWorld(); fastForward(); showMap(true); } }
+else if (saved) { S = saved; recipeMigrate(S); awaySum?.arm(saved); pruneCities(S); setTimeout(() => { if (S && !S.brand) brandPick(); }, 2500); if (sessionStorage.getItem('stroiEnter')) { sessionStorage.removeItem('stroiEnter'); enterCity(); const tb = sessionStorage.getItem('stroiTab'); if (tb) { sessionStorage.removeItem('stroiTab'); setTimeout(() => { tab = tb; renderPanel(); }, 600); }  } else { setupWorld(); fastForward(); showMap(true); } }
 else { showMap(true); if (!AUTOTEST) setTimeout(() => showIntro({ start: true, sound: n => Sound.play(n) }), 1700); }   // без запис: картинката „Зареждане“ → интро → картата
 if (params.has('profile')) {
   window.__benchReady = () => !!(S && city.ready);

@@ -106,7 +106,7 @@ export function createCityPanel(deps) {
         p.waitGear = false; p.waitBusy = false;
         p.mat = p.mat || {};
         if (!p.mat[p.stage]) {
-          const cost = econ.materialCost(p.type, p.stage, [], {});
+          const cost = econ.materialCost(p, p.stage, [], {});
           if (cost && !econ.canAfford(cost)) { p.waitMoney = true; break; }
           if (cost) econ.spend(cost, 'материали', `${deps.cityName(id)}: материали за „${p.title}“`);
           p.mat[p.stage] = true; p.waitMoney = false;
